@@ -9,6 +9,7 @@
   :root {
     --bg: #f6f4ef; --card: #fffdf8; --ink: #23201b; --muted: #6d665b; --line: #e2dccf;
     --accent: #7a4b1e; --accent-soft: #f1e6d6; --ok: #2f6b3a; --warn: #9a5a00;
+    --greek: #1f4e79; --greek-soft: #e8f0f8; --greek-strong: #cfe0f1;
     --serif: "Palatino Linotype", "Book Antiqua", Palatino, "Noto Serif", Georgia, serif;
     --sans: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
   }
@@ -16,6 +17,7 @@
     :root {
       --bg: #1b1916; --card: #24211d; --ink: #ece6da; --muted: #a59d8f; --line: #3a352e;
       --accent: #e0a96a; --accent-soft: #3a2f22; --ok: #7fc28b; --warn: #f0b45a;
+      --greek: #a9cdf0; --greek-soft: #23303d; --greek-strong: #2f4357;
     }
   }
   * { box-sizing: border-box; }
@@ -70,6 +72,62 @@
   .card-title { margin: 0 0 .5rem; font-size: .75rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
   .plain { margin: 0; white-space: pre-wrap; font-family: var(--serif); }
   .head-text { font-size: 1.05rem; }
+
+  .entry { max-width: 46rem; }
+  main[data-view="both"] .entry { max-width: none; }
+  .lemma-say { color: var(--muted); font-size: .95rem; }
+
+  /* Rows: one use per line */
+  .uses { list-style: none; margin: .4rem 0 0; padding: 0; font-family: var(--serif); font-size: 1.04rem; line-height: 1.65; }
+  .uses > li { padding: .35rem 0 .35rem .9rem; position: relative; border-top: 1px dashed var(--line); }
+  .uses > li:first-child { border-top: 0; }
+  .uses > li::before { content: ""; position: absolute; left: 0; top: .95rem; width: .35rem; height: .35rem;
+    border-radius: 50%; background: var(--line); }
+  .head .uses > li::before { background: var(--accent-soft); }
+
+  /* Greek words: soft pills */
+  .gk { font: inherit; color: var(--greek); background: var(--greek-soft); border: 0; border-radius: 5px;
+    padding: 0 .18em; margin: 0 .02em; cursor: pointer; line-height: inherit; }
+  .gk:hover, .gk[aria-expanded="true"] { background: var(--greek-strong); }
+  .gk:focus-visible, .fn:focus-visible, .fold-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+  /* Verse chips */
+  .ref { font-family: var(--sans); font-size: .82em; white-space: nowrap; color: var(--accent); text-decoration: none;
+    background: var(--accent-soft); border-radius: 999px; padding: .05em .5em; font-variant-numeric: tabular-nums; }
+  a.ref:hover { text-decoration: underline; }
+
+  /* Edition letters: hidden behind a footnote button */
+  .sigla-text { display: none; }
+  .fn { font-family: var(--sans); font-size: .72em; vertical-align: super; line-height: 1; border: 0; background: none;
+    color: var(--accent); cursor: pointer; padding: 0 .1em; }
+
+  /* Folded asides */
+  .fold-toggle { font-family: var(--sans); font-size: .72rem; border: 1px solid var(--line); border-radius: 999px;
+    background: transparent; color: var(--muted); padding: 0 .5em; cursor: pointer; vertical-align: .1em; }
+  .fold-toggle::before { content: "▸ "; }
+  .fold.open > .fold-toggle::before { content: "▾ "; }
+  .fold-body { display: none; }
+  .fold.open > .fold-body { display: inline; color: var(--muted); font-size: .93em; }
+  .fold-grammar.open > .fold-body { font-family: var(--sans); font-size: .82em; }
+
+  /* Pop-up card */
+  .pop { position: absolute; z-index: 20; width: min(20rem, calc(100vw - 16px)); background: var(--card); color: var(--ink);
+    border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.18); padding: .7rem .85rem;
+    font-family: var(--sans); font-size: .9rem; line-height: 1.45; }
+  .pop.sheet { position: fixed; left: 0; right: 0; bottom: 0; top: auto; width: auto; border-radius: 14px 14px 0 0;
+    padding: .9rem 1rem 1rem; }
+  .pop-word { font-family: var(--serif); font-size: 1.5rem; color: var(--greek); margin-bottom: .3rem; }
+  .pop-title { font-weight: 700; margin-bottom: .3rem; }
+  .pop p { margin: .3rem 0; }
+  .pop-facts { display: grid; grid-template-columns: max-content 1fr; gap: .15rem .7rem; margin: 0; }
+  .pop-facts dt { color: var(--muted); }
+  .pop-facts dd { margin: 0; }
+  .pop-translit { font-style: italic; }
+  .pop-say { font-weight: 600; letter-spacing: .01em; }
+  .pop-list { margin: .2rem 0; padding-left: 1.1rem; }
+  .pop-note { color: var(--muted); font-size: .8rem; }
+  .pop-close { margin-top: .6rem; width: 100%; padding: .5rem; border: 1px solid var(--line); border-radius: 8px;
+    background: var(--accent-soft); color: var(--ink); font: inherit; font-weight: 600; }
 
   .sense { border-left: 3px solid var(--accent); padding: .1rem 0 .1rem .8rem; margin: .7rem 0; }
   .sense > summary { cursor: pointer; list-style: none; display: flex; gap: .5rem; align-items: baseline; }
@@ -135,8 +193,12 @@
   </section>
 </main>
 
-<script src="js/parse.js?v=1"></script>
-<script src="js/render.js?v=1"></script>
-<script src="js/app.js?v=1"></script>
+<script src="js/parse.js?v=3"></script>
+<script src="js/greek.js?v=3"></script>
+<script src="js/tokens.js?v=3"></script>
+<script src="js/layout.js?v=3"></script>
+<script src="js/pop.js?v=3"></script>
+<script src="js/render.js?v=3"></script>
+<script src="js/app.js?v=3"></script>
 </body>
 </html>

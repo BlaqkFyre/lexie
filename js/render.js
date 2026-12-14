@@ -1,12 +1,13 @@
 /* Lexie renderer: turns a parsed entry into the Clean view.
  *
  * Fidelity rule: every piece of the paste is shown exactly once, in order.
- * Anything Lexie adds itself (headings, labels, the lemma title) is marked
+ * Anything Lexie adds itself (headings, labels, toggles, the lemma title) is marked
  * data-ui, so checkFidelity() can compare the remaining text with the paste.
  * Pasted text is only ever set with textContent, never as HTML.
  */
 (function (global) {
   'use strict';
+  const T = global.LexieTokens, G = global.LexieGreek;
 
   /** An element holding pasted text. */
   function src(tag, cls, text) {
@@ -30,6 +31,73 @@
     return c;
   }
 
+  /* ---------- Inline spans: Greek pills, verse chips, edition notes ---------- */
+  function renderSpans(text) {
+    const frag = document.createDocumentFragment();
+    for (const s of T.tokenize(text)) {
+      if (s.type === 'greek') {
+        const b = src('button', 'gk', s.text);
+        b.type = 'button';
+        b.dataset.pop = 'greek';
+        frag.append(b);
+      } else if (s.type === 'ref') {
+        const url = T.verseUrl(s.ref);
+        const a = src(url ? 'a' : 'span', 'ref', s.text);
+        if (url) {
+          a.href = url;
+          a.target = '_blank';
+          a.rel = 'noopener';
+          a.title = `${s.ref.book} ${s.ref.chapter}:${s.ref.verse} on Blue Letter Bible`;
+        }
+        frag.append(a);
+      } else if (s.type === 'sigla') {
+        const wrap = document.createElement('span');
+        wrap.className = 'sigla';
+        const b = ui('button', 'fn', 'ⓘ');
+        b.type = 'button';
+        b.dataset.pop = 'sigla';
+        b.dataset.sigla = s.sigla.join(' ');
+        b.setAttribute('aria-label', 'Editions: ' + s.text);
+        wrap.append(b, src('span', 'sigla-text', s.text));
+        frag.append(wrap);
+      } else {
+        frag.append(s.text);
+      }
+    }
+    return frag;
+  }
+
+  const FOLD_LABEL = { classical: 'outside the NT', grammar: 'grammar ref' };
+
+  function renderRow(row) {
+    const li = document.createElement('li');
+    for (const p of row.parts) {
+      if (p.kind === 'text') { li.append(renderSpans(p.text)); continue; }
+      const f = document.createElement('span');
+      f.className = 'fold fold-' + p.kind;
+      const t = ui('button', 'fold-toggle', FOLD_LABEL[p.kind]);
+      t.type = 'button';
+      t.setAttribute('aria-expanded', 'false');
+      const body = document.createElement('span');
+      body.className = 'fold-body';
+      body.append(renderSpans(p.text));
+      f.append(' ', t, body);
+      li.append(f);
+    }
+    return li;
+  }
+
+  function renderRows(text) {
+    const ul = document.createElement('ul');
+    ul.className = 'uses';
+    for (const row of LexieLayout.splitRows(text)) {
+      if (!row.text.trim()) { ul.append(row.text); continue; } // whitespace only
+      ul.append(renderRow(row));
+    }
+    return ul;
+  }
+
+  /* ---------- Senses ---------- */
   function renderSense(s) {
     const d = document.createElement('details');
     d.className = 'sense level-' + s.level;
@@ -39,7 +107,9 @@
     sum.append(src('span', 'marker', (s.prefix + s.marker).trim()));
     let body = s.lead + s.rest + s.more.join('');
     if (s.gloss) {
-      const g = src('span', 'gloss', s.gloss);
+      const g = document.createElement('span');
+      g.className = 'gloss';
+      g.append(renderSpans(s.gloss));
       // A ":" or ";" right after the gloss reads better on the gloss line.
       const p = s.rest.match(/^\s*[:;]/);
       if (p) {
@@ -50,7 +120,7 @@
     }
     d.append(sum);
 
-    if (body.trim()) d.append(src('p', 'sense-body', body.trim()));
+    if (body.trim()) d.append(renderRows(body));
     if (s.children.length) {
       const kids = document.createElement('div');
       kids.className = 'sense-children';
@@ -60,37 +130,55 @@
     return d;
   }
 
+  /* ---------- Verse index ---------- */
+  function renderIndexRefs(text, book) {
+    const dd = document.createElement('dd');
+    const re = /(\d{1,3}):(\d{1,3})/g;
+    let last = 0, m;
+    while ((m = re.exec(text))) {
+      if (m.index > last) dd.append(text.slice(last, m.index));
+      const ref = { key: book && book.key, book: book && book.name, chapter: +m[1], verse: +m[2] };
+      const url = T.verseUrl(ref);
+      const a = src(url ? 'a' : 'span', 'ref', m[0]);
+      if (url) { a.href = url; a.target = '_blank'; a.rel = 'noopener'; }
+      dd.append(a);
+      last = m.index + m[0].length;
+    }
+    if (last < text.length) dd.append(text.slice(last));
+    return dd;
+  }
+
   function renderIndex(sec) {
     const c = card('index', 'Verses in this entry');
     const dl = document.createElement('dl');
-    let dd = null;
+    let book = null, dd = null;
     for (const l of sec.lines) {
       if (l.kind === 'title') c.append(src('p', 'index-title', l.text.trim()));
-      else if (l.kind === 'book') { dl.append(src('dt', '', l.text.trim())); dd = null; }
+      else if (l.kind === 'book') { book = T.bookInfo(l.text.trim()); dl.append(src('dt', '', l.text.trim())); dd = null; }
       else if (l.kind === 'refs') {
-        if (!dd) { dd = document.createElement('dd'); dl.append(dd); }
-        else dd.append(' ');
-        dd.append(l.text.trim());
+        const part = renderIndexRefs(l.text.trim(), book);
+        if (!dd) { dd = part; dl.append(dd); } else dd.append(' ', ...part.childNodes);
       }
     }
     c.append(dl);
     return c;
   }
 
+  /* ---------- Sections ---------- */
   function renderSection(sec) {
-    const text = () => sec.lines.join('').trim();
+    const text = () => sec.lines.join('');
     switch (sec.type) {
       case 'other': {
-        if (!text()) return null;
+        if (!text().trim()) return null;
         const c = card('other', 'Other notes');
-        c.append(src('p', 'plain', text()));
+        c.append(renderRows(text()));
         return c;
       }
       case 'strongs':
-        return src('p', 'strongs-line', text());
+        return src('p', 'strongs-line', text().trim());
       case 'head': {
         const c = card('head', 'Forms and origin');
-        c.append(src('p', 'plain head-text', text()));
+        c.append(renderRows(text()));
         return c;
       }
       case 'senses': {
@@ -102,7 +190,7 @@
         const d = document.createElement('details');
         d.className = 'card source';
         d.append(ui('summary', 'card-title', 'Source and copyright'));
-        d.append(src('p', 'plain', text()));
+        d.append(src('p', 'plain', text().trim()));
         return d;
       }
       case 'index':
@@ -118,6 +206,10 @@
     title.className = 'entry-title';
     title.setAttribute('data-ui', '');
     title.append(src('h2', 'lemma', entry.lemma || 'Lexicon entry'));
+    if (entry.lemma) {
+      const g = G.info(entry.lemma);
+      title.append(src('span', 'lemma-say', `${g.translit} · ${g.erasmian}`));
+    }
     if (entry.strongs) title.append(src('span', 'badge', entry.strongs));
     art.append(title);
     for (const sec of entry.sections) {
@@ -126,6 +218,55 @@
     }
     return art;
   }
+
+  /* ---------- Pop-up cards ---------- */
+  function row(dl, label, value, cls) {
+    dl.append(ui('dt', '', label));
+    const dd = ui('dd', cls || '', value);
+    dl.append(dd);
+    return dd;
+  }
+
+  LexiePop.register('greek', el => {
+    const g = G.info(el.textContent);
+    const f = document.createDocumentFragment();
+    f.append(ui('div', 'pop-word', g.word));
+    const dl = document.createElement('dl');
+    dl.className = 'pop-facts';
+    row(dl, 'Transliteration', g.translit, 'pop-translit');
+    if (g.erasmian) row(dl, 'Say it (Erasmian)', g.erasmian, 'pop-say');
+    if (g.modern) row(dl, 'Say it (modern Greek)', g.modern, 'pop-say');
+    f.append(dl);
+    const note = g.hasAccent
+      ? 'Made by rules from the letters (auto). Capitals mark the stressed syllable.'
+      : 'Made by rules from the letters (auto). This word has no accent mark here, so no stressed syllable is shown.';
+    f.append(ui('p', 'pop-note', note));
+    return f;
+  });
+
+  LexiePop.register('sigla', el => {
+    const f = document.createDocumentFragment();
+    f.append(ui('div', 'pop-title', 'Editions of the Greek New Testament'));
+    f.append(ui('p', '', 'Thayer marks that this reading is found in:'));
+    const ul = document.createElement('ul');
+    ul.className = 'pop-list';
+    for (const s of el.dataset.sigla.split(' ')) {
+      const li = document.createElement('li');
+      li.append(ui('b', '', s), ' ', ui('span', '', T.EDITIONS[s] || 'an edition Lexie doesn’t know yet'));
+      ul.append(li);
+    }
+    f.append(ul);
+    f.append(ui('p', 'pop-note', 'From Thayer’s own list of abbreviations (1889).'));
+    return f;
+  });
+
+  // Fold toggles (classical parallels, grammar citations).
+  document.addEventListener('click', e => {
+    const t = e.target.closest('.fold-toggle');
+    if (!t) return;
+    const open = t.parentElement.classList.toggle('open');
+    t.setAttribute('aria-expanded', String(open));
+  });
 
   /** The text of everything under root that came from the paste (skips data-ui). */
   function sourceText(root) {
@@ -149,5 +290,5 @@
     return { ok: false, at: i, shown: a.slice(i, i + 40), pasted: b.slice(i, i + 40) };
   }
 
-  global.LexieRender = { renderEntry, checkFidelity, sourceText };
+  global.LexieRender = { renderEntry, renderSpans, checkFidelity, sourceText };
 })(window);

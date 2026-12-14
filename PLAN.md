@@ -12,6 +12,9 @@ Test word: **G5055 τελέω (teleō)**.
   - Grammar shorthand (`1 aorist`, `1 future`, `pf. pass.`, …) shows as **pills** in the text. Hover over one (or tap it on a phone) to open a small card: the short meaning, a **plain-English summary**, a **worked example** and the **source** it was checked against. See "Glossary pills" below.
   - Text-critical detail (`L T Tr WH`, `Rec`, `G`, …) is **hidden by default**. A small footnote marker or ⓘ icon opens which editions it means and what the note says.
   - Other abbreviations (`A. V.`, `R. V.`, `cf.`, `sc.`, `i. q.`, `W.`, `B.`, …) work the same way: hover or tap for the full form.
+  - **Every Greek word is a soft pill** (light tint, no border; it darkens on hover or tap). Its card shows the transliteration, the pronunciation (Erasmian and modern Greek) and, for New Testament forms, the form in plain words. See "Greek word pills" below. (Decided 14 Dec 2026.)
+  - **Grammar words are pills too**, both Thayer's shorthand (`1 aorist`) and plain terms like *participle*, explained as simply as STEPBible does.
+  - **Each sense is split into separate rows**, one per use, with classical parallels and grammar citations folded away. See "Reading layout" below.
 - **Input:** see "Where entries come from" below.
 - **Summaries:** still open (see step 7). The MVP uses only rules: each sense's own opening gloss becomes its one-line summary.
 
@@ -21,11 +24,15 @@ Test word: **G5055 τελέω (teleō)**.
 |---|---|---|
 | BLB's Thayer's page (paste) | The full entry exactly as you read it on BLB | **Yes, by pasting.** BLB doesn't allow scraping, so Lexie never fetches from BLB by itself. Pasted entries stay on your device and are never committed to the repo (BLB's 2017 digital edition is BLB's own work). |
 | BLB link | Opens the word on BLB | Yes: a "Open in BLB" button for the Strong's number |
-| [STEPBible-Data](https://github.com/STEPBible/STEPBible-Data) TBESG (CC BY 4.0) | A brief definition and gloss for every Greek Strong's number (based on Abbott-Smith) | Yes, bundled. Gives a short "quick meaning" header even before you paste. bridging-terms already uses this file. |
-| [OpenScriptures Strong's Greek](https://github.com/morphgnt/strongs-dictionary-xml) (CC0) | Strong's own short definition, derivation and KJV words | Yes, bundled (optional) |
+| [STEPBible-Data](https://github.com/STEPBible/STEPBible-Data) TAGNT (CC BY 4.0) | Every word of the Greek NT with its Strong's number and grammar code | Yes: Lexie builds a small form → grammar list from it, for the "form in plain words" line on word pills |
+| STEPBible-Data TEGMC (CC BY 4.0) | Each grammar code spelled out, with a plain description and an example, e.g. V-AAI-3S = "Verb Aorist Active Indicative 3rd Singular", "an ACTION that happened - by a person or thing being discussed", "he/she/it taught" | Yes, as the base wording for word pills and grammar pills |
+| STEPBible-Data TBESG (CC BY 4.0) | A brief definition for every Greek Strong's number | Later, if wanted (not chosen for word pills on 14 Dec 2026) |
+| [OpenScriptures Strong's Greek](https://github.com/morphgnt/strongs-dictionary-xml) (CC0) | Strong's own short definition, derivation and KJV words | Later, if wanted |
 | Thayer 1889 scans ([Internet Archive](https://archive.org/details/thayersgreekengl0000thay)) | The public-domain original | Only as OCR, which is too messy for now. Maybe later. |
 
-So for the full Thayer text you paste from BLB, and Lexie adds the bundled short definitions around it.
+So the full Thayer text comes from your paste, and Lexie adds the bundled grammar help around it.
+
+**STEPBible terms** (checked 14 Dec 2026): the repo is "CC BY 4.0"; its README says to credit it to "STEP Bible" linked to www.STEPBible.org. The TEGMC file's header asks to "Attribute the data to Tyndale House and STEPBible.org" with a link to STEPBible.github.io/STEPBible-Data, and asks people not to post copies of the file itself elsewhere. So Lexie commits only the small lists it builds from these files, never the files themselves, and shows the credit on an About line and in each card's source. Downloading the files to build those lists needs Luke's OK first. TAGNT is over 10 MB, so its layout gets checked locally after download.
 
 ## Stack and architecture
 
@@ -132,6 +139,36 @@ Checked 14 Dec 2026:
 
 The same card pattern then covers `1 future` (the first future passive, e.g. τελεσθήσομαι, "it will be finished"), `2 aorist`, `pf.` and the rest. The plain-English summary always says what the number *isn't* where readers are likely to confuse it, as with "1st person" here.
 
+### Plain grammar words (participle, passive, aorist, …)
+
+Thayer uses ordinary grammar words too ("with the participle of a verb", "passive"). These become pills with the same card, written **as simply as STEPBible's descriptions**: one short line, then an everyday example. For example, *participle* would read something like "a verb used like an adjective or noun, an *-ing* word: 'the one *teaching*'". STEPBible's wording (TEGMC) is the starting point. Where its wording is awkward (it calls an aorist participle an action "that was happening"), we rewrite it and check the result against UGG or Smyth. The card still credits STEPBible.
+
+## Greek word pills
+
+Every Greek word in the entry is a soft pill. Hover or tap it to see:
+
+> **ἐτέλεσεν**
+> **Transliteration:** etelesen
+> **Say it:** eh-TEH-leh-sen (Erasmian) · eh-TEH-leh-sen (modern Greek; this word happens to sound the same in both)  `auto`
+> **Form:** verb, aorist, active, indicative, 3rd person singular: "he/she/it finished"
+> *Form from STEP Bible (Tyndale House), CC BY 4.0*
+
+- **Transliteration** follows the SBL Handbook of Style (the same style BLB uses: *teleō*), made by rules from the Greek letters.
+- **Pronunciation** is two easy-read respellings made by rules, both marked `auto` like bridging-terms. The stressed syllable is in capitals, taken from the accent mark. **Erasmian** is the classroom and seminary pronunciation (η = "ay", β = "b", χ = "kh"). **Modern Greek** is how a Greek speaker reads it today (η, ι, υ, ει, οι all = "ee", β = "v", δ = "th" as in *this*). Both rule sets live in `js/pronounce.js`, each rule with its source, and are checked against a published table before they ship.
+- **Form in plain words** comes from STEPBible: the word's grammar code in TAGNT, spelled out by TEGMC. Each grammar term in that line (aorist, indicative, …) is itself a grammar pill. If a form can be parsed more than one way, all the readings are shown.
+- **Words outside the NT word list** (Thayer's quotes from Homer, Aristotle and others) still get transliteration and pronunciation, and the card says "Not a New Testament form, so no grammar details".
+- **Matching:** BLB's accent characters and missing accents (e.g. ἐτελεσα in the head) are handled with `matchKey()`, plus an accent-free fallback.
+
+## Reading layout
+
+Each sense card becomes a list of rows instead of one paragraph:
+
+- **Split at semicolons outside brackets**: one row per use, with its Greek phrase, Thayer's note and its verse chips.
+- **Fold what most readers skip**: classical parallels (Homer, Aristotle, Latin authors) go into a closed "Outside the NT" line on that row. Grammar citations (`Winer's Grammar, § 45, 4 a.`, `Buttmann, § 144, 14`) become a small footnote.
+- **Keep Thayer's own explanations inline**: "i. e. your flight or journey through the cities", "(A. V. it is finished)".
+- **Visual refresh**: a shorter line length, more space between uses, Greek pills in their own tint, verse chips you can tap to open the verse on BLB, and a quieter style for folded material and footnotes.
+- **No new words**: every row is Thayer's text, only rearranged and styled. The fidelity check still has to pass.
+
 ## How an entry will look
 
 1. **Header card:** lemma, transliteration, Strong's number, "Open in BLB", and the quick meaning (once bundled).
@@ -145,15 +182,17 @@ The same card pattern then covers `1 future` (the first future passive, e.g. τ�
 
 Each step ends in something you can open and try. Nothing is pushed without your OK.
 
-1. **Shell + paste.** `index.html` with a paste box, a Clean view and an Original view. Parse the head and the numbered/lettered senses into foldable cards. Tests: the τελέω sample parses into the right sense tree.
-2. **Tokens.** Greek text styled, verse references as chips (linking to that verse on BLB), edition sigla hidden behind footnote markers.
-3. **Glossary pills.** `js/glossary.js` with the terms in τελέω plus Thayer's most common abbreviations. Each term has a short meaning, a plain-English summary, an example and a source (see "Glossary pills"). Hover or tap to open the card. Terms the glossary doesn't know get underlined, so they're easy to spot and add.
-4. **Header, Forms and At a glance.** The principal-parts table and the sense outline.
-5. **Save and list.** Keep entries on the device, a list of saved words, Export and Import.
-6. **Bundled short definitions.** TBESG (and optionally Strong's) by G-number, with a type-a-number lookup that shows the short meaning and asks you to paste the full entry.
+1. **Shell + paste.** ✓ Done 14 Dec 2026: paste box, Clean / Original / Side by side, sense tree, fidelity check, tests.
+2. **Reading layout + Greek word pills.** ✓ Done 14 Dec 2026. Split senses into rows, fold classical parallels and grammar citations, verse chips, edition sigla behind footnotes, and the visual refresh. Every Greek word becomes a soft pill showing the transliteration and both pronunciations. No downloaded data is needed yet.
+3. **Grammar pills.** `js/glossary.js` with Thayer's shorthand (`1 aorist`, `1 future`, …), plain grammar words (participle, passive, …) and Thayer's common abbreviations. Each has a short meaning, a plain-English summary, an example and a source. Unknown terms get underlined.
+4. **Word forms from STEPBible.** With Luke's OK, download TAGNT and TEGMC, then build a small form → grammar list (`data/forms.json`) with a Python script in `tools/`. Word pills then show the form in plain words.
+5. **Header, Forms and At a glance.** The principal-parts table and the sense outline.
+6. **Save and list.** Keep entries on the device, a list of saved words, Export and Import.
 7. **Summaries (decide later).** Either a short plain-English line you write per sense and save with the entry, or optional AI summaries (your own API key, kept on the device).
-8. **Install and publish.** PWA files, then GitHub Pages.
+8. **Install and publish.** PWA files, then GitHub Pages, with the STEPBible credit on the About line.
 
-## Needed from you before step 1
+Later, if wanted: a dictionary form and short meaning on word pills (TBESG), and an "Open in BLB" link.
 
-- **2–3 real entries pasted from BLB**, starting with G5055, put into `samples/` (for example `samples/G5055.txt`). They stay on your PC (that folder is gitignored). The parser is built around the real text, line breaks included, so please copy them straight from the BLB page.
+## Samples
+
+- `samples/G5055.txt` (τελέω) is in place. One or two more entries of a different shape (a noun, or an entry with `a.`/`b.` sub-senses or `aa.` levels) would help test the row splitting in step 2. They stay on your PC, since that folder is gitignored.

@@ -19,8 +19,12 @@
 <ul id="list"></ul>
 <div id="sandbox"></div>
 
-<script src="js/parse.js?v=1"></script>
-<script src="js/render.js?v=1"></script>
+<script src="js/parse.js?v=3"></script>
+<script src="js/greek.js?v=3"></script>
+<script src="js/tokens.js?v=3"></script>
+<script src="js/layout.js?v=3"></script>
+<script src="js/pop.js?v=3"></script>
+<script src="js/render.js?v=3"></script>
 <script>
 (async function () {
   'use strict';
@@ -124,6 +128,82 @@
     eq(rebuild(e), NOSENSE, 'rebuild'); fidelity(e);
   });
 
+  /* ---------- Step 2: tokens, rows, Greek ---------- */
+  const { tokenize } = LexieTokens;
+  const { splitRows } = LexieLayout;
+  const joined = spans => spans.map(s => s.text).join('');
+  const refs = text => tokenize(text).filter(s => s.type === 'ref').map(s => `${s.ref.key} ${s.ref.chapter}:${s.ref.verse}`);
+
+  test('tokens: rebuild the text exactly', () => {
+    const t = 'ἔτη, passive, Revelation 20:3, 5, 7 (so); τούς λόγους, Matthew 7:28 L T Tr WH; Matt. 19:1; 26:1;';
+    eq(joined(tokenize(t)), t, 'joined');
+  });
+  test('tokens: verse lists keep the book and chapter', () => {
+    eq(refs('Revelation 20:3, 5, 7 ((so'), ['rev 20:3', 'rev 20:5', 'rev 20:7'], 'Rev list');
+    eq(refs('Matthew 7:28 L T Tr WH; Matt. 19:1; 26:1; τάς'), ['mat 7:28', 'mat 19:1', 'mat 26:1'], 'Matt list');
+    eq(refs('2 Timothy 4:7; τούς'), ['2ti 4:7'], '2 Tim');
+    eq(refs('Homer, Iliad 23, 373, 768; Polybius 5, 8, 1'), [], 'classical numbers are not verses');
+  });
+  test('tokens: edition letters after a reference', () => {
+    const s = tokenize('2 Corinthians 12:9 L T Tr WH.').find(x => x.type === 'sigla');
+    eq(s && s.sigla, ['L', 'T', 'Tr', 'WH'], 'sigla');
+    eq(tokenize('Luke 2:39; τήν').some(x => x.type === 'sigla'), false, 'no sigla');
+  });
+  test('tokens: Greek words', () => {
+    const g = tokenize('(cf. ἀποτελέω, διατελέω.)').filter(s => s.type === 'greek').map(s => s.text);
+    eq(g, ['ἀποτελέω', 'διατελέω'], 'greek words');
+  });
+  test('rows: split at ";" outside brackets, refs join the row before', () => {
+    const t = ' ἔτη, finished, Revelation 20:3 ((so from Homer); Lucian, Alex. 38); τούς λόγους, Matthew 7:28; Matt. 19:1; 26:1; τάς παραβολάς, Matthew 13:53.';
+    const rows = splitRows(t);
+    eq(rows.map(r => r.text).join(''), t, 'rebuild');
+    eq(rows.length, 3, 'three uses');
+    ok(rows[1].text.includes('26:1'), 'bare 26:1 stays with Matt. 19:1');
+  });
+  test('rows: classical and grammar asides are folded, others stay inline', () => {
+    const kinds = t => splitRows(t)[0].parts.map(p => p.kind);
+    eq(kinds('τόν δρόμον (Homer, Iliad 23, 373), 2 Timothy 4:7'), ['text', 'classical', 'text'], 'classical');
+    eq(kinds('ἐτελεσα (cf. Winer\'s Grammar, § 13, 3 c.)'), ['text', 'grammar'], 'grammar');
+    eq(kinds('(like ἄρχομαι, παύομαι, cf. Winers Grammar, § 45, 4 a.), Matthew 11:1'), ['text'], 'has Greek: inline');
+    eq(kinds('τετέλεσται (A. V. it is finished) everything'), ['text'], 'A. V. note: inline');
+  });
+  test('rows: "(Compare: …)" starts its own row', () => {
+    const rows = splitRows('Romans 13:6, (τόν φόρον, Plato). (Compare: ἀποτελέω, διατελέω.)');
+    eq(rows.length, 2, 'rows');
+    ok(rows[1].text.trim().startsWith('(Compare'), 'second row is Compare');
+  });
+
+  const say = (w, m) => LexieGreek.respell(w, m);
+  test('transliteration', () => {
+    const tr = LexieGreek.transliterate;
+    eq(tr('τελέω'), 'teleō', 'τελέω');
+    eq(tr('ἐτέλεσεν'), 'etelesen', 'ἐτέλεσεν');
+    eq(tr('ἅπαντα'), 'hapanta', 'rough breathing');
+    eq(tr('ῥήματα'), 'rhēmata', 'rho with rough breathing');
+    eq(tr('ἄγγελος'), 'angelos', 'γγ');
+    eq(tr('Ἰησοῦς'), 'Iēsous', 'capital');
+    eq(tr('τοῦ'), 'tou', 'ου');
+    eq(tr('δίδραχμα'), 'didrachma', 'χ');
+    eq(tr('τελέω'), 'teleō', 'BLB oxia accent');
+  });
+  test('pronunciation: Erasmian', () => {
+    eq(say('τελέω', false), 'teh-LEH-oh', 'τελέω');
+    eq(say('ἐτέλεσεν', false), 'eh-TEH-leh-sen', 'ἐτέλεσεν');
+    eq(say('λόγους', false), 'LO-goos', 'λόγους');
+    eq(say('ἄγγελος', false), 'AN-geh-los', 'ἄγγελος');
+    eq(say('ἅπαντα', false), 'HAH-pan-tah', 'rough breathing');
+    eq(say('ἐτελεσα', false), 'eh-teh-leh-sah', 'no accent: no capitals');
+    eq(say('δίς', false), 'dis', 'one syllable: no capitals');
+  });
+  test('pronunciation: modern Greek', () => {
+    eq(say('τελέω', true), 'teh-LEH-oh', 'τελέω');
+    eq(say('λόγους', true), 'LOH-ghoos', 'γ = gh');
+    eq(say('ἅπαντα', true), 'AH-pan-dah', 'ντ = nd, breathing silent');
+    eq(say('Ἰησοῦς', true), 'ee-ee-SOOS', 'η = ee');
+    eq(say('εὐαγγέλιον', true), 'ev-an-GEH-lee-on', 'ευ = ev, γγ = ng');
+    eq(say('αὐτός', true), 'af-TOS', 'αυ = af before τ');
+  });
+
   // Real BLB sample: only on this PC (samples/ is gitignored).
   let sample = null;
   try { const r = await fetch('samples/G5055.txt', { cache: 'no-store' }); if (r.ok) sample = await r.text(); } catch (_) {}
@@ -159,6 +239,17 @@
       eq(books(e), ['Matthew', 'Luke', 'John', 'Acts', 'Romans', '2 Corinthians', 'Galatians', '2 Timothy', 'James', 'Revelation'], 'books');
     });
     test('G5055: every word shown in Clean view', () => fidelity(parseEntry(sample)));
+    test('G5055: sense 1 splits into separate uses', () => {
+      const s1 = parseEntry(sample).senses[0];
+      const rows = splitRows(s1.rest.replace(/^\s*:/, '') + s1.more.join(''));
+      ok(rows.length >= 6, 'at least 6 uses, got ' + rows.length);
+      ok(rows.some(r => r.parts.some(p => p.kind === 'classical')), 'has a folded classical aside');
+    });
+    test('G5055: Matthew 7:28 carries the L T Tr WH note', () => {
+      const t = tokenize(sample);
+      const i = t.findIndex(s => s.type === 'ref' && s.ref.key === 'mat' && s.ref.chapter === 7 && s.ref.verse === 28);
+      ok(i >= 0 && t[i + 2] && t[i + 2].type === 'sigla', 'sigla right after Matthew 7:28');
+    });
   }
 
   const list = document.getElementById('list');
