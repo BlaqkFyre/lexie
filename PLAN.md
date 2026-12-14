@@ -187,7 +187,7 @@ Each step ends in something you can open and try. Nothing is pushed without your
 3. **Grammar pills.** ✓ Done 15 Dec 2026. `js/glossary.js` with Thayer's shorthand (`1 aorist`, `1 future`, …), plain grammar words (participle, passive, …) and Thayer's common abbreviations. Each has a short meaning, a plain-English summary, an example and a source. Unknown terms get underlined.
 4. **Word forms from STEPBible.** ✓ Done 15 Dec 2026, together with verse cards: hover or tap a verse chip to read the verse (NET by default, KJV toggle), with links to STEP Bible and BLB. With Luke's OK, download TAGNT and TEGMC, then build a small form → grammar list (`data/forms.json`) with a Python script in `tools/`. Word pills then show the form in plain words.
 5. **Header, Forms and At a glance.** ✓ Done 15 Dec 2026. The principal-parts table and the sense outline.
-6. **Save and list.** Keep entries on the device, a list of saved words, Export and Import.
+6. **Save and list.** ✓ Done 15 Dec 2026. Keep entries on the device, a list of saved words, Export and Import.
 7. **Summaries (decide later).** Either a short plain-English line you write per sense and save with the entry, or optional AI summaries (your own API key, kept on the device).
 8. **Install and publish.** PWA files, then GitHub Pages, with the STEPBible credit and the NET notice on the About line.
 9. **Walk-through with Luke.** Once step 8 is done, go through the whole app together for ideas and changes (Luke, 15 Dec 2026).

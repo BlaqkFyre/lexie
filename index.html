@@ -79,6 +79,25 @@
   main[data-view="both"] .entry { max-width: none; }
   .lemma-say { color: var(--muted); font-size: .95rem; }
 
+  /* Saved words */
+  .saved { margin-top: 1.4rem; }
+  .saved-head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; flex-wrap: wrap; }
+  .saved-head h2 { margin: 0; font-size: 1rem; }
+  .saved-actions { display: inline-flex; gap: .4rem; }
+  .btn.small { padding: .25rem .7rem; font-size: .85rem; }
+  .saved-filter { width: 100%; margin: .6rem 0 .2rem; padding: .45rem .6rem; border: 1px solid var(--line); border-radius: 8px;
+    background: var(--card); color: var(--ink); font: inherit; }
+  .saved-list { list-style: none; margin: .5rem 0 0; padding: 0; }
+  .saved-list li { display: flex; align-items: center; gap: .4rem; border: 1px solid var(--line); border-radius: 10px;
+    background: var(--card); margin-bottom: .45rem; }
+  .saved-open { flex: 1; display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem .6rem; text-align: left; border: 0;
+    background: none; color: var(--ink); padding: .55rem .8rem; cursor: pointer; font: inherit; }
+  .saved-open:hover .saved-lemma { text-decoration: underline; }
+  .saved-lemma { font-family: var(--serif); font-size: 1.25rem; color: var(--greek); }
+  .saved-meta { color: var(--muted); font-size: .85rem; }
+  .saved-del { border: 0; background: none; color: var(--muted); font-size: 1.1rem; padding: .4rem .7rem; cursor: pointer; }
+  .saved-del:hover { color: var(--warn); }
+
   /* Header */
   .lemma-gk { font-size: inherit; padding: 0 .15em; }
   .entry-facts { flex-basis: 100%; margin: .1rem 0 0; color: var(--muted); font-size: .88rem; }
@@ -227,7 +246,22 @@
     <div class="row">
       <button id="showBtn" class="btn primary">Show</button>
       <button id="sampleBtn" class="btn" hidden>Load sample (G5055)</button>
-      <span class="hint">Ctrl+Enter also works. Your paste stays on this device.</span>
+      <span class="hint">Ctrl+Enter also works. Entries you show are saved on this device only.</span>
+    </div>
+
+    <div id="savedPanel" class="saved">
+      <div class="saved-head">
+        <h2>Saved words</h2>
+        <span class="saved-actions">
+          <button id="exportBtn" class="btn small">Export</button>
+          <button id="importBtn" class="btn small">Import</button>
+          <input id="importFile" type="file" accept=".json,application/json" hidden>
+        </span>
+      </div>
+      <input id="savedFilter" class="saved-filter" type="search" placeholder="Find a saved word (Greek, transliteration or G-number)" hidden>
+      <ul id="savedList" class="saved-list"></ul>
+      <p id="savedEmpty" class="hint">Nothing saved yet. Every entry you show is kept here, on this device.</p>
+      <p id="savedMsg" class="status" role="status"></p>
     </div>
   </section>
 
@@ -248,15 +282,16 @@
   </section>
 </main>
 
-<script src="js/parse.js?v=10"></script>
-<script src="js/greek.js?v=10"></script>
-<script src="js/glossary.js?v=10"></script>
-<script src="js/tokens.js?v=10"></script>
-<script src="js/layout.js?v=10"></script>
-<script src="js/forms.js?v=10"></script>
-<script src="js/verses.js?v=10"></script>
-<script src="js/pop.js?v=10"></script>
-<script src="js/render.js?v=10"></script>
-<script src="js/app.js?v=10"></script>
+<script src="js/parse.js?v=12"></script>
+<script src="js/greek.js?v=12"></script>
+<script src="js/glossary.js?v=12"></script>
+<script src="js/tokens.js?v=12"></script>
+<script src="js/layout.js?v=12"></script>
+<script src="js/forms.js?v=12"></script>
+<script src="js/verses.js?v=12"></script>
+<script src="js/pop.js?v=12"></script>
+<script src="js/render.js?v=12"></script>
+<script src="js/store.js?v=12"></script>
+<script src="js/app.js?v=12"></script>
 </body>
 </html>

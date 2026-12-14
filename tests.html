@@ -19,15 +19,16 @@
 <ul id="list"></ul>
 <div id="sandbox"></div>
 
-<script src="js/parse.js?v=10"></script>
-<script src="js/greek.js?v=10"></script>
-<script src="js/glossary.js?v=10"></script>
-<script src="js/tokens.js?v=10"></script>
-<script src="js/layout.js?v=10"></script>
-<script src="js/forms.js?v=10"></script>
-<script src="js/verses.js?v=10"></script>
-<script src="js/pop.js?v=10"></script>
-<script src="js/render.js?v=10"></script>
+<script src="js/parse.js?v=12"></script>
+<script src="js/greek.js?v=12"></script>
+<script src="js/glossary.js?v=12"></script>
+<script src="js/tokens.js?v=12"></script>
+<script src="js/layout.js?v=12"></script>
+<script src="js/forms.js?v=12"></script>
+<script src="js/verses.js?v=12"></script>
+<script src="js/pop.js?v=12"></script>
+<script src="js/render.js?v=12"></script>
+<script src="js/store.js?v=12"></script>
 <script>
 (async function () {
   'use strict';
@@ -192,6 +193,46 @@
     const links = [...art.querySelectorAll('.glance a')];
     eq(links.map(a => a.querySelector('.marker').textContent), ['1', '2', '2α', '2β', '3'], 'markers');
     ok(links.every(a => document.getElementById(decodeURIComponent(a.hash.slice(1)))), 'every link has a target');
+  });
+
+  /* ---------- Step 6: saved words, Export and Import ---------- */
+  const memory = () => { const m = new Map(); return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)) }; };
+  test('store: saving the same word again updates it', () => {
+    const st = LexieStore.create(memory());
+    const a = st.save(BASIC);
+    eq(a.id, 'G0000', 'id is the Strong\'s number');
+    eq(a.lemma, 'λόγος', 'lemma worked out from the text');
+    st.save(BASIC.replace('a test head line', 'an edited head line'));
+    eq(st.list().length, 1, 'still one entry');
+    ok(st.get('G0000').raw.includes('edited'), 'newest text kept');
+  });
+  test('store: entries without a Strong\'s number, and remove', () => {
+    const st = LexieStore.create(memory());
+    st.save(NOSENSE); st.save(NOSENSE); st.save(NUMLET);
+    eq(st.list().length, 2, 'same text saved once');
+    st.remove(st.list()[0].id);
+    eq(st.list().length, 1, 'removed');
+  });
+  test('store: export then import into another device', () => {
+    const a = LexieStore.create(memory()); a.save(BASIC); a.save(NOSENSE);
+    const b = LexieStore.create(memory());
+    eq(b.importJSON(a.exportJSON()), { added: 2, updated: 0, skipped: 0 }, 'first import');
+    eq(b.importJSON(a.exportJSON()), { added: 0, updated: 0, skipped: 2 }, 'second import changes nothing');
+  });
+  test('store: imported files are checked, not trusted', () => {
+    const st = LexieStore.create(memory());
+    let msg = '';
+    try { st.importJSON('not json'); } catch (e) { msg = e.message; }
+    ok(/isn’t a Lexie export/.test(msg), 'bad file refused');
+    const now = Date.now();
+    const file = JSON.stringify({ app: 'Lexie', version: 1, entries: [
+      { id: 'G0000', raw: BASIC, lemma: '<img src=x onerror=alert(1)>', savedAt: now, updatedAt: now },
+      { id: 'bad', raw: 42, savedAt: now, updatedAt: now },
+      { id: 'big', raw: 'x'.repeat(200001), savedAt: now, updatedAt: now },
+      null
+    ] });
+    eq(st.importJSON(file), { added: 1, updated: 0, skipped: 3 }, 'counts');
+    eq(st.get('G0000').lemma, 'λόγος', 'lemma comes from the text, not the file');
   });
 
   const say = (w, m) => LexieGreek.respell(w, m);

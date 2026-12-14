@@ -6,7 +6,7 @@ Read this first in any new chat about this project. If anything here disagrees w
 Lexie makes old Greek lexicon entries (Thayer's, as read on Blue Letter Bible) easier to understand. Luke pastes an entry and Lexie shows it as clean sections, with grammar shorthand as hover/tap pills and text-critical sigla hidden behind footnotes. The plan, data model and MVP steps are in `PLAN.md`.
 
 - Local copy: `C:\Users\Ruth\Documents\GitHub\lexie` (Luke uses GitHub Desktop)
-- Repo: `BlaqkFyre/lexie` (https://github.com/BlaqkFyre/lexie). Live site: not set up yet (planned: GitHub Pages from `main`, https://blaqkfyre.github.io/lexie/)
+- Repo: `BlaqkFyre/lexie` (https://github.com/BlaqkFyre/lexie). Live site: https://blaqkfyre.github.io/lexie/ (GitHub Pages from `main`, root; switched on by Luke on 15 Dec 2026). Every push to `main` goes live. `.nojekyll` keeps GitHub from running Jekyll.
 - Plain HTML, CSS and JS with no build step. Node isn't installed. Local server: `python -m http.server 8766 --bind 127.0.0.1` (also in `.claude/launch.json`).
 
 ## Rules
@@ -24,14 +24,15 @@ Lexie makes old Greek lexicon entries (Thayer's, as read on Blue Letter Bible) e
 - **MVP step 2 done** (14 Dec 2026): senses and head split into rows (one use per row), classical parallels and grammar-only citations folded, verse chips linking to BLB, `L T Tr WH` behind an ⓘ note, every Greek word a soft pill with a card (transliteration + Erasmian + modern pronunciation), visual refresh. 
 - **MVP step 3 done** (15 Dec 2026): grammar words and Thayer's abbreviations are pills (`js/glossary.js`): 1/2 aorist, aorist, 1/2 future, future, perfect, present, passive, middle, participle, subjunctive, person/number, cf., i. e., e. g., i. q., sc., q. v./which see, A. V., R. V., Sept., Winer, Buttmann, "from Homer down". Each card has a short meaning, plain English, an example and sources. Ambiguous words (perfect, present, future, middle, active) only count before a Greek form. Known grammar words with no checked source yet (imperfect, pluperfect, active, infinitive, imperative, optative, indicative, deponent) are just underlined. 
 - **MVP step 4 done** (15 Dec 2026): word cards show the form in plain words (STEPBible TAGNT + TEGMC, built into `data/forms.json` and `data/morph.json` by `tools/build_forms.py`). Verse chips open a verse card: NET by default (fetched from labs.bible.org, like decision-wheel), KJV as a toggle (bible-api.com), remembered per device, with "Open in STEP Bible" and BLB links. Nothing Bible-text is bundled. 
-- **MVP step 5 done** (15 Dec 2026): header (lemma as a word pill, transliteration and pronunciation, Strong's badge, "3 meanings · 30 verse references · Open on Blue Letter Bible"), an "At a glance" outline linking to each sense (opens folded ones), and the head shown as a forms table (Dictionary form, Active forms, Passive forms, Comes from, Note; transliteration under each form). Next: step 6 (save entries on the device, list, Export/Import).
+- **MVP step 5 done** (15 Dec 2026): header (lemma as a word pill, transliteration and pronunciation, Strong's badge, "3 meanings · 30 verse references · Open on Blue Letter Bible"), an "At a glance" outline linking to each sense (opens folded ones), and the head shown as a forms table (Dictionary form, Active forms, Passive forms, Comes from, Note; transliteration under each form). 
+- **MVP step 6 done** (15 Dec 2026): every entry you show is saved on the device (`js/store.js`, localStorage `lexie_entries_v1`, one entry per Strong's number); a Saved words list on the start screen (search box from 6 entries; × removes after a confirm); Export downloads `lexie-saved-YYYY-MM-DD.json`, Import merges one (newer wins; every field checked, lemma recomputed from the text). Next: step 7 (summaries: decide).
 - **After step 8, Luke wants to walk through the whole app together** for ideas and changes before anything else.
 - STEPBible data (TAGNT, TEGMC) was downloaded with Luke's OK on 15 Dec 2026 into `tools/stepbible-src/` (gitignored). Only the lists built from it (`data/*.json`) are committed, never the files themselves (their header asks that). Rebuild: `python -I tools/build_forms.py` from the repo root. Credit: STEPBible.org, based on work at Tyndale House Cambridge, CC BY 4.0, link STEPBible.github.io/STEPBible-Data.
-- `samples/G5055.txt` (τελέω) is the test entry. Tests: open `/tests.html` on the local server (52 pass as of 15 Dec 2026).
+- `samples/G5055.txt` (τελέω) is the test entry. Tests: open `/tests.html` on the local server (56 pass as of 15 Dec 2026).
 
 ## Rule sources: what is checked and what is still open
 - **Checked:** Thayer's edition sigla (L, T, Tr, WH, R/Rec, G/Grsb, KC) from the "Explanations and Abbreviations" in the 1889 lexicon (archive.org OCR). Modern Greek letter values from Wikipedia "Romanization of Greek" (Modern Greek IPA column). SBL transliteration η = ē, ω = ō, υ = u or y, and that iota subscript isn't transliterated. BLB verse URLs `https://www.blueletterbible.org/kjv/<key>/<ch>/<v>/` (opened for jhn, phl and jde; eph, 3jo and rev seen in BLB's own links).
-- **Still to check before going live (step 8):** the rest of the SBL Greek table (h for rough breathing, ng for γγ/γκ, ch, ph, rh). The SBL PDFs couldn't be read by tools; Luke could look at §5.3 of the SBL Handbook. The **Erasmian** sound table (η = ay, υ = ü, ζ = dz, ευ = yoo): no source read yet. The other BLB book keys in `js/tokens.js`.
+- **Still to check (the site is live now):** the rest of the SBL Greek table (h for rough breathing, ng for γγ/γκ, ch, ph, rh). The SBL PDFs couldn't be read by tools; Luke could look at §5.3 of the SBL Handbook. The **Erasmian** sound table (η = ay, υ = ü, ζ = dz, ευ = yoo): no source read yet. The other BLB book keys in `js/tokens.js`.
 - Pronunciations show "auto" in the card, as in bridging-terms.
 - **Verse cards (checked 15 Dec 2026):** NET terms from netbible.com/copyright: non-commercial quoting allowed; for internet apps "(NET)" must be linked to netbible.org, with the copyright notice. labs.bible.org's API page (pasted by Luke on 15 Dec 2026, since it's behind a bot check): requests are `https://labs.bible.org/api/?passage=…&type=json&formatting=plain` (what `js/verses.js` sends), and "Use of the NET Bible API must comply with the NET Bible Copyright", which the card follows with "(NET)" linked to netbible.org plus the notice. bible-api.com (KJV) works from the browser; its usage limits aren't checked. STEP links: `https://www.stepbible.org/?q=version=NET2full@reference=2Cor.12.9` (opened and confirmed; `version=X|reference=Y` without `&options=` showed Genesis 1).
 - **Glossary sources (checked 15 Dec 2026):** UGG pages (tense aorist/perfect/present/future, voice passive/middle, mood participle/subjunctive, person, number, paradigms tables 6–7), Smyth §542, Thayer's Explanations and Abbreviations and List of Books (archive.org OCR). Example verses Matt 7:28, 11:1; John 1:12, 19:30; Luke 18:31; Rom 13:6; 2 Cor 12:9; Rev 15:8 checked against the SBLGNT on BibleGateway. Thayer doesn't list "from Homer down" or "1 aor."/"1 fut."; those cards say so or rely on UGG/Smyth. Merriam-Webster refused automated reading.
@@ -50,7 +51,8 @@ Lexie makes old Greek lexicon entries (Thayer's, as read on Blue Letter Bible) e
 | `js/layout.js` | `LexieLayout.splitRows()`: rows at `;` outside brackets (bare refs join the row before), folds classical and grammar-only bracket groups |
 | `js/pop.js` | `LexiePop`: the shared hover/tap card (bottom sheet on phones); kinds registered in render.js |
 | `js/render.js` | `LexieRender`: entry → Clean view. Pasted text only via `textContent`; Lexie's own labels carry `data-ui`, and `checkFidelity()` compares everything else with the paste. Folded and hidden text stays in place in the page, so the check still sees it. |
-| `js/app.js` | Paste box, view switch, fidelity status line, local-only "Load sample" button |
+| `js/store.js` | `LexieStore`: saved entries (save/list/get/remove/exportJSON/importJSON); `LexieStore.create(storage)` for tests |
+| `js/app.js` | Paste box, saved-words list, Export/Import, view switch, fidelity status line, "Load sample" button (only on localhost) |
 | `tests.html` | Browser tests: own fixtures (committed) plus the G5055 sample when it's present |
 
 ## Things learned from real pastes
@@ -58,7 +60,7 @@ Lexie makes old Greek lexicon entries (Thayer's, as read on Blue Letter Bible) e
 - A `<textarea>` turns CRLF into LF, so a paste never has `\r`. Files read with `fetch` keep their CRLF.
 - BLB's footer says the text is Biblesoft's licensed electronic edition of Thayer, which is another reason BLB text is never committed.
 - Sense markers only count at the start of a line and in sequence (1, 2, 3…; a/α, b/β…), so "i. e." at the start of a line isn't read as a sense.
-- Scripts load with `?v=N` (now 10). The HTML pages can be cached too; add `?fresh=N` to the page address when testing. Bump N on every tag in `index.html` and `tests.html` whenever `js/` changes. The browser does cache them, even on the local server.
+- Scripts load with `?v=N` (now 12). The HTML pages can be cached too; add `?fresh=N` to the page address when testing. Bump N on every tag in `index.html` and `tests.html` whenever `js/` changes. The browser does cache them, even on the local server.
 - Thayer's head lists principal parts that may never occur in the NT (e.g. ἐτέλεσα), so those word cards honestly say "Not a New Testament form".
 - The pop-up's outside-click check uses `composedPath()`, because buttons inside a card (NET/KJV) redraw themselves before the click reaches the document.
 - Sense ids contain Greek letters (`sense-2-α`); link hashes come back URL-encoded, so decode them before `getElementById`.
@@ -70,6 +72,8 @@ Lexie makes old Greek lexicon entries (Thayer's, as read on Blue Letter Bible) e
 ## Change log
 - 14 Dec 2026: project set up, plan written, glossary pill design with checked sources (Smyth §542, UGG, SBLGNT Matt 7:28).
 - 14 Dec 2026: MVP step 1: parser, Clean/Original/Side-by-side views, fidelity check, browser tests.
+- 15 Dec 2026: MVP step 6: saved words on the device, list with search and remove, Export/Import.
+- 15 Dec 2026: GitHub Pages switched on by Luke; live site checked (loads, word data and NET/KJV verses fetch from github.io).
 - 15 Dec 2026: MVP step 5: header with facts and BLB lexicon link, At a glance outline, forms table with active/passive groups.
 - 15 Dec 2026: pushed steps 1–4 to GitHub (Luke's OK).
 - 15 Dec 2026: MVP step 4: word forms from STEPBible on word cards; verse cards (NET default, KJV toggle, STEP and BLB links).
