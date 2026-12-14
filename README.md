@@ -1,0 +1,16 @@
+# Lexie
+
+A reading companion for old Greek lexicon entries (starting with Thayer's, as shown on [Blue Letter Bible](https://www.blueletterbible.org/)). Paste an entry and Lexie lays it out in clean, scannable sections: an outline of the senses, the principal parts, Greek phrases and verse references broken out, and the old shorthand (`1 aorist`, `L T Tr WH`, `A. V.`, `cf.`) explained when you hover or tap.
+
+- Runs entirely in the browser, no server. Plain HTML, CSS and JS with no build step.
+- Pasted entries stay on your device. Lexie never fetches text from BLB.
+
+Status: planning. See [PLAN.md](PLAN.md).
+
+## Run locally
+
+```
+python -m http.server 8766 --bind 127.0.0.1
+```
+
+Then open http://127.0.0.1:8766/

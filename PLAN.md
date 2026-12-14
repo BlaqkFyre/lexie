@@ -1,0 +1,159 @@
+# Lexie: plan
+
+Lexie is a reading companion for old Greek lexicon entries, starting with Thayer's as shown on Blue Letter Bible (BLB). You paste an entry and Lexie turns it into clean, scannable sections, without changing or losing any of the original text.
+
+Test word: **G5055 τελέω (teleō)**.
+
+## Decisions so far (14 Dec 2026)
+
+- **Its own repo**, set up like the other apps: plain HTML, CSS and JS, no build step, hosted on GitHub Pages, installable on a phone.
+- **Works on PC and phone.** On a phone it's one column. On a PC it fits beside BLB, with an optional side-by-side view of the original text.
+- **The main goal is making entries easier to understand.**
+  - Grammar shorthand (`1 aorist`, `1 future`, `pf. pass.`, …) shows as **pills** in the text. Hover over one (or tap it on a phone) to open a small card: the short meaning, a **plain-English summary**, a **worked example** and the **source** it was checked against. See "Glossary pills" below.
+  - Text-critical detail (`L T Tr WH`, `Rec`, `G`, …) is **hidden by default**. A small footnote marker or ⓘ icon opens which editions it means and what the note says.
+  - Other abbreviations (`A. V.`, `R. V.`, `cf.`, `sc.`, `i. q.`, `W.`, `B.`, …) work the same way: hover or tap for the full form.
+- **Input:** see "Where entries come from" below.
+- **Summaries:** still open (see step 7). The MVP uses only rules: each sense's own opening gloss becomes its one-line summary.
+
+## Where entries come from
+
+| Source | What it gives | Can Lexie use it? |
+|---|---|---|
+| BLB's Thayer's page (paste) | The full entry exactly as you read it on BLB | **Yes, by pasting.** BLB doesn't allow scraping, so Lexie never fetches from BLB by itself. Pasted entries stay on your device and are never committed to the repo (BLB's 2017 digital edition is BLB's own work). |
+| BLB link | Opens the word on BLB | Yes: a "Open in BLB" button for the Strong's number |
+| [STEPBible-Data](https://github.com/STEPBible/STEPBible-Data) TBESG (CC BY 4.0) | A brief definition and gloss for every Greek Strong's number (based on Abbott-Smith) | Yes, bundled. Gives a short "quick meaning" header even before you paste. bridging-terms already uses this file. |
+| [OpenScriptures Strong's Greek](https://github.com/morphgnt/strongs-dictionary-xml) (CC0) | Strong's own short definition, derivation and KJV words | Yes, bundled (optional) |
+| Thayer 1889 scans ([Internet Archive](https://archive.org/details/thayersgreekengl0000thay)) | The public-domain original | Only as OCR, which is too messy for now. Maybe later. |
+
+So for the full Thayer text you paste from BLB, and Lexie adds the bundled short definitions around it.
+
+## Stack and architecture
+
+- `index.html` is the app shell and its CSS.
+- `js/parse.js` turns the pasted text into an `Entry` (see the data model). Pure functions with no page code, so it can be tested by itself.
+- `js/glossary.js` is the shorthand dictionary: every abbreviation and grammar term with a short and a long explanation. This is a data file, so adding a term is a one-line change.
+- `js/render.js` turns an `Entry` into the page: cards, pills, footnotes and reference chips.
+- `js/store.js` keeps saved entries on the device (localStorage), with Export and Import.
+- `tests.html` runs the parser against sample entries in the browser and shows pass or fail. Node isn't installed on this PC, so the tests run in the browser pane instead.
+- `data/` holds the bundled TBESG and Strong's files (later step).
+- PWA: `manifest.webmanifest`, `icons/` and `sw.js`, as in bridging-terms.
+
+Python + Streamlit was ruled out: it needs a running server, doesn't install on a phone, and doesn't match the other apps.
+
+### Parsing pipeline
+
+1. **Normalise** the paste: line breaks, spaces and quote marks.
+2. **Split the head from the senses** at the first sense marker (`1.`). Everything before it is the head: the lemma, forms, etymology and usage ("from Homer down").
+3. **Build the sense tree** from the markers. Numbers make the top level (`1.`, `2.`, `3.`). Under them come letters (`a.`, `b.`, or Greek `α.`, `β.`), so `2α.`/`2 a.` is the child *α* of sense *2*. Text that follows a sense marker but no deeper marker belongs to that sense.
+4. **Tokenise each piece of text** into typed spans: Greek text (by Unicode range), verse references (book-name list + chapter:verse), edition sigla, glossary terms (longest match first), cross-references (`cf.`, `see …`) and plain text.
+5. **Keep the original.** Every span keeps its original characters, so the "Original" view can always be rebuilt word for word. Nothing is dropped. Anything the parser can't place lands in an "Other notes" section, never in the bin.
+
+## Data model
+
+```js
+Entry = {
+  id, strongs: "G5055", lemma: "τελέω", translit: "teleō",
+  source: "Thayer (BLB paste)", savedAt, raw,      // raw = the pasted text, untouched
+  head: {
+    forms: [ { kind: "1 aorist", form: "ἐτέλεσα", voice, refs: [Ref], editions: [Note] } ],
+    etymology: Span[],   // "(τέλος)"
+    usage: Span[],       // "from Homer down"
+    rest: Span[]         // anything else in the head
+  },
+  senses: [ Sense ],
+  closing: Span[],       // synonyms, "[Compare: …]" and other end notes
+  quick: { tbesg, strongs }   // bundled short definitions (later step)
+}
+
+Sense = {
+  label: "2α",            // as printed
+  path: [2, "α"],         // for nesting and anchors
+  gloss: Span[],          // the opening definition, e.g. "to perform, execute, complete, fulfil"
+  body: Span[],           // everything else in this sense
+  examples: [ { greek: Span[], note: Span[], refs: [Ref] } ],
+  children: [ Sense ]
+}
+
+Span = { type: "text" | "greek" | "ref" | "term" | "edition" | "xref", text, key? }
+                          // key points at the glossary entry, or the parsed reference
+Ref  = { book: "Rev", chapter: 20, verse: 3, verseEnd?, text: "Revelation 20:3" }
+Note = { sigla: ["L","T","Tr","WH"], text }   // shown as a footnote, hidden by default
+
+GlossaryTerm = {
+  match: ["1 aorist", "1 aor."],
+  kind: "grammar" | "edition" | "abbrev" | "source",
+  short: "first aorist",                  // the pill's one-line meaning
+  plain: "…",                             // layperson's summary: no jargon, 2–4 sentences
+  example: { greek, translit, english, ref, breakdown, note },   // worked example
+  more: "…",                              // optional: fuller detail for the curious
+  sources: [ { title, section, url, licence } ],   // at least one, required
+  checked: "2026-12-14"                   // when the wording and example were last checked
+}
+```
+
+## Glossary pills
+
+Each pill opens a card with four parts, always in this order:
+
+1. **Short meaning:** one line.
+2. **In plain English:** what it means for a reader with no Greek, no jargon, using an English comparison where one exists.
+3. **Example:** a real form, ideally from the word you're reading, then a New Testament verse where it occurs, with the form broken into its parts.
+4. **Source:** the grammar it was checked against, with a link.
+
+### Source rules
+
+- **Every term needs at least one quality source** before it goes into the glossary. A term without one isn't shown as a pill. It is only underlined as "not explained yet".
+- **Preferred sources** (free to read, and free to quote or link):
+  - H. W. Smyth, *A Greek Grammar for Colleges* (1920, public domain; text on [CCEL](https://ccel.org/s/smyth/grammar/html/smyth_2Vt_uni.htm)). This is the standard reference grammar.
+  - [unfoldingWord Greek Grammar](https://ugg.readthedocs.io/) (CC BY-SA 4.0, as stated on its [repo page](https://git.door43.org/unfoldingWord/en_ugg)). A modern grammar written for New Testament (Koine) Greek.
+  - For the edition sigla and Thayer's own abbreviations: Thayer's own list of abbreviations at the front of the 1889 lexicon (public domain; [Internet Archive](https://archive.org/details/thayersgreekengl0000thay)).
+  - Winer's and Buttmann's New Testament grammars (19th century, public domain). Thayer cites both as `W.` and `B.`.
+- Modern copyrighted grammars (Wallace, Mounce) may be cited by page or section, but not quoted.
+- **Examples are checked against the SBL Greek New Testament** (SBLGNT, © 2010 SBL and Logos), read on [BibleGateway](https://www.biblegateway.com/versions/SBL-Greek-New-Testament-SBLGNT/). Single verses are only quoted. Check its licence before bundling any SBLGNT text in the app. English glosses are our own, kept close to the KJV (A. V.) wording so they match what BLB shows.
+- Section numbers and verse texts are **checked against the source page before they're added**, never written from memory.
+
+### Worked example: `1 aorist`
+
+> **1 aorist** · *first aorist* (also called the "weak" or "σ-aorist")
+>
+> **In plain English:** A past-tense form made the "regular" way, by adding **-σα** (-sa) to the verb, much like English adds *-ed* (walk → walked). The **1** names the *pattern*, not the person: it does **not** mean "I". The other pattern, the **2 aorist**, changes the stem instead, like English *write → wrote*. Both patterns mean the same thing: an action seen as one simple, whole event ("he finished"), not an ongoing one ("he was finishing").
+>
+> **Example:** τελέω (*teleō*, "I finish") → **ἐτέλεσα** (*etelesa*, "I finished")
+> ἐ- (past marker) + τελε (stem) + **σα** (first-aorist sign)
+> In Matthew 7:28, ὅτε **ἐτέλεσεν** ὁ Ἰησοῦς τοὺς λόγους τούτους means "when Jesus had *finished* these sayings". **ἐτέλεσεν** is a 1 aorist, but it's **3rd** person ("he finished"), which shows that "1" isn't the person.
+>
+> **Source:** unfoldingWord Greek Grammar, "Tense aorist" ([UGG](https://ugg.readthedocs.io/en/stable/tense_aorist.html)). It covers 1st vs 2nd aorist and says there is no difference in meaning between them. · Smyth, *Greek Grammar* §542, first (sigmatic) aorist ([CCEL](https://ccel.org/s/smyth/grammar/html/smyth_2Vt_uni.htm)) · Greek text: SBLGNT Matthew 7:28.
+
+Checked 14 Dec 2026:
+- **Matthew 7:28** was checked against the SBLGNT on BibleGateway. The SBLGNT footnote there notes that WH and Tregelles read ἐτέλεσεν, while the Robinson-Pierpont (Byzantine) text reads συνετέλεσεν. That is exactly the kind of edition note Lexie tucks behind a footnote.
+- **UGG** was checked on the page itself.
+- **Smyth §542** was checked on the CCEL page. It's headed "first sigmatic aorist system (first aorist active and middle)", and says the first aorist stem is formed "by adding the tense suffix -σα to the verb-stem" (ἔ-λῡ-σα *I loosed*).
+- **Worth a note on the τελέω card:** by Smyth §543, verbs whose stem ends in a vowel usually lengthen it before -σα (φιλέω → ἐφίλησα). τελέω keeps its short ε (ἐτέλεσα, not ἐτέλησα), which is why the breakdown shows τελε + σα.
+
+The same card pattern then covers `1 future` (the first future passive, e.g. τελεσθήσομαι, "it will be finished"), `2 aorist`, `pf.` and the rest. The plain-English summary always says what the number *isn't* where readers are likely to confuse it, as with "1st person" here.
+
+## How an entry will look
+
+1. **Header card:** lemma, transliteration, Strong's number, "Open in BLB", and the quick meaning (once bundled).
+2. **At a glance:** the outline of the senses, one line each (`1` to finish · `2` to perform, fulfil · `2a` …), each linking to its card.
+3. **Forms:** a small table of the principal parts. Each form type is a pill, and edition notes are footnote markers.
+4. **Sense cards:** the gloss in bold, then the examples: the Greek phrase, a short note and the verse chips. Lettered sub-senses nest inside their parent card and can be folded.
+5. **End notes:** synonyms and cross-references, with links where possible.
+6. **Original** toggle: the untouched pasted text (side by side on a PC).
+
+## MVP: small steps
+
+Each step ends in something you can open and try. Nothing is pushed without your OK.
+
+1. **Shell + paste.** `index.html` with a paste box, a Clean view and an Original view. Parse the head and the numbered/lettered senses into foldable cards. Tests: the τελέω sample parses into the right sense tree.
+2. **Tokens.** Greek text styled, verse references as chips (linking to that verse on BLB), edition sigla hidden behind footnote markers.
+3. **Glossary pills.** `js/glossary.js` with the terms in τελέω plus Thayer's most common abbreviations. Each term has a short meaning, a plain-English summary, an example and a source (see "Glossary pills"). Hover or tap to open the card. Terms the glossary doesn't know get underlined, so they're easy to spot and add.
+4. **Header, Forms and At a glance.** The principal-parts table and the sense outline.
+5. **Save and list.** Keep entries on the device, a list of saved words, Export and Import.
+6. **Bundled short definitions.** TBESG (and optionally Strong's) by G-number, with a type-a-number lookup that shows the short meaning and asks you to paste the full entry.
+7. **Summaries (decide later).** Either a short plain-English line you write per sense and save with the entry, or optional AI summaries (your own API key, kept on the device).
+8. **Install and publish.** PWA files, then GitHub Pages.
+
+## Needed from you before step 1
+
+- **2–3 real entries pasted from BLB**, starting with G5055, put into `samples/` (for example `samples/G5055.txt`). They stay on your PC (that folder is gitignored). The parser is built around the real text, line breaks included, so please copy them straight from the BLB page.
