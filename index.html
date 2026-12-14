@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lexie</title>
+<meta name="description" content="Lexie: a reading companion for old Greek lexicon entries.">
+<style>
+  :root {
+    --bg: #f6f4ef; --card: #fffdf8; --ink: #23201b; --muted: #6d665b; --line: #e2dccf;
+    --accent: #7a4b1e; --accent-soft: #f1e6d6; --ok: #2f6b3a; --warn: #9a5a00;
+    --serif: "Palatino Linotype", "Book Antiqua", Palatino, "Noto Serif", Georgia, serif;
+    --sans: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1b1916; --card: #24211d; --ink: #ece6da; --muted: #a59d8f; --line: #3a352e;
+      --accent: #e0a96a; --accent-soft: #3a2f22; --ok: #7fc28b; --warn: #f0b45a;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--sans); line-height: 1.5; }
+  [hidden] { display: none !important; }
+  button { font: inherit; cursor: pointer; }
+
+  .bar { display: flex; align-items: baseline; gap: .6rem; padding: .7rem 1rem; border-bottom: 1px solid var(--line); }
+  .bar h1 { margin: 0; font-family: var(--serif); font-size: 1.4rem; color: var(--accent); }
+  .bar .tag { color: var(--muted); font-size: .9rem; }
+
+  main { max-width: 860px; margin: 0 auto; padding: 1rem; }
+  main[data-view="both"] { max-width: 1500px; }
+
+  .panel label { display: block; font-weight: 600; margin-bottom: .4rem; }
+  textarea { width: 100%; min-height: 12rem; padding: .7rem; border: 1px solid var(--line); border-radius: 8px;
+    background: var(--card); color: var(--ink); font-family: var(--serif); font-size: 1rem; resize: vertical; }
+  .row { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-top: .6rem; }
+  .hint { color: var(--muted); font-size: .85rem; }
+  .btn { padding: .45rem .9rem; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--card); font-weight: 600; }
+
+  .toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; }
+  .tabs { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .tabs button { border: 0; padding: .4rem .8rem; background: var(--card); color: var(--muted); }
+  .tabs button[aria-selected="true"] { background: var(--accent-soft); color: var(--ink); font-weight: 600; }
+  .wide-only { display: none; }
+  @media (min-width: 1000px) { .wide-only { display: inline-block; } }
+
+  .status { font-size: .85rem; margin: .5rem 0 0; }
+  .status.ok { color: var(--ok); }
+  .status.warn { color: var(--warn); font-weight: 600; }
+
+  .views { margin-top: .8rem; }
+  #original { display: none; }
+  main[data-view="original"] #clean { display: none; }
+  main[data-view="original"] #original { display: block; }
+  @media (min-width: 1000px) {
+    main[data-view="both"] .views { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; align-items: start; }
+    main[data-view="both"] #original { display: block; position: sticky; top: .5rem; max-height: calc(100vh - 1rem); overflow: auto; }
+  }
+  .original-text { margin: 0; padding: 1rem; background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+    white-space: pre-wrap; word-wrap: break-word; font-family: var(--serif); font-size: 1rem; line-height: 1.6; }
+
+  /* Entry */
+  .entry-title { display: flex; align-items: baseline; gap: .7rem; flex-wrap: wrap; margin-bottom: .2rem; }
+  .lemma { margin: 0; font-family: var(--serif); font-size: 2rem; font-weight: 600; }
+  .badge { font-size: .8rem; padding: .1rem .5rem; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+  .strongs-line { margin: 0 0 .6rem; color: var(--muted); font-size: .8rem; }
+
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: .8rem 1rem; margin-bottom: .8rem; }
+  .card-title { margin: 0 0 .5rem; font-size: .75rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+  .plain { margin: 0; white-space: pre-wrap; font-family: var(--serif); }
+  .head-text { font-size: 1.05rem; }
+
+  .sense { border-left: 3px solid var(--accent); padding: .1rem 0 .1rem .8rem; margin: .7rem 0; }
+  .sense > summary { cursor: pointer; list-style: none; display: flex; gap: .5rem; align-items: baseline; }
+  .sense > summary::-webkit-details-marker { display: none; }
+  .marker { flex: none; min-width: 1.9rem; text-align: center; padding: 0 .35rem; border-radius: 6px;
+    background: var(--accent-soft); color: var(--accent); font-weight: 700; font-size: .9rem; }
+  .gloss { font-family: var(--serif); font-weight: 700; font-size: 1.08rem; }
+  .sense:not([open]) > summary .gloss::after { content: " …"; color: var(--muted); font-weight: 400; }
+  .sense-body { margin: .35rem 0 0; font-family: var(--serif); white-space: pre-wrap; }
+  .sense-children { margin-left: .3rem; }
+  .sense.level-2 { border-left-color: var(--line); }
+  .sense.level-3 { border-left-style: dashed; border-left-color: var(--line); }
+
+  .source > summary { cursor: pointer; margin: 0; }
+  .source[open] > summary { margin-bottom: .5rem; }
+  .source .plain { font-family: var(--sans); font-size: .85rem; color: var(--muted); }
+
+  .index-title { margin: 0 0 .4rem; color: var(--muted); font-size: .85rem; }
+  .index dl { margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: .15rem .9rem; }
+  .index dt { font-weight: 600; }
+  .index dd { margin: 0; font-variant-numeric: tabular-nums; }
+
+  @media (max-width: 520px) {
+    main { padding: .7rem; }
+    .card { padding: .7rem; }
+    .lemma { font-size: 1.7rem; }
+    .index dl { grid-template-columns: 1fr; }
+    .index dd { margin-bottom: .3rem; }
+  }
+</style>
+</head>
+<body>
+<header class="bar">
+  <h1>Lexie</h1>
+  <span class="tag">Greek lexicon companion</span>
+</header>
+
+<main id="app" data-view="clean">
+  <section id="pastePanel" class="panel">
+    <label for="paste">Paste a lexicon entry (for example Thayer's from Blue Letter Bible)</label>
+    <textarea id="paste" spellcheck="false" placeholder="STRONGS G5055:&#10;τελέω, τέλω; 1 aorist …&#10;1. to bring to a close …"></textarea>
+    <div class="row">
+      <button id="showBtn" class="btn primary">Show</button>
+      <button id="sampleBtn" class="btn" hidden>Load sample (G5055)</button>
+      <span class="hint">Ctrl+Enter also works. Your paste stays on this device.</span>
+    </div>
+  </section>
+
+  <section id="result" hidden>
+    <div class="toolbar">
+      <div class="tabs" role="tablist" aria-label="View">
+        <button data-view="clean" role="tab">Clean</button>
+        <button data-view="original" role="tab">Original</button>
+        <button data-view="both" role="tab" class="wide-only">Side by side</button>
+      </div>
+      <button id="newBtn" class="btn">New entry</button>
+    </div>
+    <p id="status" class="status"></p>
+    <div class="views">
+      <div id="clean"></div>
+      <div id="original"></div>
+    </div>
+  </section>
+</main>
+
+<script src="js/parse.js?v=1"></script>
+<script src="js/render.js?v=1"></script>
+<script src="js/app.js?v=1"></script>
+</body>
+</html>

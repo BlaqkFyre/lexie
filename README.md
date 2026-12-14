@@ -5,7 +5,9 @@ A reading companion for old Greek lexicon entries (starting with Thayer's, as sh
 - Runs entirely in the browser, no server. Plain HTML, CSS and JS with no build step.
 - Pasted entries stay on your device. Lexie never fetches text from BLB.
 
-Status: planning. See [PLAN.md](PLAN.md).
+Status: MVP step 1 of 8 done: paste an entry and see it as clean, foldable sections next to the original. See [PLAN.md](PLAN.md).
+
+Tests: open `tests.html` on the local server.
 
 ## Run locally
 

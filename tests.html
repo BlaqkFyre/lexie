@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lexie tests</title>
+<meta name="robots" content="noindex">
+<style>
+  body { font-family: "Segoe UI", system-ui, sans-serif; margin: 1rem; line-height: 1.45; }
+  h1 { font-size: 1.3rem; }
+  .pass { color: #2f6b3a; } .fail { color: #b3261e; font-weight: 600; } .skip { color: #8a6d00; }
+  li { margin: .15rem 0; } code { font-size: .9em; }
+  #sandbox { display: none; }
+</style>
+</head>
+<body>
+<h1>Lexie tests</h1>
+<p id="summary">Running…</p>
+<ul id="list"></ul>
+<div id="sandbox"></div>
+
+<script src="js/parse.js?v=1"></script>
+<script src="js/render.js?v=1"></script>
+<script>
+(async function () {
+  'use strict';
+  const { parseEntry, rebuild } = LexieParse;
+  const { renderEntry, checkFidelity } = LexieRender;
+  const results = [];
+  const eq = (got, want, what) => {
+    const g = JSON.stringify(got), w = JSON.stringify(want);
+    if (g !== w) throw new Error(`${what}: got ${g}, want ${w}`);
+  };
+  const ok = (cond, what) => { if (!cond) throw new Error(what); };
+  const labels = list => list.map(s => s.label);
+  const books = e => (e.sections.find(s => s.type === 'index') || { lines: [] }).lines.filter(l => l.kind === 'book').map(l => l.text.trim());
+  function test(name, fn) {
+    try { fn(); results.push({ name, state: 'pass' }); }
+    catch (err) { results.push({ name, state: 'fail', msg: err.message }); }
+  }
+  function fidelity(e) {
+    const art = renderEntry(e);
+    document.getElementById('sandbox').replaceChildren(art);
+    const f = checkFidelity(art, e.raw);
+    ok(f.ok, 'render fidelity: ' + JSON.stringify(f));
+  }
+
+  // Our own small fixtures (not BLB text), so they can be committed.
+  const BASIC = [
+    'STRONGS G0000:',
+    'λόγος, -ου; (λέγω); a test head line;',
+    '1. first meaning: example, Matthew 1:1.',
+    '2. second meaning (with a note), i. e.',
+    'α. sub one: text.',
+    'β. sub two: text',
+    'continued line.',
+    '',
+    '3. third meaning: x.',
+    'i. e. this line must not become a sense',
+    'Copyright © 2000 Test.',
+    'BLB Scripture Index of Thayer\'s',
+    'Matthew',
+    '1:1; 2:3',
+    ''
+  ].join('\n');
+
+  test('basic: rebuilds the paste exactly', () => eq(rebuild(parseEntry(BASIC)), BASIC, 'rebuild'));
+  test('basic: Strong\'s number and lemma', () => {
+    const e = parseEntry(BASIC);
+    eq(e.strongs, 'G0000', 'strongs'); eq(e.lemma, 'λόγος', 'lemma');
+  });
+  test('basic: sense tree', () => {
+    const e = parseEntry(BASIC);
+    eq(labels(e.senses), ['1', '2', '3'], 'top level');
+    eq(labels(e.senses[1].children), ['α', 'β'], 'sense 2 children');
+    eq(e.senses[1].children[1].more, ['continued line.\n', '\n'], 'β continuation');
+  });
+  test('basic: glosses', () => {
+    const e = parseEntry(BASIC);
+    eq(e.senses.map(s => s.gloss), ['first meaning', 'second meaning', 'third meaning'], 'glosses');
+  });
+  test('basic: "i. e." at line start is not a sense', () => {
+    const e = parseEntry(BASIC);
+    eq(e.senses[2].children.length, 0, 'sense 3 children');
+    ok(e.senses[2].more[0].startsWith('i. e.'), 'kept as continuation of sense 3');
+  });
+  test('basic: footer and verse index', () => {
+    const e = parseEntry(BASIC);
+    eq(e.sections.map(s => s.type), ['strongs', 'head', 'senses', 'footer', 'index'], 'sections');
+    eq(books(e), ['Matthew'], 'books');
+  });
+  test('basic: every word shown in Clean view', () => fidelity(parseEntry(BASIC)));
+  test('accent forms: oxia and tonos match after matchKey', () => {
+    eq(LexieParse.matchKey('τελέω'), LexieParse.matchKey('τελέω'), 'matchKey');
+  });
+
+  const CRLF = BASIC.replace('STRONGS G0000:\n', '').replace(/\n/g, '\r\n');
+  test('CRLF, no STRONGS line: rebuilds exactly', () => eq(rebuild(parseEntry(CRLF)), CRLF, 'rebuild'));
+  test('CRLF, no STRONGS line: still parses', () => {
+    const e = parseEntry(CRLF);
+    eq(e.strongs, null, 'strongs'); eq(e.lemma, 'λόγος', 'lemma'); eq(labels(e.senses), ['1', '2', '3'], 'top level');
+  });
+
+  const NUMLET = '1. one: x\n2a. two a: y\n2b. two b: z\n3. three\n';
+  test('"2a." style markers nest under 2', () => {
+    const e = parseEntry(NUMLET);
+    eq(labels(e.senses), ['1', '2', '3'], 'top level');
+    eq(labels(e.senses[1].children), ['a', 'b'], 'sense 2 children');
+    eq(rebuild(e), NUMLET, 'rebuild');
+    fidelity(e);
+  });
+
+  const DOUBLE = 'x;\n1. one\na. a-sense\naa. first\nbb. second\nb. b-sense\n';
+  test('doubled letters (aa., bb.) nest one level deeper', () => {
+    const e = parseEntry(DOUBLE);
+    eq(labels(e.senses[0].children), ['a', 'b'], 'sense 1 children');
+    eq(labels(e.senses[0].children[0].children), ['aa', 'bb'], 'a children');
+    eq(rebuild(e), DOUBLE, 'rebuild');
+  });
+
+  const NOSENSE = 'Just some text with no numbered senses.\nSecond line.';
+  test('no senses: all text kept', () => {
+    const e = parseEntry(NOSENSE);
+    eq(rebuild(e), NOSENSE, 'rebuild'); fidelity(e);
+  });
+
+  // Real BLB sample: only on this PC (samples/ is gitignored).
+  let sample = null;
+  try { const r = await fetch('samples/G5055.txt', { cache: 'no-store' }); if (r.ok) sample = await r.text(); } catch (_) {}
+  if (!sample) {
+    results.push({ name: 'G5055 sample tests', state: 'skip', msg: 'samples/G5055.txt not found (normal on the live site)' });
+  } else {
+    test('G5055: rebuilds the paste exactly', () => eq(rebuild(parseEntry(sample)), sample, 'rebuild'));
+    test('G5055: Strong\'s number and lemma', () => {
+      const e = parseEntry(sample);
+      eq(e.strongs, 'G5055', 'strongs');
+      eq(e.lemmaKey, LexieParse.matchKey('τελέω'), 'lemma key');
+    });
+    test('G5055: lemma keeps BLB\'s own accent characters', () => {
+      const e = parseEntry(sample);
+      ok(sample.includes(e.lemma), 'lemma is an exact piece of the paste');
+    });
+    test('G5055: senses 1, 2 (α, β), 3', () => {
+      const e = parseEntry(sample);
+      eq(labels(e.senses), ['1', '2', '3'], 'top level');
+      eq(labels(e.senses[1].children), ['α', 'β'], 'sense 2 children');
+      eq(e.senses[0].children.length + e.senses[2].children.length, 0, 'no children under 1 or 3');
+    });
+    test('G5055: glosses', () => {
+      const e = parseEntry(sample);
+      eq(e.senses[0].gloss, 'to bring to a close, to finish, to end', 'sense 1');
+      eq(e.senses[1].gloss, 'to perform, execute, complete, fulfill', 'sense 2');
+      eq(e.senses[2].gloss, 'to pay', 'sense 3');
+      ok(e.senses[1].children[0].gloss.startsWith('with special reference to the subject-matter'), 'sense 2α');
+    });
+    test('G5055: sections, footer and verse index', () => {
+      const e = parseEntry(sample);
+      eq(e.sections.map(s => s.type), ['strongs', 'head', 'senses', 'footer', 'index'], 'sections');
+      eq(books(e), ['Matthew', 'Luke', 'John', 'Acts', 'Romans', '2 Corinthians', 'Galatians', '2 Timothy', 'James', 'Revelation'], 'books');
+    });
+    test('G5055: every word shown in Clean view', () => fidelity(parseEntry(sample)));
+  }
+
+  const list = document.getElementById('list');
+  for (const r of results) {
+    const li = document.createElement('li');
+    li.className = r.state;
+    li.textContent = (r.state === 'pass' ? '✓ ' : r.state === 'fail' ? '✗ ' : '– ') + r.name + (r.msg ? ' — ' + r.msg : '');
+    list.append(li);
+  }
+  const fails = results.filter(r => r.state === 'fail').length;
+  const passes = results.filter(r => r.state === 'pass').length;
+  const summary = document.getElementById('summary');
+  summary.className = fails ? 'fail' : 'pass';
+  summary.textContent = fails ? `${fails} failed, ${passes} passed` : `All ${passes} tests passed`;
+  window.LEXIE_TESTS = { fails, passes, results };
+})();
+</script>
+</body>
+</html>

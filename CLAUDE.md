@@ -6,7 +6,7 @@ Read this first in any new chat about this project. If anything here disagrees w
 Lexie makes old Greek lexicon entries (Thayer's, as read on Blue Letter Bible) easier to understand. Luke pastes an entry and Lexie shows it as clean sections, with grammar shorthand as hover/tap pills and text-critical sigla hidden behind footnotes. The plan, data model and MVP steps are in `PLAN.md`.
 
 - Local copy: `C:\Users\Ruth\Documents\GitHub\lexie` (Luke uses GitHub Desktop)
-- Repo and live site: not published yet (planned: GitHub Pages from `main`)
+- Repo: `BlaqkFyre/lexie` (https://github.com/BlaqkFyre/lexie). Live site: not set up yet (planned: GitHub Pages from `main`, https://blaqkfyre.github.io/lexie/)
 - Plain HTML, CSS and JS with no build step. Node isn't installed. Local server: `python -m http.server 8766 --bind 127.0.0.1` (also in `.claude/launch.json`).
 
 ## Rules
@@ -18,8 +18,27 @@ Lexie makes old Greek lexicon entries (Thayer's, as read on Blue Letter Bible) e
 - **Remind Luke to Fetch origin and Pull in GitHub Desktop** whenever his PC will be behind.
 
 ## Current state (14 Dec 2026)
-- First commit made on `main`, not on GitHub yet. Luke publishes it from GitHub Desktop (File → Add local repository → Publish repository).
-- `PLAN.md` is written, including the glossary pill card (short meaning, plain English, example, checked source). Before step 1, waiting for Luke's OK on the plan and for real BLB samples in `samples/`.
+- Published to GitHub by Luke from GitHub Desktop (14 Dec 2026). Pages isn't switched on yet; that comes once there's an app to show (MVP step 8, or earlier if Luke wants it).
+- `PLAN.md` is written, including the glossary pill card (short meaning, plain English, example, checked source).
+- **MVP step 1 done** (paste box, Clean / Original / Side by side views, head, sense tree, source note, verse index). Next: step 2 (tokens: Greek, verse chips, edition footnotes).
+- `samples/G5055.txt` (τελέω) is the test entry. Tests: open `/tests.html` on the local server (20 pass as of 14 Dec 2026).
+
+## Files
+| File | Role |
+|---|---|
+| `index.html` | App shell and all CSS |
+| `js/parse.js` | `LexieParse`: paste → ordered sections (`other`, `strongs`, `head`, `senses` tree, `footer`, `index`). `rebuild(entry)` must equal the paste. |
+| `js/render.js` | `LexieRender`: entry → Clean view. Pasted text only via `textContent`; Lexie's own labels carry `data-ui`, and `checkFidelity()` compares everything else with the paste. |
+| `js/app.js` | Paste box, view switch, fidelity status line, local-only "Load sample" button |
+| `tests.html` | Browser tests: own fixtures (committed) plus the G5055 sample when it's present |
+
+## Things learned from real pastes
+- BLB writes Greek accents with **oxia** characters (e.g. U+1F73 έ), and most other sources use **tonos** (U+03AD έ). They look the same. Keep display text as pasted, and compare with `LexieParse.matchKey()` (NFC).
+- A `<textarea>` turns CRLF into LF, so a paste never has `\r`. Files read with `fetch` keep their CRLF.
+- BLB's footer says the text is Biblesoft's licensed electronic edition of Thayer, which is another reason BLB text is never committed.
+- Sense markers only count at the start of a line and in sequence (1, 2, 3…; a/α, b/β…), so "i. e." at the start of a line isn't read as a sense.
+- Scripts load with `?v=N`. Bump N on every tag in `index.html` and `tests.html` when `js/` changes (from the first live release).
 
 ## Change log
 - 14 Dec 2026: project set up, plan written, glossary pill design with checked sources (Smyth §542, UGG, SBLGNT Matt 7:28).
+- 14 Dec 2026: MVP step 1: parser, Clean/Original/Side-by-side views, fidelity check, browser tests.
