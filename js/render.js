@@ -51,9 +51,9 @@
   }
 
   /* ---------- Inline spans: Greek pills, verse chips, edition notes ---------- */
-  function renderSpans(text) {
+  function renderSpans(text, after) {
     const frag = document.createDocumentFragment();
-    for (const s of T.tokenize(text)) {
+    for (const s of T.tokenize(text, after)) {
       if (s.type === 'greek') {
         const b = src('button', 'gk', s.text);
         b.type = 'button';
@@ -92,10 +92,10 @@
 
   const FOLD_LABEL = { classical: 'outside the NT', grammar: 'grammar ref' };
 
-  function renderRow(row) {
-    const li = document.createElement('li');
-    for (const p of row.parts) {
-      if (p.kind === 'text') { li.append(renderSpans(p.text)); continue; }
+  /** Render layout parts (plain text and folded asides) into el. */
+  function renderParts(parts, el) {
+    for (const p of parts) {
+      if (p.kind === 'text') { el.append(renderSpans(p.text)); continue; }
       const f = document.createElement('span');
       f.className = 'fold fold-' + p.kind;
       const t = ui('button', 'fold-toggle', FOLD_LABEL[p.kind]);
@@ -105,9 +105,124 @@
       body.className = 'fold-body';
       body.append(renderSpans(p.text));
       f.append(' ', t, body);
-      li.append(f);
+      el.append(f);
     }
-    return li;
+    return el;
+  }
+
+  function renderRow(row) {
+    return renderParts(row.parts, document.createElement('li'));
+  }
+
+  /* ---------- Forms table (the head: lemma, principal parts, origin) ---------- */
+  const RE_GK_CHAR = /[Ͱ-Ͽἀ-῿]/;
+  const RE_GK_RUN = /^[Ͱ-Ͽἀ-῿̀-ͯ]+(?:[,\s]+[Ͱ-Ͽἀ-῿̀-ͯ]+)*/;
+
+  /** Split one head row into label (before the Greek), the Greek form(s), and what follows. */
+  function splitFormRow(text) {
+    const g = text.search(RE_GK_CHAR);
+    if (g < 0) return { kind: 'note', pre: '', greek: '', post: text };
+    const pre = text.slice(0, g), after = text.slice(g);
+    const greek = (after.match(RE_GK_RUN) || [''])[0];
+    const post = after.slice(greek.length);
+    let kind = 'other';
+    if (!pre.trim()) kind = 'lemma';
+    else if (/^\s*\(\s*$/.test(pre) && /^\s*\)/.test(post)) kind = 'origin';
+    // Grammar words like "perfect" only count before a Greek form, so check them with the form attached.
+    else if (LexieGlossary.find(pre + greek).some(h => h.term.kind === 'grammar' && h.end <= pre.length)) kind = 'form';
+    return { kind, pre, greek, post };
+  }
+
+  function formRows(text) {
+    const rows = LexieLayout.splitRows(text).filter(r => r.text.trim()).map(r => Object.assign(splitFormRow(r.text), { text: r.text }));
+    let lemmaSeen = false;
+    for (const r of rows) {
+      if (r.kind === 'lemma') { if (lemmaSeen) r.kind = 'other'; lemmaSeen = true; }
+      r.voice = null;
+    }
+    // Thayer lists active forms first, then "passive, …" (or "middle, …") and the forms of that voice.
+    let voice = null;
+    for (const r of rows) {
+      if (r.kind !== 'form') continue;
+      const v = r.pre.match(/^\s*(passive|middle)\b/i);
+      if (v) voice = v[1].toLowerCase();
+      r.voice = voice || 'active';
+    }
+    return rows;
+  }
+
+  function renderForms(text) {
+    const box = document.createElement('div');
+    box.className = 'forms';
+    const rows = formRows(text);
+    const voices = new Set(rows.filter(r => r.kind === 'form').map(r => r.voice));
+    let lastVoice = null;
+    const LABEL = { lemma: 'Dictionary form', origin: 'Comes from', note: 'Note', other: '' };
+    for (const r of rows) {
+      if (r.kind === 'form' && voices.size > 1 && r.voice !== lastVoice) {
+        box.append(ui('div', 'forms-group', { active: 'Active forms', passive: 'Passive forms', middle: 'Middle forms' }[r.voice]));
+        lastVoice = r.voice;
+      }
+      const row = document.createElement('div');
+      row.className = 'forms-row forms-' + r.kind;
+      const label = document.createElement('div');
+      label.className = 'forms-label';
+      const greek = document.createElement('div');
+      greek.className = 'forms-greek';
+      const notes = document.createElement('div');
+      notes.className = 'forms-notes';
+      // Pasted text goes in order: before the Greek (label), the Greek, after it (notes).
+      if (LABEL[r.kind]) label.append(ui('span', 'forms-ui-label', LABEL[r.kind]));
+      if (r.kind === 'origin') greek.append(r.pre);
+      else if (r.pre) {
+        const ps = LexieLayout.parts(r.pre);
+        // A plain label sees the Greek after it, so "perfect" before τετέλεκα becomes a grammar pill.
+        if (ps.length === 1 && ps[0].kind === 'text') label.append(renderSpans(r.pre, r.greek));
+        else renderParts(ps, label);
+      }
+      if (r.greek) {
+        greek.append(renderSpans(r.greek));
+        const words = r.greek.match(/[Ͱ-Ͽἀ-῿̀-ͯ]+/g) || [];
+        greek.append(ui('span', 'forms-translit', words.map(w => G.transliterate(w)).join(', ')));
+      }
+      renderParts(LexieLayout.parts(r.post), notes);
+      row.append(label, greek, notes);
+      box.append(row);
+    }
+    return box;
+  }
+
+  /* ---------- At a glance: one line per sense, linking to its card ---------- */
+  const senseId = path => 'sense-' + path.join('-');
+
+  function glanceText(s) {
+    const g = (s.gloss || (s.rest + s.more.join(''))).replace(/\s+/g, ' ').trim();
+    if (g.length <= 72) return g;
+    const cut = g.slice(0, 72);
+    return cut.slice(0, cut.lastIndexOf(' ')) + ' …';
+  }
+
+  function renderGlance(senses) {
+    const c = card('glance', 'At a glance');
+    c.setAttribute('data-ui', '');
+    const ol = document.createElement('ol');
+    ol.className = 'glance-list';
+    const walk = (list, path) => {
+      for (const s of list) {
+        const p = path.concat(s.label);
+        const li = document.createElement('li');
+        li.className = 'glance-level-' + s.level;
+        const a = document.createElement('a');
+        a.href = '#' + senseId(p);
+        a.append(ui('span', 'marker', p.join('')), ' ', ui('span', '', glanceText(s)));
+        li.append(a);
+        ol.append(li);
+        walk(s.children, p);
+      }
+    };
+    walk(senses, []);
+    c.append(ol);
+    return c;
   }
 
   function renderRows(text) {
@@ -121,9 +236,11 @@
   }
 
   /* ---------- Senses ---------- */
-  function renderSense(s) {
+  function renderSense(s, path) {
+    path = (path || []).concat(s.label);
     const d = document.createElement('details');
     d.className = 'sense level-' + s.level;
+    d.id = senseId(path);
     d.open = true;
 
     const sum = document.createElement('summary');
@@ -147,7 +264,7 @@
     if (s.children.length) {
       const kids = document.createElement('div');
       kids.className = 'sense-children';
-      s.children.forEach(c => kids.append(renderSense(c)));
+      s.children.forEach(c => kids.append(renderSense(c, path)));
       d.append(kids);
     }
     return d;
@@ -198,7 +315,7 @@
         return src('p', 'strongs-line', text().trim());
       case 'head': {
         const c = card('head', 'Forms and origin');
-        c.append(renderRows(text()));
+        c.append(renderForms(text()));
         return c;
       }
       case 'senses': {
@@ -225,19 +342,66 @@
     const title = document.createElement('header');
     title.className = 'entry-title';
     title.setAttribute('data-ui', '');
-    title.append(src('h2', 'lemma', entry.lemma || 'Lexicon entry'));
+    const h = document.createElement('h2');
+    h.className = 'lemma';
+    if (entry.lemma) {
+      const b = src('button', 'gk lemma-gk', entry.lemma);
+      b.type = 'button';
+      b.dataset.pop = 'greek';
+      h.append(b);
+    } else h.textContent = 'Lexicon entry';
+    title.append(h);
     if (entry.lemma) {
       const g = G.info(entry.lemma);
-      title.append(src('span', 'lemma-say', `${g.translit} · ${g.erasmian}`));
+      title.append(src('span', 'lemma-say', `${g.translit} · say ${g.erasmian}`));
     }
     if (entry.strongs) title.append(src('span', 'badge', entry.strongs));
+
+    // One line of facts: how many meanings and verses, and where to read more.
+    const facts = document.createElement('p');
+    facts.className = 'entry-facts';
+    const top = entry.senses.length;
+    const parts = [];
+    if (top) parts.push(`${top} meaning${top === 1 ? '' : 's'}`);
+    const index = entry.sections.find(s => s.type === 'index');
+    if (index) {
+      const n = index.lines.filter(l => l.kind === 'refs').reduce((a, l) => a + (l.text.match(/\d+:\d+/g) || []).length, 0);
+      if (n) parts.push(`${n} verse references`);
+    }
+    if (parts.length) facts.append(parts.join(' · '));
+    if (entry.strongs && /^G\d+$/.test(entry.strongs)) {
+      const a = document.createElement('a');
+      a.href = `https://www.blueletterbible.org/lexicon/${entry.strongs.toLowerCase()}/kjv/tr/0-1/`;
+      a.target = '_blank';
+      a.rel = 'noopener';
+      a.textContent = 'Open on Blue Letter Bible ↗';
+      if (parts.length) facts.append(' · ');
+      facts.append(a);
+    }
+    if (facts.childNodes.length) title.append(facts);
     art.append(title);
+
+    let glance = entry.senses.length > 1 || (entry.senses[0] && entry.senses[0].children.length)
+      ? renderGlance(entry.senses) : null;
     for (const sec of entry.sections) {
+      // The outline goes just before the forms (or the meanings), after the "STRONGS …" line.
+      if (glance && (sec.type === 'head' || sec.type === 'senses')) { art.append(glance); glance = null; }
       const node = renderSection(sec);
       if (node) art.append(node);
     }
     return art;
   }
+
+  // "At a glance" links: open the sense (and any folded parent) before jumping to it.
+  document.addEventListener('click', e => {
+    const a = e.target.closest('.glance a');
+    if (!a) return;
+    const target = document.getElementById(decodeURIComponent(a.hash.slice(1))); // ids can contain Greek (2α)
+    if (!target) return;
+    e.preventDefault();
+    for (let d = target; d; d = d.parentElement && d.parentElement.closest('details')) d.open = true;
+    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
 
   /* ---------- Pop-up cards ---------- */
   function row(dl, label, value, cls) {
@@ -454,5 +618,5 @@
     return { ok: false, at: i, shown: a.slice(i, i + 40), pasted: b.slice(i, i + 40) };
   }
 
-  global.LexieRender = { renderEntry, renderSpans, checkFidelity, sourceText };
+  global.LexieRender = { renderEntry, renderSpans, checkFidelity, sourceText, formRows };
 })(window);

@@ -63,7 +63,8 @@
   function bookInfo(name) { return BOOK_BY_NAME.get(name) || null; }
 
   /** Split plain text (no refs inside) into greek / term / text spans. */
-  function greekSpans(text) {
+  /** after: text that follows (not tokenized), so grammar words can see the Greek form after them. */
+  function greekSpans(text, after) {
     const out = [];
     let last = 0;
     RE_GREEK.lastIndex = 0;
@@ -77,7 +78,7 @@
       last = m.index + m[0].length;
     }
     if (last < text.length) plain.push({ start: last, end: text.length });
-    const terms = global.LexieGlossary ? global.LexieGlossary.find(text) : [];
+    const terms = global.LexieGlossary ? global.LexieGlossary.find(text + (after || '')).filter(h => h.end <= text.length) : [];
     for (const p of plain) {
       let pos = p.start;
       for (const h of terms) {
@@ -93,7 +94,7 @@
     return out;
   }
 
-  function tokenize(text) {
+  function tokenize(text, after) {
     const out = [];
     let last = 0;
     RE_BOOKREF.lastIndex = 0;
@@ -126,7 +127,7 @@
       last = pos;
       RE_BOOKREF.lastIndex = pos;
     }
-    if (last < text.length) out.push(...greekSpans(text.slice(last)));
+    if (last < text.length) out.push(...greekSpans(text.slice(last), after));
     return out;
   }
 

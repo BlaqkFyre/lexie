@@ -19,15 +19,15 @@
 <ul id="list"></ul>
 <div id="sandbox"></div>
 
-<script src="js/parse.js?v=6"></script>
-<script src="js/greek.js?v=6"></script>
-<script src="js/glossary.js?v=6"></script>
-<script src="js/tokens.js?v=6"></script>
-<script src="js/layout.js?v=6"></script>
-<script src="js/forms.js?v=6"></script>
-<script src="js/verses.js?v=6"></script>
-<script src="js/pop.js?v=6"></script>
-<script src="js/render.js?v=6"></script>
+<script src="js/parse.js?v=10"></script>
+<script src="js/greek.js?v=10"></script>
+<script src="js/glossary.js?v=10"></script>
+<script src="js/tokens.js?v=10"></script>
+<script src="js/layout.js?v=10"></script>
+<script src="js/forms.js?v=10"></script>
+<script src="js/verses.js?v=10"></script>
+<script src="js/pop.js?v=10"></script>
+<script src="js/render.js?v=10"></script>
 <script>
 (async function () {
   'use strict';
@@ -180,6 +180,20 @@
     ok(rows[1].text.trim().startsWith('(Compare'), 'second row is Compare');
   });
 
+  /* ---------- Step 5: forms table and at a glance ---------- */
+  const headText = e => e.sections.find(x => x.type === 'head').lines.join('');
+  test('forms: lemma, origin and note rows', () => {
+    const rows = LexieRender.formRows(headText(parseEntry(BASIC)));
+    eq(rows.map(r => r.kind), ['lemma', 'origin', 'note'], 'kinds');
+  });
+  test('at a glance: one link per sense, each pointing at its card', () => {
+    const art = renderEntry(parseEntry(BASIC));
+    document.getElementById('sandbox').replaceChildren(art);
+    const links = [...art.querySelectorAll('.glance a')];
+    eq(links.map(a => a.querySelector('.marker').textContent), ['1', '2', '2α', '2β', '3'], 'markers');
+    ok(links.every(a => document.getElementById(decodeURIComponent(a.hash.slice(1)))), 'every link has a target');
+  });
+
   const say = (w, m) => LexieGreek.respell(w, m);
   test('transliteration', () => {
     const tr = LexieGreek.transliterate;
@@ -319,6 +333,20 @@
       const rows = splitRows(s1.rest.replace(/^\s*:/, '') + s1.more.join(''));
       ok(rows.length >= 6, 'at least 6 uses, got ' + rows.length);
       ok(rows.some(r => r.parts.some(p => p.kind === 'classical')), 'has a folded classical aside');
+    });
+    test('G5055: forms table rows and voices', () => {
+      const rows = LexieRender.formRows(headText(parseEntry(sample)));
+      const forms = rows.filter(r => r.kind === 'form');
+      eq(forms.map(r => r.pre.trim()), ['1 aorist', 'perfect', 'passive, present 3 person singular', 'perfect', '1 aorist', '1 future'], 'labels');
+      eq(forms.map(r => r.voice), ['active', 'active', 'passive', 'passive', 'passive', 'passive'], 'voices');
+      eq(rows[0].kind, 'lemma', 'first row');
+      ok(rows.some(r => r.kind === 'origin' && LexieParse.matchKey(r.greek) === LexieParse.matchKey('τέλος')), 'origin (τέλος)');
+    });
+    test('G5055: header facts', () => {
+      const art = renderEntry(parseEntry(sample));
+      const f = art.querySelector('.entry-facts');
+      ok(f && /3 meanings/.test(f.textContent), 'meaning count');
+      ok(f.querySelector('a').href.endsWith('/lexicon/g5055/kjv/tr/0-1/'), 'BLB lexicon link');
     });
     test('G5055: grammar and abbreviation pills found', () => {
       const found = new Set(tokenize(sample).filter(s => s.type === 'term').map(s => s.term.key));

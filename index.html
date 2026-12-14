@@ -79,6 +79,36 @@
   main[data-view="both"] .entry { max-width: none; }
   .lemma-say { color: var(--muted); font-size: .95rem; }
 
+  /* Header */
+  .lemma-gk { font-size: inherit; padding: 0 .15em; }
+  .entry-facts { flex-basis: 100%; margin: .1rem 0 0; color: var(--muted); font-size: .88rem; }
+  .entry-facts a { color: var(--accent); font-weight: 600; }
+
+  /* At a glance */
+  .glance-list { list-style: none; margin: 0; padding: 0; }
+  .glance-list li { margin: .15rem 0; }
+  .glance-list a { color: var(--ink); text-decoration: none; display: inline-flex; gap: .45rem; align-items: baseline; font-family: var(--serif); }
+  .glance-list a:hover span:last-child { text-decoration: underline; }
+  .glance-level-2 { padding-left: 1.6rem; }
+  .glance-level-3 { padding-left: 3.2rem; }
+  .glance .marker { min-width: 1.9rem; }
+
+  /* Forms table */
+  .forms { font-family: var(--serif); font-size: 1.02rem; }
+  .forms-group { font-family: var(--sans); font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted);
+    font-weight: 700; margin: .7rem 0 .2rem; }
+  .forms-row { display: grid; grid-template-columns: 13rem 12rem 1fr; gap: .2rem .8rem; align-items: baseline;
+    padding: .35rem 0; border-top: 1px dashed var(--line); }
+  .forms > .forms-row:first-child, .forms-group + .forms-row { border-top: 0; }
+  .forms-ui-label { font-family: var(--sans); font-size: .8rem; color: var(--muted); }
+  .forms-translit { display: block; font-family: var(--sans); font-size: .78rem; color: var(--muted); font-style: italic; }
+  .forms-notes { color: var(--ink); }
+  @media (max-width: 700px) {
+    .forms-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: .1rem .5rem; }
+    .forms-label { flex-basis: 100%; font-size: .95rem; }
+    .forms-notes { font-size: .95rem; }
+  }
+
   /* Rows: one use per line */
   .uses { list-style: none; margin: .4rem 0 0; padding: 0; font-family: var(--serif); font-size: 1.04rem; line-height: 1.65; }
   .uses > li { padding: .35rem 0 .35rem .9rem; position: relative; border-top: 1px dashed var(--line); }
@@ -218,15 +248,15 @@
   </section>
 </main>
 
-<script src="js/parse.js?v=6"></script>
-<script src="js/greek.js?v=6"></script>
-<script src="js/glossary.js?v=6"></script>
-<script src="js/tokens.js?v=6"></script>
-<script src="js/layout.js?v=6"></script>
-<script src="js/forms.js?v=6"></script>
-<script src="js/verses.js?v=6"></script>
-<script src="js/pop.js?v=6"></script>
-<script src="js/render.js?v=6"></script>
-<script src="js/app.js?v=6"></script>
+<script src="js/parse.js?v=10"></script>
+<script src="js/greek.js?v=10"></script>
+<script src="js/glossary.js?v=10"></script>
+<script src="js/tokens.js?v=10"></script>
+<script src="js/layout.js?v=10"></script>
+<script src="js/forms.js?v=10"></script>
+<script src="js/verses.js?v=10"></script>
+<script src="js/pop.js?v=10"></script>
+<script src="js/render.js?v=10"></script>
+<script src="js/app.js?v=10"></script>
 </body>
 </html>
