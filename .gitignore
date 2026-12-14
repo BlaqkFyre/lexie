@@ -2,3 +2,6 @@ __pycache__/
 # Pasted lexicon entries from Blue Letter Bible: for local testing only, never commit
 samples/*
 !samples/README.md
+
+# STEPBible source files (CC BY 4.0): downloaded to build data/, never committed (their header asks)
+tools/stepbible-src/

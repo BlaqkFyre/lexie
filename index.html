@@ -142,6 +142,15 @@
   .pop-small { font-size: .82rem; }
   .pop-sources { font-size: .8rem; }
   .pop-sources a { color: var(--accent); }
+  .pop-form { margin-top: .2rem; }
+  .pop-form-phrase { margin: .25rem 0 0; font-weight: 600; }
+  .pop-verse-head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin-bottom: .3rem; }
+  .pop-toggle { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
+  .pop-toggle button { border: 0; background: transparent; color: var(--muted); font: inherit; font-size: .75rem; padding: .1rem .6rem; cursor: pointer; }
+  .pop-toggle button.on { background: var(--accent-soft); color: var(--ink); font-weight: 700; }
+  .pop-verse-text { font-family: var(--serif); font-size: 1rem; line-height: 1.5; margin: .2rem 0 .4rem; }
+  .pop-links a { color: var(--accent); font-weight: 600; }
+  .pop-note a { color: var(--accent); }
   .pop-close { margin-top: .6rem; width: 100%; padding: .5rem; border: 1px solid var(--line); border-radius: 8px;
     background: var(--accent-soft); color: var(--ink); font: inherit; font-weight: 600; }
 
@@ -209,13 +218,15 @@
   </section>
 </main>
 
-<script src="js/parse.js?v=4"></script>
-<script src="js/greek.js?v=4"></script>
-<script src="js/glossary.js?v=4"></script>
-<script src="js/tokens.js?v=4"></script>
-<script src="js/layout.js?v=4"></script>
-<script src="js/pop.js?v=4"></script>
-<script src="js/render.js?v=4"></script>
-<script src="js/app.js?v=4"></script>
+<script src="js/parse.js?v=6"></script>
+<script src="js/greek.js?v=6"></script>
+<script src="js/glossary.js?v=6"></script>
+<script src="js/tokens.js?v=6"></script>
+<script src="js/layout.js?v=6"></script>
+<script src="js/forms.js?v=6"></script>
+<script src="js/verses.js?v=6"></script>
+<script src="js/pop.js?v=6"></script>
+<script src="js/render.js?v=6"></script>
+<script src="js/app.js?v=6"></script>
 </body>
 </html>

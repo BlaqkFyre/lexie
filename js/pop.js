@@ -83,7 +83,7 @@
         e.preventDefault();
         if (anchor === el && pinned) hide();
         else show(el, true);
-      } else if (!card.contains(e.target)) hide();
+      } else if (!e.composedPath().includes(card)) hide(); // composedPath: the clicked button may already be redrawn
     });
     document.addEventListener('keydown', e => { if (e.key === 'Escape') hide(); });
     addEventListener('resize', () => { if (anchor) place(); });
@@ -92,5 +92,12 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
 
-  global.LexiePop = { register: (kind, build) => { builders[kind] = build; }, hide };
+  global.LexiePop = {
+    register: (kind, build) => { builders[kind] = build; },
+    hide,
+    /** The element the card is open for (builders that load text later check this). */
+    current: () => anchor,
+    /** Re-place the card after its content changed size. */
+    place: () => { if (anchor && !card.hidden) place(); }
+  };
 })(window);

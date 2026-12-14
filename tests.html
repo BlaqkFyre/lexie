@@ -19,13 +19,15 @@
 <ul id="list"></ul>
 <div id="sandbox"></div>
 
-<script src="js/parse.js?v=4"></script>
-<script src="js/greek.js?v=4"></script>
-<script src="js/glossary.js?v=4"></script>
-<script src="js/tokens.js?v=4"></script>
-<script src="js/layout.js?v=4"></script>
-<script src="js/pop.js?v=4"></script>
-<script src="js/render.js?v=4"></script>
+<script src="js/parse.js?v=6"></script>
+<script src="js/greek.js?v=6"></script>
+<script src="js/glossary.js?v=6"></script>
+<script src="js/tokens.js?v=6"></script>
+<script src="js/layout.js?v=6"></script>
+<script src="js/forms.js?v=6"></script>
+<script src="js/verses.js?v=6"></script>
+<script src="js/pop.js?v=6"></script>
+<script src="js/render.js?v=6"></script>
 <script>
 (async function () {
   'use strict';
@@ -41,6 +43,10 @@
   const books = e => (e.sections.find(s => s.type === 'index') || { lines: [] }).lines.filter(l => l.kind === 'book').map(l => l.text.trim());
   function test(name, fn) {
     try { fn(); results.push({ name, state: 'pass' }); }
+    catch (err) { results.push({ name, state: 'fail', msg: err.message }); }
+  }
+  async function atest(name, fn) {
+    try { await fn(); results.push({ name, state: 'pass' }); }
     catch (err) { results.push({ name, state: 'fail', msg: err.message }); }
   }
   function fidelity(e) {
@@ -237,6 +243,40 @@
     const t = 'passive, present 3 person singular τελεῖται (2 Corinthians 12:9 L T Tr WH); 1 future τελεσθήσομαι; (cf. Winer\'s Grammar, § 13)';
     eq(joined(tokenize(t)), t, 'joined');
     ok(tokenize(t).some(s => s.type === 'term'), 'has terms');
+  });
+
+  /* ---------- Step 4: word forms and verse cards ---------- */
+  test('forms: grammar phrase in plain words', () => {
+    eq(LexieForms.plainPhrase('Verb Aorist Active Indicative 3rd Singular '), 'verb, aorist, active, indicative, 3rd person singular', 'phrase');
+  });
+  await atest('forms: ἐτέλεσεν is aorist active indicative 3rd singular', async () => {
+    const r = await LexieForms.lookup('ἐτέλεσεν');
+    eq(r.readings[0].code, 'V-AAI-3S', 'code');
+    eq(r.loose, false, 'exact match');
+  });
+  await atest('forms: a word without accents still matches (loosely)', async () => {
+    const r = await LexieForms.lookup('ετελεσεν');
+    ok(r.readings.some(x => x.code === 'V-AAI-3S'), 'has aorist 3rd singular');
+    eq(r.loose, true, 'loose');
+  });
+  await atest('forms: ἐτέλεσα isn\'t in the NT, so no readings', async () => {
+    eq((await LexieForms.lookup('ἐτελεσα')).readings.length, 0, 'none');
+  });
+  await atest('forms: capital and punctuation don\'t matter', async () => {
+    const r = await LexieForms.lookup('Τετέλεσται,');
+    eq(r.readings[0].code, 'V-RPI-3S', 'perfect passive');
+  });
+  await atest('forms: a made-up word has no readings', async () => {
+    eq((await LexieForms.lookup('ξυζξυζ')).readings.length, 0, 'none');
+  });
+  test('verses: STEP Bible link', () => {
+    eq(LexieVerses.stepUrl({ key: '2co', chapter: 12, verse: 9 }, 'NET'), 'https://www.stepbible.org/?q=version=NET2full@reference=2Cor.12.9', 'NET');
+    eq(LexieVerses.stepUrl({ key: 'jhn', chapter: 19, verse: 30 }, 'KJV'), 'https://www.stepbible.org/?q=version=KJV@reference=John.19.30', 'KJV');
+  });
+  test('verses: chips open a verse card', () => {
+    const frag = LexieRender.renderSpans('Revelation 20:3, 5; Sirach 7:25');
+    const chips = [...frag.querySelectorAll('.ref')];
+    eq(chips.map(c => c.dataset.pop || ''), ['verse', 'verse', ''], 'Apocrypha has no verse card');
   });
 
   // Real BLB sample: only on this PC (samples/ is gitignored).

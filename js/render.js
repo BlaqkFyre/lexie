@@ -31,6 +31,25 @@
     return c;
   }
 
+  /** A verse chip: hover or tap shows the verse (NET/KJV); the link itself goes to BLB. */
+  function verseChip(text, ref) {
+    const url = T.verseUrl(ref);
+    const a = src(url ? 'a' : 'span', 'ref', text);
+    if (url) {
+      a.href = url;
+      a.target = '_blank';
+      a.rel = 'noopener';
+    }
+    if (ref && ref.key && LexieVerses.OSIS[ref.key]) {
+      a.dataset.pop = 'verse';
+      a.dataset.key = ref.key;
+      a.dataset.book = ref.book;
+      a.dataset.chapter = ref.chapter;
+      a.dataset.verse = ref.verse;
+    }
+    return a;
+  }
+
   /* ---------- Inline spans: Greek pills, verse chips, edition notes ---------- */
   function renderSpans(text) {
     const frag = document.createDocumentFragment();
@@ -41,15 +60,7 @@
         b.dataset.pop = 'greek';
         frag.append(b);
       } else if (s.type === 'ref') {
-        const url = T.verseUrl(s.ref);
-        const a = src(url ? 'a' : 'span', 'ref', s.text);
-        if (url) {
-          a.href = url;
-          a.target = '_blank';
-          a.rel = 'noopener';
-          a.title = `${s.ref.book} ${s.ref.chapter}:${s.ref.verse} on Blue Letter Bible`;
-        }
-        frag.append(a);
+        frag.append(verseChip(s.text, s.ref));
       } else if (s.type === 'term') {
         if (s.term.pending) {
           const u = src('span', 'term-pending', s.text);
@@ -150,10 +161,7 @@
     while ((m = re.exec(text))) {
       if (m.index > last) dd.append(text.slice(last, m.index));
       const ref = { key: book && book.key, book: book && book.name, chapter: +m[1], verse: +m[2] };
-      const url = T.verseUrl(ref);
-      const a = src(url ? 'a' : 'span', 'ref', m[0]);
-      if (url) { a.href = url; a.target = '_blank'; a.rel = 'noopener'; }
-      dd.append(a);
+      dd.append(verseChip(m[0], ref));
       last = m.index + m[0].length;
     }
     if (last < text.length) dd.append(text.slice(last));
@@ -253,6 +261,98 @@
       ? 'Made by rules from the letters (auto). Capitals mark the stressed syllable.'
       : 'Made by rules from the letters (auto). This word has no accent mark here, so no stressed syllable is shown.';
     f.append(ui('p', 'pop-note', note));
+
+    // Form in plain words (STEPBible), loaded the first time it's needed.
+    const form = document.createElement('div');
+    form.className = 'pop-form';
+    form.setAttribute('data-ui', '');
+    form.append(ui('div', 'pop-label', 'Form'), ui('p', 'pop-small', 'Looking it up…'));
+    f.append(form);
+    LexieForms.lookup(el.textContent).then(res => {
+      if (LexiePop.current() !== el) return;
+      form.replaceChildren(ui('div', 'pop-label', 'Form'));
+      if (!res.readings.length) {
+        form.append(ui('p', 'pop-small', 'Not a New Testament form, so no grammar details.'));
+      } else {
+        if (res.readings.length > 1) form.append(ui('p', 'pop-small', 'This spelling can be read more than one way:'));
+        for (const r of res.readings) {
+          form.append(ui('p', 'pop-form-phrase', r.phrase));
+          if (r.description) form.append(ui('p', 'pop-small', r.description));
+        }
+        if (res.more) form.append(ui('p', 'pop-small', `…and ${res.more} more.`));
+        if (res.loose) form.append(ui('p', 'pop-note', 'Matched without accent marks, since the paste has none or different ones.'));
+        form.append(ui('p', 'pop-note', 'Form from STEP Bible (Tyndale House), CC BY 4.0.'));
+      }
+      LexiePop.place();
+    }).catch(() => {
+      if (LexiePop.current() !== el) return;
+      form.replaceChildren(ui('div', 'pop-label', 'Form'), ui('p', 'pop-small', 'Couldn’t load the word list.'));
+    });
+    return f;
+  });
+
+  LexiePop.register('verse', el => {
+    const ref = { key: el.dataset.key, book: el.dataset.book, chapter: +el.dataset.chapter, verse: +el.dataset.verse };
+    const V = LexieVerses;
+    const f = document.createDocumentFragment();
+    const head = document.createElement('div');
+    head.className = 'pop-verse-head';
+    head.setAttribute('data-ui', '');
+    head.append(ui('b', '', V.label(ref)));
+    const toggle = document.createElement('span');
+    toggle.className = 'pop-toggle';
+    toggle.setAttribute('role', 'group');
+    toggle.setAttribute('aria-label', 'Bible version');
+    head.append(toggle);
+    f.append(head);
+    const body = ui('p', 'pop-verse-text', 'Loading…');
+    f.append(body);
+    const links = ui('p', 'pop-links', '');
+    const credit = ui('p', 'pop-note', '');
+    f.append(links, credit);
+
+    function show(bible) {
+      toggle.replaceChildren();
+      for (const b of Object.keys(V.BIBLES)) {
+        const btn = ui('button', b === bible ? 'on' : '', V.BIBLES[b].label);
+        btn.type = 'button';
+        btn.setAttribute('aria-pressed', String(b === bible));
+        btn.addEventListener('click', () => { V.setPreferred(b); show(b); });
+        toggle.append(btn);
+      }
+      links.replaceChildren();
+      const step = V.stepUrl(ref, bible);
+      if (step) {
+        const a = ui('a', 'pop-step', 'Open in STEP Bible ↗');
+        a.href = step; a.target = '_blank'; a.rel = 'noopener';
+        links.append(a);
+      }
+      if (el.href) {
+        const a = ui('a', '', 'Blue Letter Bible ↗');
+        a.href = el.href; a.target = '_blank'; a.rel = 'noopener';
+        links.append(' · ', a);
+      }
+      credit.replaceChildren();
+      if (bible === 'NET') {
+        const net = ui('a', '', 'NET');
+        net.href = 'http://netbible.org'; net.target = '_blank'; net.rel = 'noopener';
+        credit.append('(', net, ') NET Bible® copyright ©1996, 2019 by Biblical Studies Press, L.L.C. Used by permission. All rights reserved.');
+      } else {
+        credit.append('King James Version (public domain), via bible-api.com.');
+      }
+      body.textContent = 'Loading…';
+      V.fetchText(ref, bible).then(t => {
+        if (LexiePop.current() !== el) return;
+        body.textContent = t;
+        LexiePop.place();
+      }).catch(() => {
+        if (LexiePop.current() !== el) return;
+        body.textContent = navigator.onLine === false
+          ? 'The verse text needs the internet the first time. Use the link below.'
+          : 'Couldn’t load the verse text. Use the link below.';
+      });
+    }
+    show(V.preferred());
     return f;
   });
 
