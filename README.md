@@ -5,7 +5,7 @@ A reading companion for old Greek lexicon entries (starting with Thayer's, as sh
 - Runs entirely in the browser, no server. Plain HTML, CSS and JS with no build step.
 - Pasted entries stay on your device. Lexie never fetches text from BLB.
 
-Status: MVP steps 1–2 of 8 done. Paste an entry and see it as clean, foldable sections, one use per row, with verse chips and a hover/tap card for every Greek word (transliteration and pronunciation). See [PLAN.md](PLAN.md).
+Status: MVP steps 1–3 of 8 done. Paste an entry and see it as clean, foldable sections, one use per row, with verse chips and a hover/tap card for every Greek word (transliteration and pronunciation), and grammar words and abbreviations explained in plain English with an example and a source. See [PLAN.md](PLAN.md).
 
 Tests: open `tests.html` on the local server.
 

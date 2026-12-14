@@ -184,7 +184,7 @@ Each step ends in something you can open and try. Nothing is pushed without your
 
 1. **Shell + paste.** ✓ Done 14 Dec 2026: paste box, Clean / Original / Side by side, sense tree, fidelity check, tests.
 2. **Reading layout + Greek word pills.** ✓ Done 14 Dec 2026. Split senses into rows, fold classical parallels and grammar citations, verse chips, edition sigla behind footnotes, and the visual refresh. Every Greek word becomes a soft pill showing the transliteration and both pronunciations. No downloaded data is needed yet.
-3. **Grammar pills.** `js/glossary.js` with Thayer's shorthand (`1 aorist`, `1 future`, …), plain grammar words (participle, passive, …) and Thayer's common abbreviations. Each has a short meaning, a plain-English summary, an example and a source. Unknown terms get underlined.
+3. **Grammar pills.** ✓ Done 15 Dec 2026. `js/glossary.js` with Thayer's shorthand (`1 aorist`, `1 future`, …), plain grammar words (participle, passive, …) and Thayer's common abbreviations. Each has a short meaning, a plain-English summary, an example and a source. Unknown terms get underlined.
 4. **Word forms from STEPBible.** With Luke's OK, download TAGNT and TEGMC, then build a small form → grammar list (`data/forms.json`) with a Python script in `tools/`. Word pills then show the form in plain words.
 5. **Header, Forms and At a glance.** The principal-parts table and the sense outline.
 6. **Save and list.** Keep entries on the device, a list of saved words, Export and Import.

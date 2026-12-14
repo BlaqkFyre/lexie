@@ -10,6 +10,7 @@
     --bg: #f6f4ef; --card: #fffdf8; --ink: #23201b; --muted: #6d665b; --line: #e2dccf;
     --accent: #7a4b1e; --accent-soft: #f1e6d6; --ok: #2f6b3a; --warn: #9a5a00;
     --greek: #1f4e79; --greek-soft: #e8f0f8; --greek-strong: #cfe0f1;
+    --term: #563d84; --term-soft: #f0eaf8; --term-strong: #e0d4f2;
     --serif: "Palatino Linotype", "Book Antiqua", Palatino, "Noto Serif", Georgia, serif;
     --sans: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
   }
@@ -18,6 +19,7 @@
       --bg: #1b1916; --card: #24211d; --ink: #ece6da; --muted: #a59d8f; --line: #3a352e;
       --accent: #e0a96a; --accent-soft: #3a2f22; --ok: #7fc28b; --warn: #f0b45a;
       --greek: #a9cdf0; --greek-soft: #23303d; --greek-strong: #2f4357;
+      --term: #cdb8f0; --term-soft: #2e2838; --term-strong: #3e3452;
     }
   }
   * { box-sizing: border-box; }
@@ -91,6 +93,13 @@
   .gk:hover, .gk[aria-expanded="true"] { background: var(--greek-strong); }
   .gk:focus-visible, .fn:focus-visible, .fold-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 
+  /* Grammar words and abbreviations: soft pills in their own tint */
+  .term { font: inherit; color: var(--term); background: var(--term-soft); border: 0; border-radius: 5px;
+    padding: 0 .2em; cursor: pointer; line-height: inherit; }
+  .term:hover, .term[aria-expanded="true"] { background: var(--term-strong); }
+  .term:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .term-pending { text-decoration: underline dotted var(--muted); text-underline-offset: .2em; cursor: help; }
+
   /* Verse chips */
   .ref { font-family: var(--sans); font-size: .82em; white-space: nowrap; color: var(--accent); text-decoration: none;
     background: var(--accent-soft); border-radius: 999px; padding: .05em .5em; font-variant-numeric: tabular-nums; }
@@ -111,9 +120,9 @@
   .fold-grammar.open > .fold-body { font-family: var(--sans); font-size: .82em; }
 
   /* Pop-up card */
-  .pop { position: absolute; z-index: 20; width: min(20rem, calc(100vw - 16px)); background: var(--card); color: var(--ink);
+  .pop { position: absolute; z-index: 20; width: min(24rem, calc(100vw - 16px)); background: var(--card); color: var(--ink);
     border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.18); padding: .7rem .85rem;
-    font-family: var(--sans); font-size: .9rem; line-height: 1.45; }
+    font-family: var(--sans); font-size: .9rem; line-height: 1.45; max-height: min(32rem, 75vh); overflow: auto; }
   .pop.sheet { position: fixed; left: 0; right: 0; bottom: 0; top: auto; width: auto; border-radius: 14px 14px 0 0;
     padding: .9rem 1rem 1rem; }
   .pop-word { font-family: var(--serif); font-size: 1.5rem; color: var(--greek); margin-bottom: .3rem; }
@@ -126,6 +135,13 @@
   .pop-say { font-weight: 600; letter-spacing: .01em; }
   .pop-list { margin: .2rem 0; padding-left: 1.1rem; }
   .pop-note { color: var(--muted); font-size: .8rem; }
+  .pop-short { font-weight: 600; color: var(--term); }
+  .pop-label { margin-top: .55rem; font-size: .7rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+  .pop-greek { font-family: var(--serif); color: var(--greek); font-size: 1.05em; }
+  .pop-example { font-size: .95rem; }
+  .pop-small { font-size: .82rem; }
+  .pop-sources { font-size: .8rem; }
+  .pop-sources a { color: var(--accent); }
   .pop-close { margin-top: .6rem; width: 100%; padding: .5rem; border: 1px solid var(--line); border-radius: 8px;
     background: var(--accent-soft); color: var(--ink); font: inherit; font-weight: 600; }
 
@@ -193,12 +209,13 @@
   </section>
 </main>
 
-<script src="js/parse.js?v=3"></script>
-<script src="js/greek.js?v=3"></script>
-<script src="js/tokens.js?v=3"></script>
-<script src="js/layout.js?v=3"></script>
-<script src="js/pop.js?v=3"></script>
-<script src="js/render.js?v=3"></script>
-<script src="js/app.js?v=3"></script>
+<script src="js/parse.js?v=4"></script>
+<script src="js/greek.js?v=4"></script>
+<script src="js/glossary.js?v=4"></script>
+<script src="js/tokens.js?v=4"></script>
+<script src="js/layout.js?v=4"></script>
+<script src="js/pop.js?v=4"></script>
+<script src="js/render.js?v=4"></script>
+<script src="js/app.js?v=4"></script>
 </body>
 </html>

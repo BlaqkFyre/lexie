@@ -21,14 +21,16 @@ Lexie makes old Greek lexicon entries (Thayer's, as read on Blue Letter Bible) e
 - Published to GitHub by Luke from GitHub Desktop (14 Dec 2026). Pages isn't switched on yet; that comes once there's an app to show (MVP step 8, or earlier if Luke wants it).
 - `PLAN.md` is written, including the glossary pill card (short meaning, plain English, example, checked source).
 - **MVP step 1 done** (paste box, Clean / Original / Side by side views, head, sense tree, source note, verse index).
-- **MVP step 2 done** (14 Dec 2026): senses and head split into rows (one use per row), classical parallels and grammar-only citations folded, verse chips linking to BLB, `L T Tr WH` behind an ⓘ note, every Greek word a soft pill with a card (transliteration + Erasmian + modern pronunciation), visual refresh. Next: step 3 (grammar pills).
+- **MVP step 2 done** (14 Dec 2026): senses and head split into rows (one use per row), classical parallels and grammar-only citations folded, verse chips linking to BLB, `L T Tr WH` behind an ⓘ note, every Greek word a soft pill with a card (transliteration + Erasmian + modern pronunciation), visual refresh. 
+- **MVP step 3 done** (15 Dec 2026): grammar words and Thayer's abbreviations are pills (`js/glossary.js`): 1/2 aorist, aorist, 1/2 future, future, perfect, present, passive, middle, participle, subjunctive, person/number, cf., i. e., e. g., i. q., sc., q. v./which see, A. V., R. V., Sept., Winer, Buttmann, "from Homer down". Each card has a short meaning, plain English, an example and sources. Ambiguous words (perfect, present, future, middle, active) only count before a Greek form. Known grammar words with no checked source yet (imperfect, pluperfect, active, infinitive, imperative, optative, indicative, deponent) are just underlined. Next: step 4 (STEPBible word forms; needs Luke's OK to download).
 - STEPBible data (TAGNT, TEGMC) is used for "form in plain words" in step 4. Download it only with Luke's OK, and commit only the small lists built from it, never the files themselves (their header asks for that).
-- `samples/G5055.txt` (τελέω) is the test entry. Tests: open `/tests.html` on the local server (32 pass as of 14 Dec 2026).
+- `samples/G5055.txt` (τελέω) is the test entry. Tests: open `/tests.html` on the local server (40 pass as of 15 Dec 2026).
 
 ## Rule sources: what is checked and what is still open
 - **Checked:** Thayer's edition sigla (L, T, Tr, WH, R/Rec, G/Grsb, KC) from the "Explanations and Abbreviations" in the 1889 lexicon (archive.org OCR). Modern Greek letter values from Wikipedia "Romanization of Greek" (Modern Greek IPA column). SBL transliteration η = ē, ω = ō, υ = u or y, and that iota subscript isn't transliterated. BLB verse URLs `https://www.blueletterbible.org/kjv/<key>/<ch>/<v>/` (opened for jhn, phl and jde; eph, 3jo and rev seen in BLB's own links).
 - **Still to check before the first push:** the rest of the SBL Greek table (h for rough breathing, ng for γγ/γκ, ch, ph, rh). The SBL PDFs couldn't be read by tools; Luke could look at §5.3 of the SBL Handbook. The **Erasmian** sound table (η = ay, υ = ü, ζ = dz, ευ = yoo): no source read yet. The other BLB book keys in `js/tokens.js`.
 - Pronunciations show "auto" in the card, as in bridging-terms.
+- **Glossary sources (checked 15 Dec 2026):** UGG pages (tense aorist/perfect/present/future, voice passive/middle, mood participle/subjunctive, person, number, paradigms tables 6–7), Smyth §542, Thayer's Explanations and Abbreviations and List of Books (archive.org OCR). Example verses Matt 7:28, 11:1; John 1:12, 19:30; Luke 18:31; Rom 13:6; 2 Cor 12:9; Rev 15:8 checked against the SBLGNT on BibleGateway. Thayer doesn't list "from Homer down" or "1 aor."/"1 fut."; those cards say so or rely on UGG/Smyth. Merriam-Webster refused automated reading.
 
 ## Files
 | File | Role |
@@ -36,7 +38,8 @@ Lexie makes old Greek lexicon entries (Thayer's, as read on Blue Letter Bible) e
 | `index.html` | App shell and all CSS |
 | `js/parse.js` | `LexieParse`: paste → ordered sections (`other`, `strongs`, `head`, `senses` tree, `footer`, `index`). `rebuild(entry)` must equal the paste. |
 | `js/greek.js` | `LexieGreek`: transliteration (SBL style), syllables, and Erasmian/modern easy-read respelling, all by rules |
-| `js/tokens.js` | `LexieTokens`: text → spans (`greek`, `ref`, `sigla`, `text`). Book list with BLB keys, edition names, `verseUrl()` |
+| `js/glossary.js` | `LexieGlossary`: grammar words and abbreviations with cards and sources; `find(text)` with longest-match and the grammar-context rule |
+| `js/tokens.js` | `LexieTokens`: text → spans (`greek`, `ref`, `sigla`, `term`, `text`). Book list with BLB keys, edition names, `verseUrl()` |
 | `js/layout.js` | `LexieLayout.splitRows()`: rows at `;` outside brackets (bare refs join the row before), folds classical and grammar-only bracket groups |
 | `js/pop.js` | `LexiePop`: the shared hover/tap card (bottom sheet on phones); kinds registered in render.js |
 | `js/render.js` | `LexieRender`: entry → Clean view. Pasted text only via `textContent`; Lexie's own labels carry `data-ui`, and `checkFidelity()` compares everything else with the paste. Folded and hidden text stays in place in the page, so the check still sees it. |
@@ -48,10 +51,11 @@ Lexie makes old Greek lexicon entries (Thayer's, as read on Blue Letter Bible) e
 - A `<textarea>` turns CRLF into LF, so a paste never has `\r`. Files read with `fetch` keep their CRLF.
 - BLB's footer says the text is Biblesoft's licensed electronic edition of Thayer, which is another reason BLB text is never committed.
 - Sense markers only count at the start of a line and in sequence (1, 2, 3…; a/α, b/β…), so "i. e." at the start of a line isn't read as a sense.
-- Scripts load with `?v=N` (now 3). Bump N on every tag in `index.html` and `tests.html` whenever `js/` changes. The browser does cache them, even on the local server.
+- Scripts load with `?v=N` (now 4). Bump N on every tag in `index.html` and `tests.html` whenever `js/` changes. The browser does cache them, even on the local server.
 - Unbalanced brackets in a paste make the rest of that sense one row. No text is lost; it's just less split.
 
 ## Change log
 - 14 Dec 2026: project set up, plan written, glossary pill design with checked sources (Smyth §542, UGG, SBLGNT Matt 7:28).
 - 14 Dec 2026: MVP step 1: parser, Clean/Original/Side-by-side views, fidelity check, browser tests.
+- 15 Dec 2026: MVP step 3: grammar and abbreviation pills with plain-English cards, examples and sources.
 - 14 Dec 2026: MVP step 2: reading layout (rows, folds), verse chips, edition notes, Greek word pills with transliteration and two pronunciations, visual refresh.

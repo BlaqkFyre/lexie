@@ -19,12 +19,13 @@
 <ul id="list"></ul>
 <div id="sandbox"></div>
 
-<script src="js/parse.js?v=3"></script>
-<script src="js/greek.js?v=3"></script>
-<script src="js/tokens.js?v=3"></script>
-<script src="js/layout.js?v=3"></script>
-<script src="js/pop.js?v=3"></script>
-<script src="js/render.js?v=3"></script>
+<script src="js/parse.js?v=4"></script>
+<script src="js/greek.js?v=4"></script>
+<script src="js/glossary.js?v=4"></script>
+<script src="js/tokens.js?v=4"></script>
+<script src="js/layout.js?v=4"></script>
+<script src="js/pop.js?v=4"></script>
+<script src="js/render.js?v=4"></script>
 <script>
 (async function () {
   'use strict';
@@ -204,6 +205,40 @@
     eq(say('αὐτός', true), 'af-TOS', 'αυ = af before τ');
   });
 
+  /* ---------- Step 3: glossary pills ---------- */
+  const keys = text => LexieGlossary.find(text).map(h => h.term.key);
+  test('glossary: "1 aorist" wins over "aorist"', () => eq(keys('1 aorist ἐτελεσα (cf.'), ['1aorist', 'cf'], 'keys'));
+  test('glossary: "perfect" only as grammar', () => {
+    eq(keys('perfect τετέλεκα (2 Timothy 4:7)'), ['perfect'], 'before a Greek word');
+    eq(keys('which see (made perfect): 2 Corinthians'), ['qv'], 'English "perfect" is left alone');
+  });
+  test('glossary: grammar words chain up to the Greek form', () => {
+    eq(keys('passive, present 3 person singular τελεῖται'), ['passive', 'present', 'person'], 'keys');
+  });
+  test('glossary: abbreviations and books', () => {
+    eq(keys('(cf. Winer\'s Grammar, § 13, 3 c.)'), ['cf', 'winer'], 'cf + Winer');
+    eq(keys('(R. V. ye shall not have gone'), ['rv'], 'R. V.');
+    eq(keys('τετέλεσται (A. V. it is finished)'), ['av'], 'A. V.');
+    eq(keys('Tisc. 2 aor.'), ['2aorist'], '"sc." inside a word is not sc.');
+  });
+  test('glossary: person card says who', () => {
+    const t = LexieGlossary.get('person');
+    eq(t.short('3 person singular'), '3rd person singular: “he, she or it”', '3 sg');
+    eq(t.short('1 person plural'), '1st person plural: “we”', '1 pl');
+  });
+  test('glossary: every explained term has a short meaning and a source', () => {
+    for (const t of LexieGlossary.TERMS) {
+      if (t.pending) { ok(!t.sources, t.key + ' is pending but has sources'); continue; }
+      ok(t.short && t.plain, t.key + ' needs short + plain');
+      ok(t.sources && t.sources.length && t.sources.every(s => s.url), t.key + ' needs a source with a link');
+    }
+  });
+  test('tokens with terms still rebuild exactly', () => {
+    const t = 'passive, present 3 person singular τελεῖται (2 Corinthians 12:9 L T Tr WH); 1 future τελεσθήσομαι; (cf. Winer\'s Grammar, § 13)';
+    eq(joined(tokenize(t)), t, 'joined');
+    ok(tokenize(t).some(s => s.type === 'term'), 'has terms');
+  });
+
   // Real BLB sample: only on this PC (samples/ is gitignored).
   let sample = null;
   try { const r = await fetch('samples/G5055.txt', { cache: 'no-store' }); if (r.ok) sample = await r.text(); } catch (_) {}
@@ -244,6 +279,11 @@
       const rows = splitRows(s1.rest.replace(/^\s*:/, '') + s1.more.join(''));
       ok(rows.length >= 6, 'at least 6 uses, got ' + rows.length);
       ok(rows.some(r => r.parts.some(p => p.kind === 'classical')), 'has a folded classical aside');
+    });
+    test('G5055: grammar and abbreviation pills found', () => {
+      const found = new Set(tokenize(sample).filter(s => s.type === 'term').map(s => s.term.key));
+      for (const k of ['1aorist', '1future', 'perfect', 'passive', 'present', 'person', 'participle', 'cf', 'ie', 'av', 'rv', 'qv', 'winer', 'buttmann', 'homer'])
+        ok(found.has(k), 'missing ' + k);
     });
     test('G5055: Matthew 7:28 carries the L T Tr WH note', () => {
       const t = tokenize(sample);

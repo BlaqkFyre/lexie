@@ -50,6 +50,18 @@
           a.title = `${s.ref.book} ${s.ref.chapter}:${s.ref.verse} on Blue Letter Bible`;
         }
         frag.append(a);
+      } else if (s.type === 'term') {
+        if (s.term.pending) {
+          const u = src('span', 'term-pending', s.text);
+          u.title = 'Not explained yet';
+          frag.append(u);
+        } else {
+          const b = src('button', 'term term-' + s.term.kind, s.text);
+          b.type = 'button';
+          b.dataset.pop = 'term';
+          b.dataset.key = s.term.key;
+          frag.append(b);
+        }
       } else if (s.type === 'sigla') {
         const wrap = document.createElement('span');
         wrap.className = 'sigla';
@@ -241,6 +253,58 @@
       ? 'Made by rules from the letters (auto). Capitals mark the stressed syllable.'
       : 'Made by rules from the letters (auto). This word has no accent mark here, so no stressed syllable is shown.';
     f.append(ui('p', 'pop-note', note));
+    return f;
+  });
+
+  LexiePop.register('term', el => {
+    const t = LexieGlossary.get(el.dataset.key);
+    const f = document.createDocumentFragment();
+    const head = ui('div', 'pop-title', el.textContent.trim());
+    f.append(head);
+    const short = typeof t.short === 'function' ? t.short(el.textContent) : t.short;
+    f.append(ui('p', 'pop-short', short));
+    if (t.plain) {
+      f.append(ui('div', 'pop-label', 'In plain English'));
+      f.append(ui('p', '', t.plain));
+    }
+    const ex = t.example;
+    if (ex) {
+      f.append(ui('div', 'pop-label', 'Example'));
+      const p = document.createElement('p');
+      p.className = 'pop-example';
+      p.setAttribute('data-ui', '');
+      const g = G.info(ex.greek);
+      p.append(ui('span', 'pop-greek', ex.greek), ' ', ui('i', '', g.translit), ` “${ex.english}”`);
+      f.append(p);
+      if (ex.breakdown) f.append(ui('p', 'pop-small', ex.breakdown));
+      if (ex.quote) {
+        const q = document.createElement('p');
+        q.className = 'pop-small';
+        q.setAttribute('data-ui', '');
+        const url = T.verseUrl(ex.ref);
+        const r = ui(url ? 'a' : 'span', 'ref', `${ex.ref.book} ${ex.ref.chapter}:${ex.ref.verse}`);
+        if (url) { r.href = url; r.target = '_blank'; r.rel = 'noopener'; }
+        q.append(r, ' ', ui('span', 'pop-greek', ex.quote), ` “${ex.quoteEnglish}”`);
+        f.append(q);
+      }
+      if (ex.note) f.append(ui('p', 'pop-small', ex.note));
+    }
+    f.append(ui('div', 'pop-label', 'Source'));
+    const ul = document.createElement('ul');
+    ul.className = 'pop-list pop-sources';
+    for (const s of t.sources) {
+      const li = document.createElement('li');
+      const a = ui('a', '', `${s.title}, ${s.where}`);
+      a.href = s.url; a.target = '_blank'; a.rel = 'noopener';
+      li.append(a);
+      ul.append(li);
+    }
+    if (ex && ex.ref) {
+      const li = document.createElement('li');
+      li.append(ui('span', '', 'Greek of the example: SBL Greek New Testament'));
+      ul.append(li);
+    }
+    f.append(ul);
     return f;
   });
 

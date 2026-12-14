@@ -3,6 +3,7 @@
  *   greek – one Greek word
  *   ref   – a Bible reference chip ("Revelation 20:3", then ", 5", "; 26:1" in the same list)
  *   sigla – edition letters right after a reference ("L T Tr WH")
+ *   term  – a glossary word or abbreviation ("1 aorist", "cf.", "A. V."), see glossary.js
  *   text  – everything else
  *
  * The spans' text joined together is always exactly the input.
@@ -61,18 +62,34 @@
 
   function bookInfo(name) { return BOOK_BY_NAME.get(name) || null; }
 
-  /** Split plain text (no refs inside) into greek / text spans. */
+  /** Split plain text (no refs inside) into greek / term / text spans. */
   function greekSpans(text) {
     const out = [];
     let last = 0;
     RE_GREEK.lastIndex = 0;
     let m;
+    // Grammar words need to see the Greek word after them ("perfect τετέλεκα"),
+    // so terms are found on the whole piece, then Greek words are cut out of the gaps.
+    const plain = [];
     while ((m = RE_GREEK.exec(text))) {
-      if (m.index > last) out.push({ type: 'text', text: text.slice(last, m.index) });
-      out.push({ type: 'greek', text: m[0] });
+      if (m.index > last) plain.push({ start: last, end: m.index });
+      out.push({ type: 'greek', text: m[0], start: m.index });
       last = m.index + m[0].length;
     }
-    if (last < text.length) out.push({ type: 'text', text: text.slice(last) });
+    if (last < text.length) plain.push({ start: last, end: text.length });
+    const terms = global.LexieGlossary ? global.LexieGlossary.find(text) : [];
+    for (const p of plain) {
+      let pos = p.start;
+      for (const h of terms) {
+        if (h.start < p.start || h.end > p.end) continue; // a term never spans a Greek word
+        if (h.start > pos) out.push({ type: 'text', text: text.slice(pos, h.start), start: pos });
+        out.push({ type: 'term', text: text.slice(h.start, h.end), term: h.term, start: h.start });
+        pos = h.end;
+      }
+      if (pos < p.end) out.push({ type: 'text', text: text.slice(pos, p.end), start: pos });
+    }
+    out.sort((a, b) => a.start - b.start);
+    out.forEach(s => delete s.start);
     return out;
   }
 
