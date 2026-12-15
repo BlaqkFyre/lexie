@@ -277,6 +277,12 @@
   paste.addEventListener('keydown', e => {
     if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) showPasted(paste.value);
   });
+  // The Lexie logo and name in the top bar go home too.
+  $('#homeLink').addEventListener('click', e => {
+    e.preventDefault();
+    if (!result.hidden) $('#newBtn').click();
+    else window.scrollTo(0, 0);
+  });
   $('#newBtn').addEventListener('click', () => {
     // Back to the start screen: use the browser's own Back if we came from there.
     if (history.state && history.state.fromStart) history.back();

@@ -121,7 +121,7 @@
   /** Split one head row into label (before the Greek), the Greek form(s), and what follows. */
   function splitFormRow(text) {
     const g = text.search(RE_GK_CHAR);
-    if (g < 0) return { kind: 'note', pre: '', greek: '', post: text };
+    if (g < 0) return { kind: /^\s*to [a-z]/.test(text) ? 'meaning' : 'note', pre: '', greek: '', post: text };
     const pre = text.slice(0, g), after = text.slice(g);
     const greek = (after.match(RE_GK_RUN) || [''])[0];
     const post = after.slice(greek.length);
@@ -134,7 +134,20 @@
   }
 
   function formRows(text) {
-    const rows = LexieLayout.splitRows(text).filter(r => r.text.trim()).map(r => Object.assign(splitFormRow(r.text), { text: r.text }));
+    const rows = [];
+    for (const r of LexieLayout.splitRows(text)) {
+      if (!r.text.trim()) continue;
+      const row = Object.assign(splitFormRow(r.text), { text: r.text });
+      // "εὐαγγελίζω: 1 aorist …": the word, then a colon, then the first form. Give that form its own row.
+      const colon = row.post.match(/^\s*:/);
+      if (!rows.length && row.kind === 'lemma' && colon && row.post.slice(colon[0].length).trim()) {
+        const rest = row.post.slice(colon[0].length);
+        rows.push(Object.assign({}, row, { post: colon[0], text: row.pre + row.greek + colon[0] }));
+        rows.push(Object.assign(splitFormRow(rest), { text: rest }));
+        continue;
+      }
+      rows.push(row);
+    }
     let lemmaSeen = false;
     for (const r of rows) {
       if (r.kind === 'lemma') { if (lemmaSeen) r.kind = 'other'; lemmaSeen = true; }
@@ -157,7 +170,7 @@
     const rows = formRows(text);
     const voices = new Set(rows.filter(r => r.kind === 'form').map(r => r.voice));
     let lastVoice = null;
-    const LABEL = { lemma: 'Dictionary form', origin: 'Comes from', note: 'Note', other: '' };
+    const LABEL = { lemma: 'Dictionary form', origin: 'Comes from', meaning: 'Meaning', note: 'Note', other: '' };
     for (const r of rows) {
       if (r.kind === 'form' && voices.size > 1 && r.voice !== lastVoice) {
         box.append(ui('div', 'forms-group', { active: 'Active forms', passive: 'Passive forms', middle: 'Middle forms' }[r.voice]));
@@ -290,7 +303,9 @@
         li.dataset.key = noteKey(p);
         const a = document.createElement('a');
         a.href = '#' + senseId(p);
-        a.append(ui('span', 'marker', p.join('')), ' ', ui('span', '', glanceText(s)));
+        // "2α", and for Roman/capital levels a dot between: "III.1a"
+        const label = p.map((l, i) => (i && /^[A-Z]+$/.test(p[i - 1]) ? '.' : '') + l).join('');
+        a.append(ui('span', 'marker', label), ' ', ui('span', '', glanceText(s)));
         li.append(a);
         const t = noteCtx && noteCtx.notes[noteKey(p)];
         if (t) li.append(ui('span', 'glance-note', '✎ ' + t));

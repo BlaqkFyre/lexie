@@ -12,7 +12,7 @@
   const MAX_RAW = 200000;       // characters per entry
   const MAX_ENTRIES = 2000;
   const RE_STRONGS = /^[GH]\d{1,5}$/;
-  const RE_NOTE_KEY = /^[0-9a-zα-ω]{1,3}(?:-[0-9a-zα-ω]{1,3}){0,3}$/;
+  const RE_NOTE_KEY = /^[0-9A-Za-zα-ω]{1,4}(?:-[0-9A-Za-zα-ω]{1,4}){0,5}$/;
   const MAX_NOTE = 1000, MAX_NOTES = 200;
 
   /** Keep only well-formed notes: short strings under sense-path keys. */
@@ -62,16 +62,17 @@
     /** The first meaning's opening definition, for the saved-words list. */
     function shortMeaning(entry) {
       const s = entry.senses[0];
-      const g = s ? (s.gloss || (s.children[0] && s.children[0].gloss) || '') : '';
+      // A plain "to …" definition in the opening paragraph comes first (G2097); else the first meaning's.
+      const g = entry.definition || (s ? (s.gloss || (s.children[0] && s.children[0].gloss) || '') : '');
       return g.replace(/\s+/g, ' ').trim().slice(0, 160) || null;
     }
 
     /** Older saved entries don't have a short meaning yet: work it out once. */
     function withMeaning(e) {
       // Older saved entries may lack a short meaning, or a lemma (before the "word:" fix): work them out again.
-      if (e.meaning === undefined || !e.lemma) {
+      if (e.meaning == null || !e.lemma) {
         const parsed = LexieParse.parseEntry(e.raw);
-        if (e.meaning === undefined || e.meaning === null) e.meaning = shortMeaning(parsed);
+        if (e.meaning == null) e.meaning = shortMeaning(parsed);
         if (!e.lemma) e.lemma = parsed.lemma || null;
       }
       return e;

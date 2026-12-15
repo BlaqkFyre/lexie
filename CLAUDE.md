@@ -31,7 +31,7 @@ Lexie makes old Greek lexicon entries (Thayer's, as read on Blue Letter Bible) e
 - **MVP step 8 done** (15 Dec 2026): installable app (`manifest.webmanifest`, PNG icons drawn by `tools/make_icons.py`, `sw.js` offline helper, "Install app" button where the browser offers it); an "About Lexie, credits and notices" pill at the bottom of every page (credits, NET notice, KJV, install tips incl. iPhone's separate storage); "Source and copyright" now sits under the verse list; the row where each meaning starts has a band; PC width 1040px (Luke: between the old 860 and 1240). Next: **the walk-through with Luke**, and the parked to-do **"a simpler way to add a word"** (options and questions in `PLAN.md`; Luke parked it on 15 Dec 2026 as the next to-do, so don't start it until he says).
 - **After step 8, Luke wants to walk through the whole app together** for ideas and changes before anything else.
 - STEPBible data (TAGNT, TEGMC) was downloaded with Luke's OK on 15 Dec 2026 into `tools/stepbible-src/` (gitignored). Only the lists built from it (`data/*.json`) are committed, never the files themselves (their header asks that). Rebuild: `python -I tools/build_forms.py` from the repo root. Credit: STEPBible.org, based on work at Tyndale House Cambridge, CC BY 4.0, link STEPBible.github.io/STEPBible-Data.
-- `samples/G5055.txt` (τελέω) is the test entry. Tests: open `/tests.html` on the local server (61 pass as of 15 Dec 2026).
+- `samples/G5055.txt` (τελέω) is the test entry. Tests: open `/tests.html` on the local server (68 pass as of 16 Dec 2026).
 
 ## Rule sources: what is checked and what is still open
 - **Checked:** Thayer's edition sigla (L, T, Tr, WH, R/Rec, G/Grsb, KC) from the "Explanations and Abbreviations" in the 1889 lexicon (archive.org OCR). Modern Greek letter values from Wikipedia "Romanization of Greek" (Modern Greek IPA column). SBL transliteration η = ē, ω = ō, υ = u or y, and that iota subscript isn't transliterated. BLB verse URLs `https://www.blueletterbible.org/kjv/<key>/<ch>/<v>/` (opened for jhn, phl and jde; eph, 3jo and rev seen in BLB's own links).
@@ -79,7 +79,10 @@ Lexie makes old Greek lexicon entries (Thayer's, as read on Blue Letter Bible) e
 - Offline was tested by stopping the local server and reloading: the saved word opened and word forms loaded from the offline copy.
 - The Claude app's browser pane can't register service workers on external sites (bridging-terms fails the same way, "An unknown error occurred when fetching the script"), so the live install/offline check has to be done in a real browser (Chrome/Edge/phone). On localhost it registers fine.
 - The lemma is the first Greek word of the head, whatever follows it: G2097 starts `εὐαγγελίζω: 1 aorist …` (a colon), which showed as "Untitled entry" until 16 Dec. Saved entries without a lemma get one worked out again when listed.
-- Scripts and `CACHE` in `sw.js` are now v17.
+- Scripts and `CACHE` in `sw.js` are now v19. The Lexie logo/name in the top bar is a home link, lined up with the page content.
+- **Sense levels** (since 16 Dec, from G2097): A. B. › I. II. (Roman) › 1. 2. › a. b. › α. β. › aa. bb. A marker nests under the nearest open higher level and must continue its siblings' sequence; a new top-level sequence can't start after other top-level meanings (so "A. V. …" at a line start stays text). Senses can start with A., I. or 1.
+- **Short meaning**: a plain "to …" definition in the head (`entry.definition`, e.g. G2097 "to bring good news, to announce glad tidings") wins over the first meaning's gloss; the forms table labels that row **Meaning**. "word: first form" in the head is split into two forms rows.
+- `samples/G2097.txt` (εὐαγγελίζω) is the second test entry.
 - Unbalanced brackets in a paste make the rest of that sense one row. No text is lost; it's just less split.
 
 ## Change log

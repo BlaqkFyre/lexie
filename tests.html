@@ -20,16 +20,16 @@
 <ul id="list"></ul>
 <div id="sandbox"></div>
 
-<script src="js/parse.js?v=17"></script>
-<script src="js/greek.js?v=17"></script>
-<script src="js/glossary.js?v=17"></script>
-<script src="js/tokens.js?v=17"></script>
-<script src="js/layout.js?v=17"></script>
-<script src="js/forms.js?v=17"></script>
-<script src="js/verses.js?v=17"></script>
-<script src="js/pop.js?v=17"></script>
-<script src="js/render.js?v=17"></script>
-<script src="js/store.js?v=17"></script>
+<script src="js/parse.js?v=20"></script>
+<script src="js/greek.js?v=20"></script>
+<script src="js/glossary.js?v=20"></script>
+<script src="js/tokens.js?v=20"></script>
+<script src="js/layout.js?v=20"></script>
+<script src="js/forms.js?v=20"></script>
+<script src="js/verses.js?v=20"></script>
+<script src="js/pop.js?v=20"></script>
+<script src="js/render.js?v=20"></script>
+<script src="js/store.js?v=20"></script>
 <script>
 (async function () {
   'use strict';
@@ -41,6 +41,8 @@
     if (g !== w) throw new Error(`${what}: got ${g}, want ${w}`);
   };
   const ok = (cond, what) => { if (!cond) throw new Error(what); };
+  // A pretend device storage, so tests never touch real saved words.
+  const memory = () => { const m = new Map(); return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)) }; };
   const labels = list => list.map(s => s.label);
   const books = e => (e.sections.find(s => s.type === 'index') || { lines: [] }).lines.filter(l => l.kind === 'book').map(l => l.text.trim());
   function test(name, fn) {
@@ -136,6 +138,26 @@
     eq(rebuild(e), DOUBLE, 'rebuild');
   });
 
+  const ROMANS = 'STRONGS G0001:\nλέγω: 1 aorist x; to say, to speak; used of y;\nI. In the active: x.\nII. Passive: y\n1. one: z\n2. two: w\na. sub: q\nIII. Middle: m\nA. V. a note line that must not become sense A\n';
+  test('Roman numeral meanings (I. II. III.) with 1. 2. and a. inside', () => {
+    const e = parseEntry(ROMANS);
+    eq(labels(e.senses), ['I', 'II', 'III'], 'top level');
+    eq(labels(e.senses[1].children), ['1', '2'], 'inside II');
+    eq(labels(e.senses[1].children[1].children), ['a'], 'inside II.2');
+    ok(e.senses[2].more[0].startsWith('A. V.'), '"A. V." stays text in III');
+    eq(e.definition, 'to say, to speak', 'definition in the head');
+    eq(rebuild(e), ROMANS, 'rebuild');
+    fidelity(e);
+  });
+  test('Roman meanings: outline labels and notes keys', () => {
+    const art = renderEntry(parseEntry(ROMANS), { notes: {}, onNote: () => null });
+    document.getElementById('sandbox').replaceChildren(art);
+    eq([...art.querySelectorAll('.glance .marker')].map(x => x.textContent), ['I', 'II', 'II.1', 'II.2', 'II.2a', 'III'], 'markers');
+    const st = LexieStore.create(memory()); st.save(ROMANS);
+    eq(st.setNote('G0001', 'II-2-a', 'ok').notes, { 'II-2-a': 'ok' }, 'note on II.2a');
+    eq(st.get('G0001').meaning, 'to say, to speak', 'short meaning from the head');
+  });
+
   const NOSENSE = 'Just some text with no numbered senses.\nSecond line.';
   test('no senses: all text kept', () => {
     const e = parseEntry(NOSENSE);
@@ -202,7 +224,6 @@
   });
 
   /* ---------- Step 6: saved words, Export and Import ---------- */
-  const memory = () => { const m = new Map(); return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)) }; };
   test('store: saving the same word again updates it', () => {
     const st = LexieStore.create(memory());
     const a = st.save(BASIC);
@@ -463,6 +484,30 @@
       const t = tokenize(sample);
       const i = t.findIndex(s => s.type === 'ref' && s.ref.key === 'mat' && s.ref.chapter === 7 && s.ref.verse === 28);
       ok(i >= 0 && t[i + 2] && t[i + 2].type === 'sigla', 'sigla right after Matthew 7:28');
+    });
+  }
+
+  // Second real sample: G2097 εὐαγγελίζω (Roman numeral meanings, colon after the word).
+  let s2 = null;
+  try { const r = await fetch('samples/G2097.txt', { cache: 'no-store' }); if (r.ok) s2 = await r.text(); } catch (_) {}
+  if (!s2) {
+    results.push({ name: 'G2097 sample tests', state: 'skip', msg: 'samples/G2097.txt not found (normal on the live site)' });
+  } else {
+    test('G2097: rebuilds exactly, every word shown', () => { const e = parseEntry(s2); eq(rebuild(e), s2, 'rebuild'); fidelity(e); });
+    test('G2097: lemma, meanings I–III, short meaning', () => {
+      const e = parseEntry(s2);
+      eq(e.lemmaKey, LexieParse.matchKey('εὐαγγελίζω'), 'lemma');
+      eq(labels(e.senses), ['I', 'II', 'III'], 'meanings');
+      eq(e.definition, 'to bring good news, to announce glad tidings', 'definition');
+      eq(e.sections.map(x => x.type), ['strongs', 'head', 'senses', 'footer', 'index'], 'sections');
+    });
+    test('G2097: forms table splits "word: 1 aorist …" and groups active/passive/middle', () => {
+      const rows = LexieRender.formRows(headText(parseEntry(s2)));
+      eq(rows[0].kind, 'lemma', 'first row is the word');
+      eq(rows[1].kind, 'form', 'second row is the 1 aorist');
+      ok(rows[1].pre.includes('1 aorist'), '1 aorist label');
+      eq([...new Set(rows.filter(r => r.kind === 'form').map(r => r.voice))], ['active', 'passive', 'middle'], 'voices');
+      ok(rows.some(r => r.kind === 'meaning'), 'meaning row');
     });
   }
 
