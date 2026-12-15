@@ -31,6 +31,15 @@
     return c;
   }
 
+  /** The note marker: the Lexie badge with its colours swapped (red badge, parchment λ); light on dark themes via CSS. */
+  const NOTE_ICON = '<svg class="fn-icon" viewBox="0 0 64 64" aria-hidden="true" focusable="false">' +
+    '<circle class="fn-disc" cx="32" cy="32" r="29.5" stroke-width="4"/>' +
+    '<circle class="fn-ring" cx="32" cy="32" r="24.5" fill="none" stroke-width="1.6"/>' +
+    '<g class="fn-ink" fill="none" stroke-linejoin="round">' +
+    '<path d="M20.8 19.2 C23.6 15.6 27.4 15.8 29.2 19.6 L42.8 45.2" stroke-width="5.8"/>' +
+    '<path d="M33.2 30.8 L22.6 45.6" stroke-width="2.8"/>' +
+    '<path d="M38.6 46.2 H47.6 M19.2 46.2 H26" stroke-width="2.2" stroke-linecap="round"/></g></svg>';
+
   /** A verse chip: hover or tap shows the verse (NET/KJV); the link itself goes to BLB. */
   function verseChip(text, ref) {
     const url = T.verseUrl(ref);
@@ -76,7 +85,8 @@
       } else if (s.type === 'sigla') {
         const wrap = document.createElement('span');
         wrap.className = 'sigla';
-        const b = ui('button', 'fn', 'ⓘ');
+        const b = ui('button', 'fn', '');
+        b.innerHTML = NOTE_ICON; // Lexie's own fixed SVG, never pasted text
         b.type = 'button';
         b.dataset.pop = 'sigla';
         b.dataset.sigla = s.sigla.join(' ');

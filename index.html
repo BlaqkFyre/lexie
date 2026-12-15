@@ -246,8 +246,21 @@
 
   /* Edition letters: hidden behind a footnote button */
   .sigla-text { display: none; }
-  .fn { font-family: var(--sans); font-size: .72em; vertical-align: super; line-height: 1; border: 0; background: none;
-    color: var(--accent); cursor: pointer; padding: 0 .1em; }
+  /* Note marker: the Lexie badge inverted (red badge, parchment λ), sitting in the line like a letter */
+  .fn { display: inline-flex; align-items: center; justify-content: center; width: 1.1em; height: 1.1em; vertical-align: -0.17em;
+    margin: 0 .1em; padding: 0; border: 0; background: none; cursor: pointer; line-height: 1; border-radius: 50%; }
+  .fn-icon { width: 100%; height: 100%; display: block; }
+  .fn-disc { fill: #a3271c; stroke: #8a5a24; }
+  .fn-ring { stroke: #fbf0d9; stroke-opacity: .45; }
+  .fn-ink { stroke: #fbf0d9; }
+  .fn:hover .fn-disc, .fn[aria-expanded="true"] .fn-disc { fill: #8a1f16; }
+  @media (prefers-color-scheme: dark) {
+    /* Light version on dark backgrounds: parchment badge, red λ (the logo itself) */
+    .fn-disc { fill: #f3e2bf; stroke: #c99a5b; }
+    .fn-ring { stroke: #8a5a24; stroke-opacity: .35; }
+    .fn-ink { stroke: #a3271c; }
+    .fn:hover .fn-disc, .fn[aria-expanded="true"] .fn-disc { fill: #fff3d6; }
+  }
 
   /* Folded asides */
   .fold-toggle { font-family: var(--sans); font-size: .72rem; border: 1px solid var(--line); border-radius: 999px;
@@ -435,17 +448,17 @@
   </details>
 </main>
 
-<script src="js/parse.js?v=21"></script>
-<script src="js/greek.js?v=21"></script>
-<script src="js/glossary.js?v=21"></script>
-<script src="js/tokens.js?v=21"></script>
-<script src="js/layout.js?v=21"></script>
-<script src="js/forms.js?v=21"></script>
-<script src="js/meaning.js?v=21"></script>
-<script src="js/verses.js?v=21"></script>
-<script src="js/pop.js?v=21"></script>
-<script src="js/render.js?v=21"></script>
-<script src="js/store.js?v=21"></script>
-<script src="js/app.js?v=21"></script>
+<script src="js/parse.js?v=22"></script>
+<script src="js/greek.js?v=22"></script>
+<script src="js/glossary.js?v=22"></script>
+<script src="js/tokens.js?v=22"></script>
+<script src="js/layout.js?v=22"></script>
+<script src="js/forms.js?v=22"></script>
+<script src="js/meaning.js?v=22"></script>
+<script src="js/verses.js?v=22"></script>
+<script src="js/pop.js?v=22"></script>
+<script src="js/render.js?v=22"></script>
+<script src="js/store.js?v=22"></script>
+<script src="js/app.js?v=22"></script>
 </body>
 </html>
