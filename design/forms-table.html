@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lexie: forms table (preview)</title>
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/svg+xml" href="../icons/favicon.svg?v=2">
+<style>
+  :root { --bg: #f6f4ef; --card: #fffdf8; --ink: #23201b; --muted: #6d665b; --line: #e2dccf; --accent: #7a4b1e; --soft: #f1e6d6; --faint: #f8f1e7;
+    --greek: #1f4e79; --greek-soft: #e8f0f8; --term: #563d84; --term-soft: #f0eaf8;
+    --serif: "Palatino Linotype", "Book Antiqua", Palatino, "Noto Serif", serif; --sans: "Segoe UI", system-ui, sans-serif; }
+  body { margin: 0; padding: 1.2rem; background: #e9e6df; font-family: var(--sans); color: var(--ink); }
+  h1 { font-size: 1.2rem; margin: 0 0 .3rem; }
+  p.intro { color: #5d564b; margin: .2rem 0 1rem; max-width: 90ch; }
+  .label { font-weight: 700; margin: 0 0 .35rem; } .label small { font-weight: 400; color: #5d564b; }
+  .row { display: flex; flex-wrap: wrap; gap: 1.2rem; align-items: flex-start; }
+  .pc { width: 640px; } .phone { width: 350px; }
+  .screen { background: var(--bg); border: 1px solid rgba(0,0,0,.15); border-radius: 12px; padding: .8rem; }
+  .phone .screen { border-radius: 24px; padding: .8rem .6rem; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: .7rem .85rem; }
+  .card-title { font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 700; margin: 0 0 .45rem; }
+  .gk { color: var(--greek); background: var(--greek-soft); border-radius: 4px; padding: 0 .15em; }
+  .term { color: var(--term); background: var(--term-soft); border-radius: 4px; padding: 0 .2em; }
+  .chip { font-size: .8em; color: var(--accent); background: var(--soft); border-radius: 999px; padding: .02em .45em; white-space: nowrap; }
+  .fold { font-size: .68em; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 0 .45em; vertical-align: .1em; white-space: nowrap; }
+  /* Proposed: folds look like the other pills, same size and shape, neutral grey, no arrow */
+  .forms .fold, .fold2 { font: inherit; font-size: inherit; color: #5d564b; background: #ece7dd; border: 0; border-radius: 4px;
+    padding: 0 .2em; vertical-align: baseline; white-space: nowrap; cursor: pointer; }   /* same as the grammar pills, but grey */
+  .fn { display: inline-block; width: 1em; height: 1em; vertical-align: -.15em; border-radius: 50%; background: #a3271c; color: #fbf0d9;
+    font-family: var(--serif); font-size: .85em; text-align: center; line-height: 1.05em; }
+
+  /* ---------- Today (as the app is now) ---------- */
+  .now-row { display: grid; grid-template-columns: 9rem 9rem 1fr; gap: .2rem .8rem; align-items: baseline; padding: .35rem 0; border-top: 1px dashed var(--line);
+    font-family: var(--serif); }
+  .now-group { font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 700; margin: .7rem 0 .2rem; }
+  .now-tr { display: block; font-family: var(--sans); font-size: .78rem; color: var(--muted); font-style: italic; }
+  .phone .now-row { display: block; }
+
+  /* ---------- Proposed: tighter table with headings ---------- */
+  table.forms { width: 100%; border-collapse: collapse; font-family: var(--serif); font-size: .98rem; }
+  .forms th { font-family: var(--sans); font-size: .68rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 700;
+    text-align: left; padding: 0 .5rem .3rem 0; border-bottom: 1px solid var(--line); }
+  .forms td { padding: .28rem .5rem .28rem 0; vertical-align: baseline; border-bottom: 1px solid var(--faint); line-height: 1.35; }
+  .forms tr.group td { padding: .5rem 0 .15rem; border-bottom: 0; font-family: var(--sans); font-size: .66rem; letter-spacing: .07em;
+    text-transform: uppercase; color: var(--accent); font-weight: 700; }
+  .forms .kind { white-space: nowrap; width: 1%; }
+  .forms .ui { font-family: var(--sans); font-size: .82rem; color: var(--muted); }
+  .forms .tr { font-family: var(--sans); font-size: .76rem; color: var(--muted); font-style: italic; margin-left: .3rem; white-space: nowrap; }
+  .p { display: none; }   /* stand-alone punctuation (; at row ends, ( ) around a lone verse chip, : at line ends): hidden, still in the page and in Original */
+  .forms td.notes { font-size: .92rem; }
+  .forms tr.meaning td { font-weight: 700; }
+
+  /* Phone: the table folds; when open each form is one compact block */
+  details.fold-card > summary { list-style: none; cursor: pointer; display: flex; align-items: baseline; gap: .4rem; }
+  details.fold-card > summary::-webkit-details-marker { display: none; }
+  details.fold-card > summary .card-title { margin: 0; }
+  details.fold-card > summary .count { font-size: .8rem; color: var(--muted); }
+  details.fold-card > summary .chev { margin-left: auto; color: var(--accent); font-size: .85rem; }
+  details.fold-card[open] > summary { margin-bottom: .45rem; }
+  .phone table.forms thead { display: none; }
+  .phone .forms tr:not(.group) { display: grid; grid-template-columns: auto 1fr; column-gap: .5rem; padding: .3rem 0; border-bottom: 1px solid var(--faint); }
+  .phone .forms tr:not(.group) td { border: 0; padding: 0; }
+  .phone .forms td.notes { grid-column: 1 / -1; padding-top: .1rem; }
+  .phone .forms tr.group td { display: block; }
+  .phone .hdr { display: grid; grid-template-columns: auto 1fr; column-gap: .5rem; font-size: .66rem; letter-spacing: .06em; text-transform: uppercase;
+    color: var(--muted); font-weight: 700; border-bottom: 1px solid var(--line); padding-bottom: .25rem; }
+</style>
+</head>
+<body>
+<h1>Forms table: today vs tighter, with column headings</h1>
+<p class="intro">The proposed table has column headings (<b>Type</b>, <b>Greek form</b>, <b>Notes &amp; verses</b>), less vertical space (the transliteration sits beside each form instead of under it, with tighter rows), active/passive group labels as slim dividers, an <b>Origin &amp; history</b> group (<i>Comes from</i> τέλος; <i>In use</i>: Thayer's “from Homer down”, meaning the word is found in Greek writing from Homer onward), folds like “grammar ref” shaped like the other pills (same size, neutral grey, no arrow), and stray punctuation hidden: the <b>;</b> at the end of each row, <b>( )</b> wrapping just a verse chip, and a <b>:</b> at the end of a line. Punctuation that does a job (the comma in “τελέω, τέλω”) stays, and nothing is lost: the Original view shows every mark. On a phone the whole table is folded by default (option a) and opens with a tap. The forms and verses are τελέω's; notes are shortened for the preview.</p>
+
+<div class="row">
+  <div class="pc">
+    <p class="label">Today <small>· PC</small></p>
+    <div class="screen"><div class="card">
+      <p class="card-title">Forms and origin</p>
+      <div class="now-row" style="border-top:0"><span class="ui" style="font-family:var(--sans);font-size:.8rem;color:var(--muted)">Dictionary form</span><span><span class="gk">τελέω</span>, <span class="gk">τέλω</span><span class="now-tr">teleō, telō</span></span><span>;</span></div>
+      <div class="now-group">Active forms</div>
+      <div class="now-row" style="border-top:0"><span><span class="term">1 aorist</span></span><span><span class="gk">ἐτελεσα</span><span class="now-tr">etelesa</span></span><span><span class="fold">▸ grammar ref</span>;</span></div>
+      <div class="now-row"><span><span class="term">perfect</span></span><span><span class="gk">τετέλεκα</span><span class="now-tr">teteleka</span></span><span>( <span class="chip">2 Timothy 4:7</span> );</span></div>
+      <div class="now-group">Passive forms</div>
+      <div class="now-row" style="border-top:0"><span><span class="term">passive</span>, <span class="term">present</span> <span class="term">3 person singular</span></span><span><span class="gk">τελεῖται</span><span class="now-tr">teleitai</span></span><span>( <span class="chip">2 Corinthians 12:9</span> <span class="fn">λ</span>);</span></div>
+      <div class="now-row"><span><span class="term">perfect</span></span><span><span class="gk">τετελεσμαι</span><span class="now-tr">tetelesmai</span></span><span>;</span></div>
+      <div class="now-row"><span><span class="term">1 aorist</span></span><span><span class="gk">ἐτελέσθην</span><span class="now-tr">etelesthēn</span></span><span>;</span></div>
+      <div class="now-row"><span><span class="term">1 future</span></span><span><span class="gk">τελεσθήσομαι</span><span class="now-tr">telesthēsomai</span></span><span>;</span></div>
+      <div class="now-row"><span style="font-family:var(--sans);font-size:.8rem;color:var(--muted)">Comes from</span><span>(<span class="gk">τέλος</span><span class="now-tr">telos</span></span><span>);</span></div>
+      <div class="now-row"><span style="font-family:var(--sans);font-size:.8rem;color:var(--muted)">Note</span><span></span><span><span class="term">from Homer down</span>;</span></div>
+    </div></div>
+  </div>
+
+  <div class="pc">
+    <p class="label">Proposed <small>· PC</small></p>
+    <div class="screen"><div class="card">
+      <p class="card-title">Forms and origin</p>
+      <table class="forms">
+        <thead><tr><th>Type</th><th>Greek form</th><th>Notes &amp; verses</th></tr></thead>
+        <tbody id="pc-body"></tbody>
+      </table>
+    </div></div>
+  </div>
+</div>
+
+<div style="height:1.2rem"></div>
+<div class="row">
+  <div class="phone">
+    <p class="label">Proposed <small>· phone, folded (default)</small></p>
+    <div class="screen"><details class="card fold-card">
+      <summary><span class="card-title">Forms and origin</span><span class="count">· 7 forms</span><span class="chev">Show ▸</span></summary>
+    </details>
+    <div class="card" style="margin-top:.7rem"><p class="card-title">Meanings</p><div style="font-family:var(--serif);font-weight:700;background:var(--soft);padding:.35rem .6rem;border-radius:0 8px 8px 0;border-left:3px solid var(--accent)">1. to bring to a close, to finish, to end:</div></div></div>
+  </div>
+  <div class="phone">
+    <p class="label">Proposed <small>· phone, opened</small></p>
+    <div class="screen"><details class="card fold-card" open>
+      <summary><span class="card-title">Forms and origin</span><span class="count">· 7 forms</span><span class="chev">Hide ▾</span></summary>
+      <div class="hdr"><span>Type</span><span>Greek form</span></div>
+      <table class="forms"><tbody id="ph-body"></tbody></table>
+    </details></div>
+  </div>
+</div>
+
+<script>
+  const P = t => `<span class="p">${t}</span>`;
+  const rows = [
+    ['row', '<span class="ui">Dictionary form</span>', '<span class="gk">τελέω</span>, <span class="gk">τέλω</span><span class="tr">teleō, telō</span>', P(';')],
+    ['group', 'Active'],
+    ['row', '<span class="term">1 aorist</span>', '<span class="gk">ἐτελεσα</span><span class="tr">etelesa</span>', '<span class="fold">grammar ref</span>' + P(';')],
+    ['row', '<span class="term">perfect</span>', '<span class="gk">τετέλεκα</span><span class="tr">teteleka</span>', P('(') + '<span class="chip">2 Timothy 4:7</span>' + P(');')],
+    ['group', 'Passive'],
+    ['row', '<span class="term">present</span> <span class="term">3 person singular</span>', '<span class="gk">τελεῖται</span><span class="tr">teleitai</span>', P('(') + '<span class="chip">2 Corinthians 12:9</span> <span class="fn">λ</span>' + P(');')],
+    ['row', '<span class="term">perfect</span>', '<span class="gk">τετελεσμαι</span><span class="tr">tetelesmai</span>', P(';')],
+    ['row', '<span class="term">1 aorist</span>', '<span class="gk">ἐτελέσθην</span><span class="tr">etelesthēn</span>', P(';')],
+    ['row', '<span class="term">1 future</span>', '<span class="gk">τελεσθήσομαι</span><span class="tr">telesthēsomai</span>', P(';')],
+    ['group', 'Origin &amp; history'],
+    ['row', '<span class="ui">Comes from</span>', P('(') + '<span class="gk">τέλος</span><span class="tr">telos</span>', P(');')],
+    ['row', '<span class="ui">In use</span>', '', '<span class="term">from Homer down</span>' + P(';')]
+  ];
+  const html = rows.map(r => r[0] === 'group'
+    ? `<tr class="group"><td colspan="3">${r[1]}</td></tr>`
+    : `<tr><td class="kind">${r[1]}</td><td>${r[2]}</td><td class="notes">${r[3]}</td></tr>`).join('');
+  document.getElementById('pc-body').innerHTML = html;
+  document.getElementById('ph-body').innerHTML = html;
+</script>
+</body>
+</html>

@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lexie: top of an entry, A1 + A6 (preview)</title>
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/svg+xml" href="../icons/favicon.svg?v=2">
+<style>
+  :root { --bg: #f6f4ef; --card: #fffdf8; --ink: #23201b; --muted: #6d665b; --line: #e2dccf; --accent: #7a4b1e; --soft: #f1e6d6;
+    --ok: #2f6b3a; --greek: #1f4e79; --greek-soft: #e8f0f8; --greek-line: #9bb7d4;
+    --serif: "Palatino Linotype", "Book Antiqua", Palatino, "Noto Serif", serif; --sans: "Segoe UI", system-ui, sans-serif; }
+  .dark { --bg: #1b1916; --card: #24211d; --ink: #ece6da; --muted: #a59d8f; --line: #3a352e; --accent: #e0a96a; --soft: #3a2f22;
+    --ok: #7fc28b; --greek: #a9cdf0; --greek-soft: #23303d; --greek-line: #4d6a86; }
+  body { margin: 0; padding: 1.2rem; background: #e9e6df; font-family: var(--sans); color: #23201b; }
+  h1 { font-size: 1.2rem; margin: 0 0 .3rem; }
+  p.intro { color: #5d564b; margin: .2rem 0 1rem; max-width: 85ch; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; max-width: 80rem; }
+  .grid.phones { grid-template-columns: repeat(4, 340px); justify-content: start; }
+  @media (max-width: 900px) { .grid, .grid.phones { grid-template-columns: 1fr; } }
+  .label { font-weight: 700; margin: 0 0 .35rem; } .label small { font-weight: 400; color: #5d564b; }
+  .screen { background: var(--bg); color: var(--ink); border: 1px solid rgba(0,0,0,.15); border-radius: 12px; padding: .8rem 1rem 1rem; }
+  .phones .screen { border-radius: 24px; padding: .8rem .75rem 1rem; }
+
+  .toolbar { display: flex; justify-content: space-between; align-items: center; gap: .5rem; }
+  .tabs { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; font-size: .85rem; }
+  .tabs span { padding: .3rem .7rem; color: var(--muted); background: var(--card); }
+  .tabs span.on { background: var(--soft); color: var(--ink); font-weight: 600; }
+  .btn { font-size: .85rem; border: 1px solid var(--line); border-radius: 8px; padding: .3rem .7rem; background: var(--card); }
+
+  /* ---------- Today ---------- */
+  .status { font-size: .82rem; color: var(--ok); margin: .45rem 0 .6rem; }
+  .title-now { display: flex; align-items: baseline; gap: .6rem; flex-wrap: wrap; }
+  .lemma-box { font-family: var(--serif); font-size: 2rem; font-weight: 600; color: var(--greek); background: var(--greek-soft); border-radius: 6px; padding: 0 .2em; }
+  .say { color: var(--muted); font-size: .92rem; }
+  .badge { font-size: .75rem; font-weight: 700; padding: .05rem .5rem; border-radius: 999px; background: var(--soft); color: var(--accent); }
+  .facts { flex-basis: 100%; color: var(--muted); font-size: .85rem; margin: .1rem 0 0; }
+  .facts a { color: var(--accent); font-weight: 600; }
+
+  /* ---------- Proposed: A1 + A6 ---------- */
+  .head { margin: .7rem 0 .2rem; }
+  .head-top { display: flex; align-items: baseline; gap: .7rem; flex-wrap: wrap; }
+  .headword { font-family: var(--serif); font-size: 2.5rem; line-height: 1.05; font-weight: 500; color: var(--ink); cursor: pointer;
+    text-decoration: underline dotted transparent; text-underline-offset: .15em; }
+  .headword:hover { text-decoration-color: var(--greek-line); }
+  .saved { display: inline-flex; align-items: center; gap: .25rem; font-size: .78rem; color: var(--ok); border: 1px solid var(--line);
+    border-radius: 999px; padding: .02rem .5rem; background: var(--card); cursor: help; position: relative; }
+  .saved:hover::after { content: "Every word of the paste is shown, and it's saved on this device."; position: absolute; top: 1.6rem; left: 0;
+    width: 15rem; background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: .4rem .55rem;
+    font-size: .78rem; box-shadow: 0 6px 18px rgba(0,0,0,.15); z-index: 2; }
+  .pron { margin: .25rem 0 0; font-size: 1rem; color: var(--ink); }
+  .pron i { font-family: var(--serif); font-size: 1.08rem; }
+  .pron .dot { color: var(--muted); margin: 0 .35rem; }
+  .pron .say2 { color: var(--muted); }
+  .pron b { font-weight: 600; letter-spacing: .02em; color: var(--ink); }
+  .facts2 { color: var(--muted); font-size: .85rem; margin: .3rem 0 0; }
+  .facts2 a { color: var(--accent); font-weight: 600; }
+  .warn { display: inline-flex; gap: .3rem; align-items: center; font-size: .78rem; color: #9a5a00; background: #fff4e0; border: 1px solid #f0c98a;
+    border-radius: 999px; padding: .05rem .55rem; }
+  .dark .warn { background: #3a2c14; border-color: #7a5a22; color: #f0b45a; }
+</style>
+</head>
+<body>
+<h1>Top of an entry: today vs A1 + A6</h1>
+<p class="intro"><b>A1:</b> the long status sentence becomes a small <b>✓ Saved</b> chip. Hover over it (or tap it on a phone) for the full sentence; only a real problem shows loudly, like the last example. <b>A6:</b> the headword loses its blue box and becomes large plain type, like a dictionary, with the transliteration and pronunciation on their own line beneath. It can still be tapped for its word card.</p>
+
+<div class="grid">
+  <div><p class="label">Today <small>· PC, light</small></p><div class="screen" id="pc-now"></div></div>
+  <div><p class="label">Proposed: A1 + A6 <small>· PC, light (hover ✓ Saved)</small></p><div class="screen" id="pc-new"></div></div>
+</div>
+<div style="height:1rem"></div>
+<div class="grid phones">
+  <div><p class="label">Today <small>· phone, light</small></p><div class="screen" id="ph-now"></div></div>
+  <div><p class="label">Proposed <small>· phone, light</small></p><div class="screen" id="ph-new"></div></div>
+  <div><p class="label">Proposed <small>· phone, dark</small></p><div class="screen dark" id="ph-dark"></div></div>
+  <div><p class="label">Proposed <small>· if something's wrong</small></p><div class="screen" id="ph-warn"></div></div>
+</div>
+
+<script>
+  const toolbar = `<div class="toolbar"><span class="tabs"><span class="on">Clean</span><span>Original</span></span><span class="btn">⌂ Start</span></div>`;
+  const now = `${toolbar}
+    <p class="status">✓ Every word of the paste is shown. Saved on this device.</p>
+    <div class="title-now"><span class="lemma-box">τελέω</span><span class="say">teleō · say teh-LEH-oh</span><span class="badge">G5055</span>
+      <p class="facts">3 meanings · 30 verse references · <a href="#">Open on Blue Letter Bible ↗</a></p></div>`;
+  const proposed = (status) => `${toolbar}
+    <div class="head">
+      <div class="head-top"><span class="headword">τελέω</span><span class="badge">G5055</span>${status}</div>
+      <p class="pron"><i>teleō</i><span class="dot">·</span><span class="say2">say</span> <b>teh-LEH-oh</b></p>
+      <p class="facts2">3 meanings · 30 verse references · <a href="#">Open on Blue Letter Bible ↗</a></p>
+    </div>`;
+  const ok = '<span class="saved" tabindex="0">✓ Saved</span>';
+  const warn = '<span class="warn">⚠ Some text may be missing: see Original</span>';
+  document.getElementById('pc-now').innerHTML = now;
+  document.getElementById('pc-new').innerHTML = proposed(ok);
+  document.getElementById('ph-now').innerHTML = now;
+  document.getElementById('ph-new').innerHTML = proposed(ok);
+  document.getElementById('ph-dark').innerHTML = proposed(ok);
+  document.getElementById('ph-warn').innerHTML = proposed(warn);
+</script>
+</body>
+</html>
