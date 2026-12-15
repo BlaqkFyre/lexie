@@ -464,12 +464,19 @@
 
     let glance = entry.senses.length > 1 || (entry.senses[0] && entry.senses[0].children.length)
       ? renderGlance(entry.senses) : null;
-    for (const sec of entry.sections) {
+    // "Source and copyright" goes at the very end, under the verse list. Each section is tagged
+    // with its place in the paste (data-sec), so the fidelity check can still read them in order.
+    const footers = [];
+    entry.sections.forEach((sec, i) => {
       // The outline goes just before the forms (or the meanings), after the "STRONGS …" line.
       if (glance && (sec.type === 'head' || sec.type === 'senses')) { art.append(glance); glance = null; }
       const node = renderSection(sec);
-      if (node) art.append(node);
-    }
+      if (!node) return;
+      node.dataset.sec = i;
+      if (sec.type === 'footer') footers.push(node);
+      else art.append(node);
+    });
+    footers.forEach(n => art.append(n));
     return art;
   }
 
@@ -679,6 +686,13 @@
 
   /** The text of everything under root that came from the paste (skips data-ui). */
   function sourceText(root) {
+    // Sections may be shown in a different order (Source goes last): read them in paste order.
+    const secs = [...root.querySelectorAll(':scope > [data-sec]')];
+    if (secs.length) return secs.sort((a, b) => a.dataset.sec - b.dataset.sec).map(textIn).join('');
+    return textIn(root);
+  }
+
+  function textIn(root) {
     let out = '';
     const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
       acceptNode: n => n.parentElement.closest('[data-ui]') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT

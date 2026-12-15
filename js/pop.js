@@ -23,7 +23,8 @@
     if (narrow()) { card.style.left = card.style.top = ''; return; }
     const r = anchor.getBoundingClientRect();
     const w = card.offsetWidth, h = card.offsetHeight;
-    let left = Math.min(Math.max(8, r.left), innerWidth - w - 8);
+    const vw = document.documentElement.clientWidth; // without the scrollbar, so the card never sits under it
+    let left = Math.min(Math.max(8, r.left), vw - w - 8);
     let top = r.bottom + 6;
     if (top + h > innerHeight - 8 && r.top - h - 6 > 8) top = r.top - h - 6;
     card.style.left = left + scrollX + 'px';

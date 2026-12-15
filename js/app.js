@@ -299,6 +299,28 @@
   if (location.hash) history.replaceState({}, '', location.pathname + location.search);
   showStart(false);
 
+  /* ---------- Installable app ---------- */
+  // The offline helper (sw.js) only runs on https or this PC's own test server.
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || /^(localhost|127\.0\.0\.1)$/.test(location.hostname))) {
+    navigator.serviceWorker.register('sw.js').catch(e => console.warn('Lexie offline helper not installed', e));
+  }
+  // Browsers that support it (Chrome, Edge, Android) let us offer our own Install button.
+  const installBtn = $('#installBtn');
+  let installPrompt = null;
+  addEventListener('beforeinstallprompt', e => {
+    e.preventDefault();
+    installPrompt = e;
+    installBtn.hidden = false;
+  });
+  installBtn.addEventListener('click', async () => {
+    if (!installPrompt) return;
+    installPrompt.prompt();
+    await installPrompt.userChoice;
+    installPrompt = null;
+    installBtn.hidden = true;
+  });
+  addEventListener('appinstalled', () => { installBtn.hidden = true; });
+
   // Local testing only: samples/ is gitignored, so the live site doesn't even look for it.
   const sampleBtn = $('#sampleBtn');
   if (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) fetch('samples/G5055.txt', { cache: 'no-store' })

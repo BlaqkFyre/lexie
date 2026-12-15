@@ -20,16 +20,16 @@
 <ul id="list"></ul>
 <div id="sandbox"></div>
 
-<script src="js/parse.js?v=14"></script>
-<script src="js/greek.js?v=14"></script>
-<script src="js/glossary.js?v=14"></script>
-<script src="js/tokens.js?v=14"></script>
-<script src="js/layout.js?v=14"></script>
-<script src="js/forms.js?v=14"></script>
-<script src="js/verses.js?v=14"></script>
-<script src="js/pop.js?v=14"></script>
-<script src="js/render.js?v=14"></script>
-<script src="js/store.js?v=14"></script>
+<script src="js/parse.js?v=16"></script>
+<script src="js/greek.js?v=16"></script>
+<script src="js/glossary.js?v=16"></script>
+<script src="js/tokens.js?v=16"></script>
+<script src="js/layout.js?v=16"></script>
+<script src="js/forms.js?v=16"></script>
+<script src="js/verses.js?v=16"></script>
+<script src="js/pop.js?v=16"></script>
+<script src="js/render.js?v=16"></script>
+<script src="js/store.js?v=16"></script>
 <script>
 (async function () {
   'use strict';
@@ -277,6 +277,15 @@
     eq(st.last().id, 'G0000', 'last opened');
     st.remove('G0000');
     ok(st.last() && st.last().id !== 'G0000', 'falls back to the newest saved word');
+  });
+
+  /* ---------- Step 8: layout order ---------- */
+  test('Source and copyright is shown after the verse list, and every word is still checked in order', () => {
+    const e = parseEntry(BASIC);
+    const art = renderEntry(e);
+    const kids = [...art.children].map(c => c.className);
+    ok(kids.indexOf('card source') > kids.indexOf('card index'), 'source after index: ' + kids.join(' | '));
+    ok(checkFidelity(art, e.raw).ok, 'fidelity');
   });
 
   const say = (w, m) => LexieGreek.respell(w, m);

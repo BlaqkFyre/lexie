@@ -3,13 +3,17 @@
 <head>
 <meta charset="utf-8">
 <link rel="icon" type="image/svg+xml" href="icons/favicon.svg?v=2">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#7a4b1e">
+<meta name="apple-mobile-web-app-title" content="Lexie">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lexie</title>
 <meta name="description" content="Lexie: a reading companion for old Greek lexicon entries.">
 <style>
   :root {
     --bg: #f6f4ef; --card: #fffdf8; --ink: #23201b; --muted: #6d665b; --line: #e2dccf;
-    --accent: #7a4b1e; --accent-soft: #f1e6d6; --ok: #2f6b3a; --warn: #9a5a00;
+    --accent: #7a4b1e; --accent-soft: #f1e6d6; --accent-faint: #f8f1e7; --ok: #2f6b3a; --warn: #9a5a00;
     --greek: #1f4e79; --greek-soft: #e8f0f8; --greek-strong: #cfe0f1;
     --term: #563d84; --term-soft: #f0eaf8; --term-strong: #e0d4f2;
     --serif: "Palatino Linotype", "Book Antiqua", Palatino, "Noto Serif", Georgia, serif;
@@ -18,7 +22,7 @@
   @media (prefers-color-scheme: dark) {
     :root {
       --bg: #1b1916; --card: #24211d; --ink: #ece6da; --muted: #a59d8f; --line: #3a352e;
-      --accent: #e0a96a; --accent-soft: #3a2f22; --ok: #7fc28b; --warn: #f0b45a;
+      --accent: #e0a96a; --accent-soft: #3a2f22; --accent-faint: #2c261f; --ok: #7fc28b; --warn: #f0b45a;
       --greek: #a9cdf0; --greek-soft: #23303d; --greek-strong: #2f4357;
       --term: #cdb8f0; --term-soft: #2e2838; --term-strong: #3e3452;
     }
@@ -32,7 +36,7 @@
   .bar h1 { margin: 0; font-family: var(--serif); font-size: 1.4rem; color: var(--accent); }
   .bar .tag { color: var(--muted); font-size: .9rem; }
 
-  main { max-width: 1240px; margin: 0 auto; padding: 1rem; }
+  main { max-width: 1040px; margin: 0 auto; padding: 1rem; }
   main[data-view="both"] { max-width: 1500px; }
 
   .panel label { display: block; font-weight: 600; margin-bottom: .4rem; }
@@ -137,6 +141,17 @@
     color: var(--ink); font-family: var(--serif); font-size: 1rem; resize: vertical; }
   .note-actions { display: flex; gap: .4rem; margin-top: .35rem; }
   .glance-note { display: block; margin: 0 0 .2rem 2.35rem; font-family: var(--serif); font-size: .92rem; color: var(--accent); font-style: italic; }
+
+  /* Top bar and About */
+  .bar-icon { align-self: center; }
+  .bar .install { margin-left: auto; align-self: center; }
+  .about { margin-top: 1.6rem; }
+  .about > summary { cursor: pointer; }
+  .about[open] > summary { margin-bottom: .5rem; }
+  .about-body { font-size: .9rem; max-width: 90ch; }
+  .about-body h4 { margin: .9rem 0 .2rem; font-size: .9rem; }
+  .about-body p, .about-body li { margin: .25rem 0; }
+  .about-body a { color: var(--accent); }
 
   /* Header */
   .lemma-gk { font-size: inherit; padding: 0 .15em; }
@@ -245,6 +260,9 @@
 
   .sense { border-left: 3px solid var(--accent); padding: .1rem 0 .1rem .8rem; margin: .7rem 0; }
   .sense > summary { cursor: pointer; list-style: none; display: flex; gap: .5rem; align-items: baseline; }
+  /* The row where a new meaning begins: a band, so separate meanings stand apart */
+  .sense.level-1 > summary { background: var(--accent-soft); margin-left: -.8rem; padding: .45rem .7rem .45rem .8rem; border-radius: 0 8px 8px 0; }
+  .sense.level-2 > summary, .sense.level-3 > summary { background: var(--accent-faint); margin-left: -.8rem; padding: .35rem .7rem .35rem .8rem; border-radius: 0 8px 8px 0; }
   .sense > summary::-webkit-details-marker { display: none; }
   .marker { flex: none; min-width: 1.9rem; text-align: center; padding: 0 .35rem; border-radius: 6px;
     background: var(--accent-soft); color: var(--accent); font-weight: 700; font-size: .9rem; }
@@ -275,8 +293,10 @@
 </head>
 <body>
 <header class="bar">
+  <img class="bar-icon" src="icons/favicon.svg?v=2" alt="" width="26" height="26">
   <h1>Lexie</h1>
   <span class="tag">Greek lexicon companion</span>
+  <button id="installBtn" class="btn small install" type="button" hidden>Install app</button>
 </header>
 
 <main id="app" data-view="clean">
@@ -348,18 +368,41 @@
       <div id="original"></div>
     </div>
   </section>
+
+  <details id="about" class="card about">
+    <summary class="card-title">About Lexie, credits and notices</summary>
+    <div class="about-body">
+      <p>Lexie lays out old Greek lexicon entries that you paste (starting with Thayer's, as read on Blue Letter Bible): one use per line, grammar shorthand explained in plain English, every Greek word with its pronunciation, and every verse one tap away. Lexie never changes the lexicon's words; the Original view always shows your paste exactly.</p>
+
+      <h4>Your entries</h4>
+      <p>Entries and your notes are saved only in this browser on this device. Nothing is uploaded. Use <b>Export</b> to keep a copy or move them to another device, then <b>Open file</b> there. The lexicon text in each entry belongs to its publisher; see “Source and copyright” at the end of each entry.</p>
+
+      <h4>Install Lexie as an app</h4>
+      <p>On Android or a PC: use <b>Install app</b> at the top (or your browser's menu → <i>Install app</i>). On iPhone or iPad: in Safari, tap <b>Share</b> → <b>Add to Home Screen</b>. Once installed, Lexie opens in its own window and works offline; only new verse look-ups need the internet. On iPhone and iPad the installed app keeps its own saved words, separate from Safari's, so bring them over once with Export and Open file.</p>
+
+      <h4>Credits</h4>
+      <ul>
+        <li><b>Word forms and grammar descriptions:</b> <a href="https://www.stepbible.org" target="_blank" rel="noopener">STEPBible.org</a> data (TAGNT, TEGMC), based on work at Tyndale House Cambridge, CC BY 4.0, from <a href="https://STEPBible.github.io/STEPBible-Data" target="_blank" rel="noopener">STEPBible-Data</a>.</li>
+        <li><b>Grammar explanations</b> checked against the <a href="https://ugg.readthedocs.io/" target="_blank" rel="noopener">unfoldingWord Greek Grammar</a> (CC BY-SA 4.0), H. W. Smyth's <i>Greek Grammar</i> (1920), and the abbreviations list in Thayer's lexicon (1889). Each card names its sources.</li>
+        <li><b>Transliteration and pronunciation</b> are made by rules from the Greek letters (marked “auto”).</li>
+        <li><b>Verse text (NET):</b> Scripture quoted by permission. Quotations designated (<a href="http://netbible.org" target="_blank" rel="noopener">NET</a>) are from the NET Bible® copyright ©1996, 2019 by Biblical Studies Press, L.L.C. <a href="http://netbible.com" target="_blank" rel="noopener">netbible.com</a> All rights reserved. Fetched from labs.bible.org when you open a verse.</li>
+        <li><b>Verse text (KJV):</b> King James Version, public domain, fetched from bible-api.com.</li>
+        <li>Links open <a href="https://www.blueletterbible.org/" target="_blank" rel="noopener">Blue Letter Bible</a> and <a href="https://www.stepbible.org/" target="_blank" rel="noopener">STEP Bible</a>.</li>
+      </ul>
+    </div>
+  </details>
 </main>
 
-<script src="js/parse.js?v=14"></script>
-<script src="js/greek.js?v=14"></script>
-<script src="js/glossary.js?v=14"></script>
-<script src="js/tokens.js?v=14"></script>
-<script src="js/layout.js?v=14"></script>
-<script src="js/forms.js?v=14"></script>
-<script src="js/verses.js?v=14"></script>
-<script src="js/pop.js?v=14"></script>
-<script src="js/render.js?v=14"></script>
-<script src="js/store.js?v=14"></script>
-<script src="js/app.js?v=14"></script>
+<script src="js/parse.js?v=16"></script>
+<script src="js/greek.js?v=16"></script>
+<script src="js/glossary.js?v=16"></script>
+<script src="js/tokens.js?v=16"></script>
+<script src="js/layout.js?v=16"></script>
+<script src="js/forms.js?v=16"></script>
+<script src="js/verses.js?v=16"></script>
+<script src="js/pop.js?v=16"></script>
+<script src="js/render.js?v=16"></script>
+<script src="js/store.js?v=16"></script>
+<script src="js/app.js?v=16"></script>
 </body>
 </html>
