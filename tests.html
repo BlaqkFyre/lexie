@@ -19,16 +19,16 @@
 <ul id="list"></ul>
 <div id="sandbox"></div>
 
-<script src="js/parse.js?v=12"></script>
-<script src="js/greek.js?v=12"></script>
-<script src="js/glossary.js?v=12"></script>
-<script src="js/tokens.js?v=12"></script>
-<script src="js/layout.js?v=12"></script>
-<script src="js/forms.js?v=12"></script>
-<script src="js/verses.js?v=12"></script>
-<script src="js/pop.js?v=12"></script>
-<script src="js/render.js?v=12"></script>
-<script src="js/store.js?v=12"></script>
+<script src="js/parse.js?v=13"></script>
+<script src="js/greek.js?v=13"></script>
+<script src="js/glossary.js?v=13"></script>
+<script src="js/tokens.js?v=13"></script>
+<script src="js/layout.js?v=13"></script>
+<script src="js/forms.js?v=13"></script>
+<script src="js/verses.js?v=13"></script>
+<script src="js/pop.js?v=13"></script>
+<script src="js/render.js?v=13"></script>
+<script src="js/store.js?v=13"></script>
 <script>
 (async function () {
   'use strict';
@@ -233,6 +233,38 @@
     ] });
     eq(st.importJSON(file), { added: 1, updated: 0, skipped: 3 }, 'counts');
     eq(st.get('G0000').lemma, 'λόγος', 'lemma comes from the text, not the file');
+  });
+
+  /* ---------- Step 7: your own notes ---------- */
+  test('notes: set, kept when the entry is saved again, removed when empty', () => {
+    const st = LexieStore.create(memory());
+    st.save(BASIC);
+    eq(st.setNote('G0000', '2-α', '  my summary  ').notes, { '2-α': 'my summary' }, 'set (trimmed)');
+    st.save(BASIC);
+    eq(st.get('G0000').notes, { '2-α': 'my summary' }, 'kept after saving again');
+    eq(st.setNote('G0000', '2-α', '').notes, {}, 'removed');
+    eq(st.setNote('G0000', '../bad', 'x'), null, 'bad key refused');
+  });
+  test('notes: travel with Export and Import, and are checked', () => {
+    const a = LexieStore.create(memory()); a.save(BASIC); a.setNote('G0000', '1', 'finish');
+    const b = LexieStore.create(memory()); b.importJSON(a.exportJSON());
+    eq(b.get('G0000').notes, { '1': 'finish' }, 'imported');
+    const now = Date.now();
+    const c = LexieStore.create(memory());
+    c.importJSON(JSON.stringify({ app: 'Lexie', entries: [{ id: 'G0000', raw: BASIC, savedAt: now, updatedAt: now,
+      notes: { '1': 'ok', 'bad key': 'x', '2': 42, '3': 'y'.repeat(5000) } }] }));
+    const n = c.get('G0000').notes;
+    eq(Object.keys(n), ['1', '3'], 'only good keys and text');
+    eq(n['3'].length, 1000, 'long note cut to 1000');
+  });
+  test('notes: shown on the card and the outline; every word still shown', () => {
+    const e = parseEntry(BASIC);
+    const art = renderEntry(e, { notes: { '2-β': 'my words' }, onNote: () => null });
+    document.getElementById('sandbox').replaceChildren(art);
+    ok(art.querySelector('#sense-2-β .note-text').textContent === 'my words', 'note on the card');
+    ok(art.querySelector('.glance-note').textContent.includes('my words'), 'note in the outline');
+    eq(art.querySelectorAll('.note-add').length, 4, 'add buttons on the other meanings');
+    ok(checkFidelity(art, e.raw).ok, 'fidelity');
   });
 
   const say = (w, m) => LexieGreek.respell(w, m);

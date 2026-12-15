@@ -14,7 +14,18 @@
   function show(raw) {
     if (!raw.trim()) { paste.focus(); return; }
     const entry = LexieParse.parseEntry(raw);
-    const art = LexieRender.renderEntry(entry);
+    // Keep it on this device first, so notes can be attached to the saved entry.
+    let saved = null, saveError = false;
+    if (Store) {
+      try { saved = Store.save(raw); } catch (e) { saveError = true; }
+    }
+    const art = LexieRender.renderEntry(entry, saved ? {
+      notes: saved.notes,
+      onNote: (key, text) => {
+        try { const r = Store.setNote(saved.id, key, text); return r && r.notes; }
+        catch (e) { alert('Couldn’t save the note: this device’s storage is full.'); return null; }
+      }
+    } : null);
     clean.replaceChildren(art);
     original.replaceChildren();
     original.append(Object.assign(document.createElement('pre'), { className: 'original-text', textContent: raw }));
@@ -30,15 +41,8 @@
       console.warn('Lexie fidelity check', { fid, sameAsPaste });
     }
 
-    // Keep it on this device.
-    if (Store) {
-      try {
-        Store.save(raw);
-        status.append(' Saved on this device.');
-      } catch (e) {
-        status.append(' (Couldn’t save: this device’s storage is full.)');
-      }
-    }
+    if (saved) status.append(' Saved on this device.');
+    else if (saveError) status.append(' (Couldn’t save: this device’s storage is full.)');
 
     pastePanel.hidden = true;
     result.hidden = false;

@@ -188,9 +188,19 @@ Each step ends in something you can open and try. Nothing is pushed without your
 4. **Word forms from STEPBible.** ✓ Done 15 Dec 2026, together with verse cards: hover or tap a verse chip to read the verse (NET by default, KJV toggle), with links to STEP Bible and BLB. With Luke's OK, download TAGNT and TEGMC, then build a small form → grammar list (`data/forms.json`) with a Python script in `tools/`. Word pills then show the form in plain words.
 5. **Header, Forms and At a glance.** ✓ Done 15 Dec 2026. The principal-parts table and the sense outline.
 6. **Save and list.** ✓ Done 15 Dec 2026. Keep entries on the device, a list of saved words, Export and Import.
-7. **Summaries (decide later).** Either a short plain-English line you write per sense and save with the entry, or optional AI summaries (your own API key, kept on the device).
+7. **Summaries.** ✓ Done 15 Dec 2026: Luke chose his own notes per meaning (no AI). Was: Either a short plain-English line you write per sense and save with the entry, or optional AI summaries (your own API key, kept on the device).
+7b. **Start screen and first experience** (Luke, 15 Dec 2026):
+   - Lexie opens on the start screen with a **Continue** card for the last word you had open, next to **Add a new entry**.
+   - **The Back button works** while you use the tab: start screen ↔ word (the address shows the word, e.g. `…/lexie/#G5055`).
+   - **Saved words first** for returning visits, each with its **short meaning** (the first meaning's definition), then the paste box.
+   - **Open from a file**: an "Open file" button and drag-and-drop. It takes .txt entries (several at once are all saved) and Lexie's own export files. It warns when a .txt has lost its Greek (the "?????" problem from Notepad's ANSI saving).
+   - **Switch words while reading**: a "Saved words" menu in the reading toolbar.
+   - **First visit**: a short welcome (what Lexie does) and a 3-step how-to (open the word on BLB → copy the Thayer's section → paste here), hidden once you have saved words. No built-in example entry, since BLB's text can't ship with the app.
+   - **Wider on a PC**: the app uses more of the screen (up to about 1200px), while long lines of text stay at a readable length.
 8. **Install and publish.** PWA files, then GitHub Pages, with the STEPBible credit and the NET notice on the About line.
 9. **Walk-through with Luke.** Once step 8 is done, go through the whole app together for ideas and changes (Luke, 15 Dec 2026).
+
+Later: a **Settings** menu (Luke, 15 Dec 2026), e.g. what the saved-words list shows as the short meaning (Thayer's first definition or your own note), the default Bible (NET/KJV), and other display options.
 
 Later, if wanted: a dictionary form and short meaning on word pills (TBESG), and an "Open in BLB" link.
 

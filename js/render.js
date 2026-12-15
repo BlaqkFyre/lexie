@@ -194,6 +194,81 @@
 
   /* ---------- At a glance: one line per sense, linking to its card ---------- */
   const senseId = path => 'sense-' + path.join('-');
+  const noteKey = path => path.join('-');
+
+  /* ---------- Your notes (one-line summaries you write yourself) ---------- */
+  // Set by renderEntry: { notes: {key: text}, onNote(key, text) -> notes } or null when saving isn't possible.
+  let noteCtx = null;
+
+  function glanceNote(key) {
+    const li = document.querySelector(`.glance-list li[data-key="${CSS.escape(key)}"]`);
+    if (!li) return;
+    const old = li.querySelector('.glance-note');
+    if (old) old.remove();
+    const t = noteCtx && noteCtx.notes[key];
+    if (t) li.append(ui('span', 'glance-note', '✎ ' + t));
+  }
+
+  function noteBox(key) {
+    const box = document.createElement('div');
+    box.className = 'note';
+    box.setAttribute('data-ui', '');
+    const ctx = noteCtx;
+    function view() {
+      const t = ctx.notes[key];
+      box.replaceChildren();
+      if (t) {
+        box.classList.add('has-note');
+        box.append(ui('span', 'note-label', 'My note'), ui('span', 'note-text', t));
+        const edit = ui('button', 'note-btn', 'Edit');
+        edit.type = 'button';
+        edit.addEventListener('click', editor);
+        box.append(edit);
+      } else {
+        box.classList.remove('has-note');
+        const add = ui('button', 'note-add', '✎ Add your own summary');
+        add.type = 'button';
+        add.addEventListener('click', editor);
+        box.append(add);
+      }
+    }
+    function editor() {
+      box.replaceChildren();
+      const ta = document.createElement('textarea');
+      ta.className = 'note-input';
+      ta.maxLength = 1000;
+      ta.rows = 2;
+      ta.placeholder = 'In your own words: what does this meaning say?';
+      ta.value = ctx.notes[key] || '';
+      const save = ui('button', 'btn small primary', 'Save');
+      const cancel = ui('button', 'btn small', 'Cancel');
+      save.type = cancel.type = 'button';
+      const done = text => {
+        ctx.notes = ctx.onNote(key, text) || ctx.notes;
+        view();
+        glanceNote(key);
+      };
+      save.addEventListener('click', () => done(ta.value));
+      cancel.addEventListener('click', view);
+      ta.addEventListener('keydown', e => {
+        if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) done(ta.value);
+        if (e.key === 'Escape') view();
+      });
+      const row = document.createElement('div');
+      row.className = 'note-actions';
+      row.append(save, cancel);
+      if (ctx.notes[key]) {
+        const del = ui('button', 'btn small', 'Remove note');
+        del.type = 'button';
+        del.addEventListener('click', () => done(''));
+        row.append(del);
+      }
+      box.append(ta, row);
+      ta.focus();
+    }
+    view();
+    return box;
+  }
 
   function glanceText(s) {
     const g = (s.gloss || (s.rest + s.more.join(''))).replace(/\s+/g, ' ').trim();
@@ -212,10 +287,13 @@
         const p = path.concat(s.label);
         const li = document.createElement('li');
         li.className = 'glance-level-' + s.level;
+        li.dataset.key = noteKey(p);
         const a = document.createElement('a');
         a.href = '#' + senseId(p);
         a.append(ui('span', 'marker', p.join('')), ' ', ui('span', '', glanceText(s)));
         li.append(a);
+        const t = noteCtx && noteCtx.notes[noteKey(p)];
+        if (t) li.append(ui('span', 'glance-note', '✎ ' + t));
         ol.append(li);
         walk(s.children, p);
       }
@@ -259,6 +337,7 @@
       sum.append(g);
     }
     d.append(sum);
+    if (noteCtx) d.append(noteBox(noteKey(path)));
 
     if (body.trim()) d.append(renderRows(body));
     if (s.children.length) {
@@ -336,7 +415,9 @@
     return null;
   }
 
-  function renderEntry(entry) {
+  /** opts.notes / opts.onNote turn on your own notes (only for entries saved on the device). */
+  function renderEntry(entry, opts) {
+    noteCtx = opts && opts.onNote ? { notes: Object.assign({}, opts.notes), onNote: opts.onNote } : null;
     const art = document.createElement('article');
     art.className = 'entry';
     const title = document.createElement('header');

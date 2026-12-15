@@ -2,7 +2,8 @@
  *
  * Each saved entry keeps the pasted text exactly as pasted (raw); everything else
  * (lemma, Strong's number) is worked out again from it, never trusted from a file.
- * One entry per Strong's number: saving the same word again updates it.
+ * One entry per Strong's number: saving the same word again updates it (and keeps your notes).
+ * notes: your own one-line summaries, by meaning (key = the sense path, e.g. "2-α").
  * Imported files are untrusted: every field is checked, and anything odd is skipped.
  */
 (function (global) {
@@ -11,6 +12,18 @@
   const MAX_RAW = 200000;       // characters per entry
   const MAX_ENTRIES = 2000;
   const RE_STRONGS = /^[GH]\d{1,5}$/;
+  const RE_NOTE_KEY = /^[0-9a-zα-ω]{1,3}(?:-[0-9a-zα-ω]{1,3}){0,3}$/;
+  const MAX_NOTE = 1000, MAX_NOTES = 200;
+
+  /** Keep only well-formed notes: short strings under sense-path keys. */
+  function cleanNotes(n) {
+    const out = {};
+    if (!n || typeof n !== 'object' || Array.isArray(n)) return out;
+    for (const [k, v] of Object.entries(n).slice(0, MAX_NOTES)) {
+      if (RE_NOTE_KEY.test(k) && typeof v === 'string' && v.trim()) out[k] = v.trim().slice(0, MAX_NOTE);
+    }
+    return out;
+  }
 
   function create(storage) {
     function read() {
@@ -31,7 +44,7 @@
     }
 
     /** Build a clean record from pasted text: only raw and the dates come from outside. */
-    function record(raw, id, savedAt, updatedAt) {
+    function record(raw, id, savedAt, updatedAt, notes) {
       const entry = LexieParse.parseEntry(raw);
       const strongs = entry.strongs && RE_STRONGS.test(entry.strongs) ? entry.strongs : null;
       return {
@@ -40,7 +53,8 @@
         lemma: entry.lemma || null,
         raw,
         savedAt,
-        updatedAt
+        updatedAt,
+        notes: cleanNotes(notes)
       };
     }
 
@@ -63,6 +77,7 @@
       if (i >= 0) {
         rec.id = all[i].id;
         rec.savedAt = all[i].savedAt;
+        rec.notes = cleanNotes(all[i].notes);
         all[i] = rec;
       } else {
         all.push(rec);
@@ -70,6 +85,20 @@
       }
       write(all);
       return rec;
+    }
+
+    /** Set (or with empty text, remove) your note for one meaning. Returns the updated record. */
+    function setNote(id, key, text) {
+      if (!RE_NOTE_KEY.test(key)) return null;
+      const all = read();
+      const e = all.find(x => x.id === id);
+      if (!e) return null;
+      e.notes = cleanNotes(e.notes);
+      const t = String(text || '').trim().slice(0, MAX_NOTE);
+      if (t) e.notes[key] = t; else delete e.notes[key];
+      e.updatedAt = Date.now();
+      write(all);
+      return e;
     }
 
     function remove(id) {
@@ -90,7 +119,7 @@
       for (const e of data.entries.slice(0, MAX_ENTRIES)) {
         if (!valid(e)) { out.skipped++; continue; }
         const rec = record(e.raw, /^[A-Za-z0-9_-]{1,40}$/.test(e.id) ? e.id : null,
-          Math.min(e.savedAt, Date.now()), Math.min(e.updatedAt, Date.now()));
+          Math.min(e.savedAt, Date.now()), Math.min(e.updatedAt, Date.now()), e.notes);
         const i = all.findIndex(x => x.id === rec.id || x.raw === rec.raw);
         if (i < 0) { all.push(rec); out.added++; }
         else if (rec.updatedAt > all[i].updatedAt) { rec.id = all[i].id; all[i] = rec; out.updated++; }
@@ -100,7 +129,7 @@
       return out;
     }
 
-    return { list, get, save, remove, exportJSON, importJSON, KEY };
+    return { list, get, save, setNote, remove, exportJSON, importJSON, KEY, noteKey: path => path.join('-') };
   }
 
   let store = null;

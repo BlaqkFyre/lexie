@@ -98,6 +98,19 @@
   .saved-del { border: 0; background: none; color: var(--muted); font-size: 1.1rem; padding: .4rem .7rem; cursor: pointer; }
   .saved-del:hover { color: var(--warn); }
 
+  /* Your notes */
+  .note { margin: .25rem 0 .15rem; font-family: var(--sans); font-size: .88rem; }
+  .note.has-note { display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem .5rem; padding: .35rem .6rem;
+    background: var(--accent-soft); border-radius: 8px; }
+  .note-label { font-size: .7rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+  .note-text { font-family: var(--serif); font-size: 1rem; color: var(--ink); flex: 1; }
+  .note-add, .note-btn { border: 0; background: none; color: var(--muted); font: inherit; font-size: .8rem; cursor: pointer; padding: .1rem 0; }
+  .note-add:hover, .note-btn:hover { color: var(--accent); text-decoration: underline; }
+  .note-input { width: 100%; padding: .45rem .6rem; border: 1px solid var(--line); border-radius: 8px; background: var(--card);
+    color: var(--ink); font-family: var(--serif); font-size: 1rem; resize: vertical; }
+  .note-actions { display: flex; gap: .4rem; margin-top: .35rem; }
+  .glance-note { display: block; margin: 0 0 .2rem 2.35rem; font-family: var(--serif); font-size: .92rem; color: var(--accent); font-style: italic; }
+
   /* Header */
   .lemma-gk { font-size: inherit; padding: 0 .15em; }
   .entry-facts { flex-basis: 100%; margin: .1rem 0 0; color: var(--muted); font-size: .88rem; }
@@ -282,16 +295,16 @@
   </section>
 </main>
 
-<script src="js/parse.js?v=12"></script>
-<script src="js/greek.js?v=12"></script>
-<script src="js/glossary.js?v=12"></script>
-<script src="js/tokens.js?v=12"></script>
-<script src="js/layout.js?v=12"></script>
-<script src="js/forms.js?v=12"></script>
-<script src="js/verses.js?v=12"></script>
-<script src="js/pop.js?v=12"></script>
-<script src="js/render.js?v=12"></script>
-<script src="js/store.js?v=12"></script>
-<script src="js/app.js?v=12"></script>
+<script src="js/parse.js?v=13"></script>
+<script src="js/greek.js?v=13"></script>
+<script src="js/glossary.js?v=13"></script>
+<script src="js/tokens.js?v=13"></script>
+<script src="js/layout.js?v=13"></script>
+<script src="js/forms.js?v=13"></script>
+<script src="js/verses.js?v=13"></script>
+<script src="js/pop.js?v=13"></script>
+<script src="js/render.js?v=13"></script>
+<script src="js/store.js?v=13"></script>
+<script src="js/app.js?v=13"></script>
 </body>
 </html>
