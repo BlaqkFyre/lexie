@@ -189,7 +189,7 @@ Each step ends in something you can open and try. Nothing is pushed without your
 5. **Header, Forms and At a glance.** ✓ Done 15 Dec 2026. The principal-parts table and the sense outline.
 6. **Save and list.** ✓ Done 15 Dec 2026. Keep entries on the device, a list of saved words, Export and Import.
 7. **Summaries.** ✓ Done 15 Dec 2026: Luke chose his own notes per meaning (no AI). Was: Either a short plain-English line you write per sense and save with the entry, or optional AI summaries (your own API key, kept on the device).
-7b. **Start screen and first experience** (Luke, 15 Dec 2026):
+7b. **Start screen and first experience** (Luke, 15 Dec 2026). ✓ Done 15 Dec 2026:
    - Lexie opens on the start screen with a **Continue** card for the last word you had open, next to **Add a new entry**.
    - **The Back button works** while you use the tab: start screen ↔ word (the address shows the word, e.g. `…/lexie/#G5055`).
    - **Saved words first** for returning visits, each with its **short meaning** (the first meaning's definition), then the paste box.

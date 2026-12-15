@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>Lexie</title>
+  <defs>
+    <radialGradient id="parchment" cx="40%" cy="35%" r="70%">
+      <stop offset="0" stop-color="#fbf0d9"/>
+      <stop offset="1" stop-color="#ead1a2"/>
+    </radialGradient>
+  </defs>
+  <!-- round badge in scroll colours: parchment, brown rim, faint inner ring -->
+  <circle cx="32" cy="32" r="29.5" fill="url(#parchment)" stroke="#8a5a24" stroke-width="3"/>
+  <circle cx="32" cy="32" r="25" fill="none" stroke="#8a5a24" stroke-opacity=".28" stroke-width="1.2"/>
+  <!-- a serif Greek lambda (λ) in red ink, drawn as shapes so every device shows the same letter -->
+  <g fill="none" stroke="#a3271c" stroke-linejoin="round">
+    <path d="M20.8 19.2 C23.6 15.6 27.4 15.8 29.2 19.6 L42.8 45.2" stroke-width="5.4" stroke-linecap="butt"/>
+    <path d="M33.2 30.8 L22.6 45.6" stroke-width="2.4" stroke-linecap="butt"/>
+    <path d="M38.6 46.2 H47.6 M19.2 46.2 H26" stroke-width="1.9" stroke-linecap="round"/>
+  </g>
+</svg>

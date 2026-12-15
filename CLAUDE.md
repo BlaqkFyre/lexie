@@ -17,8 +17,8 @@ Lexie makes old Greek lexicon entries (Thayer's, as read on Blue Letter Bible) e
 - For every change, give Luke a **commit title and a short summary**, then **ask before committing or pushing**. One OK = one push. Never force-push.
 - **Remind Luke to Fetch origin and Pull in GitHub Desktop** whenever his PC will be behind.
 
-## Current state (14 Dec 2026)
-- Published to GitHub by Luke from GitHub Desktop (14 Dec 2026). Pages isn't switched on yet; that comes once there's an app to show (MVP step 8, or earlier if Luke wants it).
+## Current state (15 Dec 2026)
+- Published to GitHub by Luke from GitHub Desktop (14 Dec 2026). GitHub Pages is on (15 Dec 2026), so every push to `main` is live.
 - `PLAN.md` is written, including the glossary pill card (short meaning, plain English, example, checked source).
 - **MVP step 1 done** (paste box, Clean / Original / Side by side views, head, sense tree, source note, verse index).
 - **MVP step 2 done** (14 Dec 2026): senses and head split into rows (one use per row), classical parallels and grammar-only citations folded, verse chips linking to BLB, `L T Tr WH` behind an ⓘ note, every Greek word a soft pill with a card (transliteration + Erasmian + modern pronunciation), visual refresh. 
@@ -26,10 +26,11 @@ Lexie makes old Greek lexicon entries (Thayer's, as read on Blue Letter Bible) e
 - **MVP step 4 done** (15 Dec 2026): word cards show the form in plain words (STEPBible TAGNT + TEGMC, built into `data/forms.json` and `data/morph.json` by `tools/build_forms.py`). Verse chips open a verse card: NET by default (fetched from labs.bible.org, like decision-wheel), KJV as a toggle (bible-api.com), remembered per device, with "Open in STEP Bible" and BLB links. Nothing Bible-text is bundled. 
 - **MVP step 5 done** (15 Dec 2026): header (lemma as a word pill, transliteration and pronunciation, Strong's badge, "3 meanings · 30 verse references · Open on Blue Letter Bible"), an "At a glance" outline linking to each sense (opens folded ones), and the head shown as a forms table (Dictionary form, Active forms, Passive forms, Comes from, Note; transliteration under each form). 
 - **MVP step 6 done** (15 Dec 2026): every entry you show is saved on the device (`js/store.js`, localStorage `lexie_entries_v1`, one entry per Strong's number); a Saved words list on the start screen (search box from 6 entries; × removes after a confirm); Export downloads `lexie-saved-YYYY-MM-DD.json`, Import merges one (newer wins; every field checked, lemma recomputed from the text). 
-- **MVP step 7 done** (15 Dec 2026): Luke chose **his own notes** (no AI). Each meaning has "✎ Add your own summary"; a note shows above Thayer's text ("My note") and under that line in At a glance, is saved with the entry (`notes`, key = sense path like `2-α`, max 1000 characters), and goes with Export/Import (checked on import). Next: Luke wants to rework the start screen / first experience (see below), then step 8.
+- **MVP step 7 done** (15 Dec 2026): Luke chose **his own notes** (no AI). Each meaning has "✎ Add your own summary"; a note shows above Thayer's text ("My note") and under that line in At a glance, is saved with the entry (`notes`, key = sense path like `2-α`, max 1000 characters), and goes with Export/Import (checked on import). 
+- **Step 7b done** (15 Dec 2026): start screen with a first-visit welcome and how-to, a Continue card (last word opened), saved words first with their short meaning, Add a new entry, Open file / drag-and-drop (.txt entries, several at once, and Lexie exports; warns when a .txt lost its Greek to "?"), a Saved words menu while reading, the Back button (`#G5055` history steps; a fresh load always starts on the start screen), wider layout (main 1240px; text rows capped at 100ch), and a tab icon (`icons/favicon.svg`): Luke chose a round parchment badge with a Times-style serif λ in red ink, drawn as SVG shapes (no font file, so it looks the same everywhere and has no font licence). Next: step 8 (install and publish), then the walk-through.
 - **After step 8, Luke wants to walk through the whole app together** for ideas and changes before anything else.
 - STEPBible data (TAGNT, TEGMC) was downloaded with Luke's OK on 15 Dec 2026 into `tools/stepbible-src/` (gitignored). Only the lists built from it (`data/*.json`) are committed, never the files themselves (their header asks that). Rebuild: `python -I tools/build_forms.py` from the repo root. Credit: STEPBible.org, based on work at Tyndale House Cambridge, CC BY 4.0, link STEPBible.github.io/STEPBible-Data.
-- `samples/G5055.txt` (τελέω) is the test entry. Tests: open `/tests.html` on the local server (59 pass as of 15 Dec 2026).
+- `samples/G5055.txt` (τελέω) is the test entry. Tests: open `/tests.html` on the local server (60 pass as of 15 Dec 2026).
 
 ## Rule sources: what is checked and what is still open
 - **Checked:** Thayer's edition sigla (L, T, Tr, WH, R/Rec, G/Grsb, KC) from the "Explanations and Abbreviations" in the 1889 lexicon (archive.org OCR). Modern Greek letter values from Wikipedia "Romanization of Greek" (Modern Greek IPA column). SBL transliteration η = ē, ω = ō, υ = u or y, and that iota subscript isn't transliterated. BLB verse URLs `https://www.blueletterbible.org/kjv/<key>/<ch>/<v>/` (opened for jhn, phl and jde; eph, 3jo and rev seen in BLB's own links).
@@ -53,7 +54,8 @@ Lexie makes old Greek lexicon entries (Thayer's, as read on Blue Letter Bible) e
 | `js/pop.js` | `LexiePop`: the shared hover/tap card (bottom sheet on phones); kinds registered in render.js |
 | `js/render.js` | `LexieRender`: entry → Clean view. Pasted text only via `textContent`; Lexie's own labels carry `data-ui`, and `checkFidelity()` compares everything else with the paste. Folded and hidden text stays in place in the page, so the check still sees it. |
 | `js/store.js` | `LexieStore`: saved entries (save/list/get/remove/exportJSON/importJSON); `LexieStore.create(storage)` for tests |
-| `js/app.js` | Paste box, saved-words list, Export/Import, view switch, fidelity status line, "Load sample" button (only on localhost) |
+| `js/app.js` | Start screen (welcome, Continue, saved words, add new), Open file / drag-and-drop, Export, word menu, Back button history, view switch, fidelity status line, "Load sample" button (only on localhost) |
+| `icons/favicon.svg` | Tab icon: round parchment badge, red serif λ drawn as shapes |
 | `tests.html` | Browser tests: own fixtures (committed) plus the G5055 sample when it's present |
 
 ## Things learned from real pastes
@@ -61,7 +63,7 @@ Lexie makes old Greek lexicon entries (Thayer's, as read on Blue Letter Bible) e
 - A `<textarea>` turns CRLF into LF, so a paste never has `\r`. Files read with `fetch` keep their CRLF.
 - BLB's footer says the text is Biblesoft's licensed electronic edition of Thayer, which is another reason BLB text is never committed.
 - Sense markers only count at the start of a line and in sequence (1, 2, 3…; a/α, b/β…), so "i. e." at the start of a line isn't read as a sense.
-- Scripts load with `?v=N` (now 13). The HTML pages can be cached too; add `?fresh=N` to the page address when testing. Bump N on every tag in `index.html` and `tests.html` whenever `js/` changes. The browser does cache them, even on the local server.
+- Scripts load with `?v=N` (now 14). The HTML pages can be cached too; add `?fresh=N` to the page address when testing. Bump N on every tag in `index.html` and `tests.html` whenever `js/` changes. The browser does cache them, even on the local server.
 - Thayer's head lists principal parts that may never occur in the NT (e.g. ἐτέλεσα), so those word cards honestly say "Not a New Testament form".
 - The pop-up's outside-click check uses `composedPath()`, because buttons inside a card (NET/KJV) redraw themselves before the click reaches the document.
 - Sense ids contain Greek letters (`sense-2-α`); link hashes come back URL-encoded, so decode them before `getElementById`.
@@ -73,6 +75,7 @@ Lexie makes old Greek lexicon entries (Thayer's, as read on Blue Letter Bible) e
 ## Change log
 - 14 Dec 2026: project set up, plan written, glossary pill design with checked sources (Smyth §542, UGG, SBLGNT Matt 7:28).
 - 14 Dec 2026: MVP step 1: parser, Clean/Original/Side-by-side views, fidelity check, browser tests.
+- 15 Dec 2026: step 7b: start screen (welcome, Continue, saved words with meanings, open file, drag-and-drop), word menu, Back button, wider layout, tab icon.
 - 15 Dec 2026: MVP step 7: your own notes per meaning, on the card and in At a glance, saved and exported.
 - 15 Dec 2026: MVP step 6: saved words on the device, list with search and remove, Export/Import.
 - 15 Dec 2026: GitHub Pages switched on by Luke; live site checked (loads, word data and NET/KJV verses fetch from github.io).

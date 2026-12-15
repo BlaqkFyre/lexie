@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<link rel="icon" type="image/svg+xml" href="icons/favicon.svg?v=2">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lexie</title>
 <meta name="description" content="Lexie: a reading companion for old Greek lexicon entries.">
@@ -31,7 +32,7 @@
   .bar h1 { margin: 0; font-family: var(--serif); font-size: 1.4rem; color: var(--accent); }
   .bar .tag { color: var(--muted); font-size: .9rem; }
 
-  main { max-width: 860px; margin: 0 auto; padding: 1rem; }
+  main { max-width: 1240px; margin: 0 auto; padding: 1rem; }
   main[data-view="both"] { max-width: 1500px; }
 
   .panel label { display: block; font-weight: 600; margin-bottom: .4rem; }
@@ -75,12 +76,37 @@
   .plain { margin: 0; white-space: pre-wrap; font-family: var(--serif); }
   .head-text { font-size: 1.05rem; }
 
-  .entry { max-width: 46rem; }
-  main[data-view="both"] .entry { max-width: none; }
+  .entry { max-width: none; }
+  .uses > li, .note, .forms-notes { max-width: 100ch; }
   .lemma-say { color: var(--muted); font-size: .95rem; }
 
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  /* Start screen */
+  .welcome { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 1rem 1.2rem; margin-bottom: 1.2rem; }
+  .welcome h2 { margin: 0 0 .4rem; font-family: var(--serif); font-size: 1.35rem; color: var(--accent); }
+  .welcome p { margin: .3rem 0; max-width: 75ch; }
+  .howto { margin: .6rem 0; padding-left: 1.3rem; }
+  .howto li { margin: .25rem 0; }
+  .howto a { color: var(--accent); }
+  .continue { display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem .8rem; width: 100%; text-align: left;
+    background: var(--accent-soft); border: 1px solid var(--line); border-radius: 12px; padding: .8rem 1.1rem;
+    margin-bottom: 1.2rem; color: var(--ink); font: inherit; cursor: pointer; }
+  .continue:hover { border-color: var(--accent); }
+  .continue-label { flex-basis: 100%; font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+  .continue-word { font-family: var(--serif); font-size: 1.6rem; color: var(--greek); }
+  .continue-meaning { font-family: var(--serif); color: var(--ink); }
+  .continue-meaning::after { content: "  →"; color: var(--accent); }
+  .start-grid { display: grid; grid-template-columns: 1fr; gap: 1.4rem; }
+  @media (min-width: 900px) { .start-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; } }
+  .add h2 { margin: 0 0 .5rem; font-size: 1rem; }
+  .drop-hint { position: fixed; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center;
+    background: rgba(0,0,0,.45); }
+  .drop-hint span { background: var(--card); color: var(--ink); padding: 1rem 1.4rem; border-radius: 12px; border: 2px dashed var(--accent); font-weight: 600; }
+  .toolbar-right { display: inline-flex; gap: .5rem; align-items: center; }
+  .word-menu { max-width: 16rem; padding: .4rem .5rem; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); font: inherit; }
+
   /* Saved words */
-  .saved { margin-top: 1.4rem; }
   .saved-head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; flex-wrap: wrap; }
   .saved-head h2 { margin: 0; font-size: 1rem; }
   .saved-actions { display: inline-flex; gap: .4rem; }
@@ -95,6 +121,7 @@
   .saved-open:hover .saved-lemma { text-decoration: underline; }
   .saved-lemma { font-family: var(--serif); font-size: 1.25rem; color: var(--greek); }
   .saved-meta { color: var(--muted); font-size: .85rem; }
+  .saved-meaning { flex-basis: 100%; font-family: var(--serif); font-size: .95rem; color: var(--ink); }
   .saved-del { border: 0; background: none; color: var(--muted); font-size: 1.1rem; padding: .4rem .7rem; cursor: pointer; }
   .saved-del:hover { color: var(--warn); }
 
@@ -253,30 +280,54 @@
 </header>
 
 <main id="app" data-view="clean">
-  <section id="pastePanel" class="panel">
-    <label for="paste">Paste a lexicon entry (for example Thayer's from Blue Letter Bible)</label>
-    <textarea id="paste" spellcheck="false" placeholder="STRONGS G5055:&#10;τελέω, τέλω; 1 aorist …&#10;1. to bring to a close …"></textarea>
-    <div class="row">
-      <button id="showBtn" class="btn primary">Show</button>
-      <button id="sampleBtn" class="btn" hidden>Load sample (G5055)</button>
-      <span class="hint">Ctrl+Enter also works. Entries you show are saved on this device only.</span>
+  <section id="pastePanel" class="start">
+    <div id="welcome" class="welcome" hidden>
+      <h2>Old Greek lexicon entries, made easy to read</h2>
+      <p>Paste an entry from Thayer's lexicon and Lexie lays it out: one use per line, the grammar shorthand explained in plain English, every Greek word with its pronunciation, and every verse one tap away.</p>
+      <ol class="howto">
+        <li>Open the word on <a href="https://www.blueletterbible.org/" target="_blank" rel="noopener">Blue Letter Bible</a> and find the <b>Thayer's Greek Lexicon</b> section.</li>
+        <li>Copy that whole section, from the “STRONGS G…” line to the end.</li>
+        <li>Paste it below and press <b>Show</b>. Or save it as a .txt file and open it with <b>Open file</b>.</li>
+      </ol>
+      <p class="hint">Everything stays on this device. Nothing is sent anywhere, except a verse you choose to read.</p>
     </div>
 
-    <div id="savedPanel" class="saved">
-      <div class="saved-head">
-        <h2>Saved words</h2>
-        <span class="saved-actions">
-          <button id="exportBtn" class="btn small">Export</button>
-          <button id="importBtn" class="btn small">Import</button>
-          <input id="importFile" type="file" accept=".json,application/json" hidden>
-        </span>
+    <button id="continueBtn" class="continue" type="button" hidden>
+      <span class="continue-label">Continue reading</span>
+      <span class="continue-word"></span>
+      <span class="continue-meaning"></span>
+    </button>
+
+    <div class="start-grid">
+      <div id="savedPanel" class="saved">
+        <div class="saved-head">
+          <h2>Saved words</h2>
+          <span class="saved-actions">
+            <button id="exportBtn" class="btn small" title="Download all saved words as a file">Export</button>
+          </span>
+        </div>
+        <input id="savedFilter" class="saved-filter" type="search" placeholder="Find a saved word (Greek, transliteration or G-number)" hidden>
+        <ul id="savedList" class="saved-list"></ul>
+        <p id="savedEmpty" class="hint">Nothing saved yet. Every entry you show is kept here, on this device.</p>
       </div>
-      <input id="savedFilter" class="saved-filter" type="search" placeholder="Find a saved word (Greek, transliteration or G-number)" hidden>
-      <ul id="savedList" class="saved-list"></ul>
-      <p id="savedEmpty" class="hint">Nothing saved yet. Every entry you show is kept here, on this device.</p>
-      <p id="savedMsg" class="status" role="status"></p>
+
+      <div id="addPanel" class="add">
+        <h2 id="addTitle">Add a new entry</h2>
+        <label for="paste" class="sr-only">Paste a lexicon entry</label>
+        <textarea id="paste" spellcheck="false" placeholder="Paste a Thayer's entry here, e.g.&#10;STRONGS G5055:&#10;τελέω, τέλω; 1 aorist …&#10;1. to bring to a close …"></textarea>
+        <div class="row">
+          <button id="showBtn" class="btn primary">Show</button>
+          <button id="openBtn" class="btn" title="Open .txt entries or a Lexie export file">Open file</button>
+          <input id="openFile" type="file" accept=".txt,.json,text/plain,application/json" multiple hidden>
+          <button id="sampleBtn" class="btn" hidden>Load sample (G5055)</button>
+        </div>
+        <p class="hint">Ctrl+Enter also shows it. You can drop .txt files onto the page too.</p>
+        <p id="savedMsg" class="status" role="status"></p>
+      </div>
     </div>
   </section>
+
+  <div id="dropHint" class="drop-hint" hidden><span>Drop .txt entries or a Lexie export file</span></div>
 
   <section id="result" hidden>
     <div class="toolbar">
@@ -285,7 +336,11 @@
         <button data-view="original" role="tab">Original</button>
         <button data-view="both" role="tab" class="wide-only">Side by side</button>
       </div>
-      <button id="newBtn" class="btn">New entry</button>
+      <span class="toolbar-right">
+        <label class="sr-only" for="wordMenu">Switch to another saved word</label>
+        <select id="wordMenu" class="word-menu"></select>
+        <button id="newBtn" class="btn">⌂ Start</button>
+      </span>
     </div>
     <p id="status" class="status"></p>
     <div class="views">
@@ -295,16 +350,16 @@
   </section>
 </main>
 
-<script src="js/parse.js?v=13"></script>
-<script src="js/greek.js?v=13"></script>
-<script src="js/glossary.js?v=13"></script>
-<script src="js/tokens.js?v=13"></script>
-<script src="js/layout.js?v=13"></script>
-<script src="js/forms.js?v=13"></script>
-<script src="js/verses.js?v=13"></script>
-<script src="js/pop.js?v=13"></script>
-<script src="js/render.js?v=13"></script>
-<script src="js/store.js?v=13"></script>
-<script src="js/app.js?v=13"></script>
+<script src="js/parse.js?v=14"></script>
+<script src="js/greek.js?v=14"></script>
+<script src="js/glossary.js?v=14"></script>
+<script src="js/tokens.js?v=14"></script>
+<script src="js/layout.js?v=14"></script>
+<script src="js/forms.js?v=14"></script>
+<script src="js/verses.js?v=14"></script>
+<script src="js/pop.js?v=14"></script>
+<script src="js/render.js?v=14"></script>
+<script src="js/store.js?v=14"></script>
+<script src="js/app.js?v=14"></script>
 </body>
 </html>

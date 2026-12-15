@@ -1,24 +1,29 @@
-/* Lexie app: paste box, saved words, Clean / Original / Side-by-side views. */
+/* Lexie app: start screen (welcome, Continue, saved words, add new, open file),
+ * reading view (Clean / Original / Side by side, saved-words menu), and the Back button.
+ *
+ * History: the start screen is the page with no hash; an open word is "#<id>" (e.g. #G5055).
+ * Opening a word pushes a history step, so Back returns to the start screen while you use
+ * the tab. A fresh load (refresh, or coming back later) always starts on the start screen,
+ * with a Continue card for the last word you had open.
+ */
 (function () {
   'use strict';
   const $ = s => document.querySelector(s);
   const app = $('#app');
   const paste = $('#paste');
-  const pastePanel = $('#pastePanel');
+  const start = $('#pastePanel');
   const result = $('#result');
   const clean = $('#clean');
   const original = $('#original');
   const status = $('#status');
+  const msg = $('#savedMsg');
   const Store = window.LexieStore && window.LexieStore.list ? window.LexieStore : null;
 
-  function show(raw) {
-    if (!raw.trim()) { paste.focus(); return; }
+  let currentId = null;
+
+  /* ---------- Reading view ---------- */
+  function render(raw, saved, saveError) {
     const entry = LexieParse.parseEntry(raw);
-    // Keep it on this device first, so notes can be attached to the saved entry.
-    let saved = null, saveError = false;
-    if (Store) {
-      try { saved = Store.save(raw); } catch (e) { saveError = true; }
-    }
     const art = LexieRender.renderEntry(entry, saved ? {
       notes: saved.notes,
       onNote: (key, text) => {
@@ -40,43 +45,93 @@
       status.textContent = '⚠ Some of the pasted text may be missing or out of order. Check the Original view.';
       console.warn('Lexie fidelity check', { fid, sameAsPaste });
     }
-
     if (saved) status.append(' Saved on this device.');
     else if (saveError) status.append(' (Couldn’t save: this device’s storage is full.)');
 
-    pastePanel.hidden = true;
+    currentId = saved ? saved.id : null;
+    if (saved) Store.setLast(saved.id);
+    fillWordMenu();
+    LexiePop.hide();
+    start.hidden = true;
     result.hidden = false;
     document.title = (entry.lemma ? entry.lemma + ' · ' : '') + 'Lexie';
     window.scrollTo(0, 0);
   }
 
-  function setView(v) {
-    app.dataset.view = v;
-    document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.view === v)));
+  /** Show pasted text: save it, then open it (with a history step). */
+  function showPasted(raw) {
+    if (!raw.trim()) { paste.focus(); return; }
+    let saved = null, saveError = false;
+    if (Store) { try { saved = Store.save(raw); } catch (e) { saveError = true; } }
+    render(raw, saved, saveError);
+    pushWord(saved && saved.id);
   }
 
-  /* ---------- Saved words ---------- */
-  const savedList = $('#savedList'), savedEmpty = $('#savedEmpty'), savedFilter = $('#savedFilter'), savedMsg = $('#savedMsg');
+  /** Open a saved word by id. push=false when the Back/Forward button brought us here. */
+  function openSaved(id, push) {
+    const e = Store && Store.get(id);
+    if (!e) { showStart(false); return; }
+    paste.value = '';
+    render(e.raw, e, false);
+    if (push) pushWord(id);
+  }
+
+  function pushWord(id) {
+    const url = id ? '#' + encodeURIComponent(id) : '#entry';
+    const prev = history.state || {};
+    // fromStart: the step before this one is the start screen, so "Start" can simply go Back.
+    const fromStart = prev.id ? !!prev.fromStart : true;
+    if (location.hash === url) history.replaceState({ id, fromStart }, '', url);
+    else history.pushState({ id, fromStart: prev.id ? false : true }, '', url);
+  }
+
+  /* ---------- Start screen ---------- */
+  function showStart(push) {
+    LexiePop.hide();
+    result.hidden = true;
+    start.hidden = false;
+    currentId = null;
+    document.title = 'Lexie';
+    renderStart();
+    if (push && location.hash) history.pushState({}, '', location.pathname + location.search);
+    window.scrollTo(0, 0);
+  }
 
   function fmtDate(t) {
     return new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
   }
 
+  const bare = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
   function matches(e, q) {
-    if (!q) return true;
-    const k = LexieParse.matchKey(q.trim()).toLowerCase();
-    const bare = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-    const hay = [e.lemma || '', e.strongs || '', e.lemma ? LexieGreek.transliterate(e.lemma) : ''];
-    return hay.some(h => LexieParse.matchKey(h).toLowerCase().includes(k) || bare(h).includes(bare(k)));
+    if (!q.trim()) return true;
+    const k = bare(q.trim());
+    return [e.lemma || '', e.strongs || '', e.lemma ? LexieGreek.transliterate(e.lemma) : '', e.meaning || '']
+      .some(h => bare(h).includes(k));
   }
 
-  function renderSaved() {
-    if (!Store) { $('#savedPanel').hidden = true; return; }
-    const all = Store.list();
-    savedFilter.hidden = all.length < 6;
-    savedEmpty.hidden = all.length > 0;
-    savedList.replaceChildren();
-    for (const e of all.filter(x => matches(x, savedFilter.value))) {
+  function renderStart() {
+    const all = Store ? Store.list() : [];
+    $('#welcome').hidden = all.length > 0;
+    $('#savedPanel').hidden = !Store || all.length === 0;
+    $('#addTitle').textContent = all.length ? 'Add a new entry' : 'Paste your first entry';
+
+    // Continue card: the last word you had open.
+    const cont = $('#continueBtn');
+    const last = Store && Store.last();
+    cont.hidden = !last;
+    if (last) {
+      cont.querySelector('.continue-word').textContent = last.lemma || 'Untitled entry';
+      cont.querySelector('.continue-meaning').textContent = [last.strongs, last.meaning].filter(Boolean).join(' · ');
+      cont.onclick = () => openSaved(last.id, true);
+    }
+
+    // Saved words, newest first, each with its short meaning.
+    const filter = $('#savedFilter');
+    filter.hidden = all.length < 6;
+    $('#savedEmpty').hidden = all.length > 0;
+    const list = $('#savedList');
+    list.replaceChildren();
+    for (const e of all.filter(x => matches(x, filter.value))) {
       const li = document.createElement('li');
       const open = document.createElement('button');
       open.type = 'button';
@@ -88,7 +143,13 @@
       meta.className = 'saved-meta';
       meta.textContent = [e.lemma ? LexieGreek.transliterate(e.lemma) : '', e.strongs || '', 'saved ' + fmtDate(e.updatedAt)].filter(Boolean).join(' · ');
       open.append(lemma, meta);
-      open.addEventListener('click', () => { paste.value = e.raw; show(e.raw); });
+      if (e.meaning) {
+        const m = document.createElement('span');
+        m.className = 'saved-meaning';
+        m.textContent = e.meaning;
+        open.append(m);
+      }
+      open.addEventListener('click', () => openSaved(e.id, true));
       const del = document.createElement('button');
       del.type = 'button';
       del.className = 'saved-del';
@@ -99,19 +160,106 @@
       del.addEventListener('click', () => {
         if (!confirm(`Remove ${name} from this device?\n\nExport first if you want to keep a copy.`)) return;
         Store.remove(e.id);
-        renderSaved();
+        renderStart();
       });
       li.append(open, del);
-      savedList.append(li);
+      list.append(li);
     }
   }
 
-  savedFilter.addEventListener('input', renderSaved);
+  /* ---------- Saved-words menu in the reading view ---------- */
+  function fillWordMenu() {
+    const menu = $('#wordMenu');
+    const all = Store ? Store.list() : [];
+    menu.hidden = all.length < 2;
+    menu.replaceChildren(new Option('Saved words…', ''));
+    for (const e of all) {
+      const label = [e.lemma || 'Untitled', e.meaning ? '– ' + e.meaning : ''].join(' ').slice(0, 70);
+      const o = new Option(label, e.id);
+      if (e.id === currentId) o.disabled = true;
+      menu.append(o);
+    }
+    menu.value = '';
+  }
+  $('#wordMenu').addEventListener('change', ev => {
+    const id = ev.target.value;
+    if (id) openSaved(id, true);
+  });
 
+  /* ---------- Open from a file (button or drag-and-drop) ---------- */
+  /** Did this text lose its Greek when it was saved (Notepad "ANSI")? */
+  function lostGreek(text) {
+    const greek = (text.match(/[Ͱ-Ͽἀ-῿]/g) || []).length;
+    const broken = (text.match(/\?{2,}/g) || []).length + (text.match(/�/g) || []).length;
+    return greek === 0 && broken > 0;
+  }
+
+  async function openFiles(files) {
+    if (!files.length) return;
+    const opened = [], problems = [];
+    let imported = null;
+    for (const f of [...files].slice(0, 50)) {
+      try {
+        if (f.size > 20e6) { problems.push(`${f.name}: too big`); continue; }
+        const text = await f.text();
+        if (/\.json$/i.test(f.name) || /^\s*\{/.test(text)) {
+          if (!Store) throw new Error('saving isn’t available here');
+          const r = Store.importJSON(text);
+          imported = imported || { added: 0, updated: 0, skipped: 0 };
+          for (const k in r) imported[k] += r[k];
+          continue;
+        }
+        if (!text.trim()) { problems.push(`${f.name}: empty`); continue; }
+        if (lostGreek(text)) {
+          problems.push(`${f.name}: the Greek letters were lost when it was saved (they show as “?”). Copy the entry again and, in Notepad, use Save As → Encoding: UTF-8.`);
+          continue;
+        }
+        const saved = Store ? Store.save(text) : null;
+        opened.push({ text, saved, name: f.name });
+      } catch (e) {
+        problems.push(`${f.name}: ${e.name === 'QuotaExceededError' ? 'this device’s storage is full' : e.message}`);
+      }
+    }
+    const lines = [];
+    if (imported) lines.push(`Imported: ${imported.added} new, ${imported.updated} updated` + (imported.skipped ? `, ${imported.skipped} skipped.` : '.'));
+    if (opened.length > 1) lines.push(`Saved ${opened.length} entries: ${opened.map(o => (o.saved && o.saved.lemma) || o.name).join(', ')}.`);
+    lines.push(...problems);
+    msg.className = problems.length ? 'status warn' : 'status ok';
+    msg.textContent = lines.join(' ');
+    if (opened.length === 1 && !problems.length && !imported) {
+      const o = opened[0];
+      render(o.text, o.saved, false);
+      pushWord(o.saved && o.saved.id);
+    } else {
+      showStart(false);
+      msg.className = problems.length ? 'status warn' : 'status ok';
+      msg.textContent = lines.join(' ');
+    }
+  }
+
+  $('#openBtn').addEventListener('click', () => $('#openFile').click());
+  $('#openFile').addEventListener('change', ev => { const fs = [...ev.target.files]; ev.target.value = ''; openFiles(fs); });
+
+  // Drag-and-drop anywhere on the page.
+  const dropHint = $('#dropHint');
+  let dragDepth = 0;
+  const hasFiles = e => e.dataTransfer && [...e.dataTransfer.types].includes('Files');
+  addEventListener('dragenter', e => { if (!hasFiles(e)) return; e.preventDefault(); dragDepth++; dropHint.hidden = false; });
+  addEventListener('dragover', e => { if (hasFiles(e)) e.preventDefault(); });
+  addEventListener('dragleave', e => { if (!hasFiles(e)) return; if (--dragDepth <= 0) { dragDepth = 0; dropHint.hidden = true; } });
+  addEventListener('drop', e => {
+    if (!hasFiles(e)) return;
+    e.preventDefault();
+    dragDepth = 0;
+    dropHint.hidden = true;
+    openFiles(e.dataTransfer.files);
+  });
+
+  /* ---------- Export ---------- */
   $('#exportBtn').addEventListener('click', () => {
     if (!Store) return;
     const n = Store.list().length;
-    if (!n) { savedMsg.className = 'status'; savedMsg.textContent = 'Nothing to export yet.'; return; }
+    if (!n) return;
     const blob = new Blob([Store.exportJSON()], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
@@ -120,45 +268,36 @@
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-    savedMsg.className = 'status ok';
-    savedMsg.textContent = `Exported ${n} saved word${n === 1 ? '' : 's'}. Open the file in Lexie on another device with Import.`;
+    msg.className = 'status ok';
+    msg.textContent = `Exported ${n} saved word${n === 1 ? '' : 's'}. On another device, use Open file to bring them in.`;
   });
 
-  $('#importBtn').addEventListener('click', () => $('#importFile').click());
-  $('#importFile').addEventListener('change', async ev => {
-    const file = ev.target.files[0];
-    ev.target.value = '';
-    if (!file || !Store) return;
-    try {
-      if (file.size > 20e6) throw new Error('That file is too big to be a Lexie export.');
-      const r = Store.importJSON(await file.text());
-      savedMsg.className = 'status ok';
-      savedMsg.textContent = `Imported: ${r.added} new, ${r.updated} updated` + (r.skipped ? `, ${r.skipped} skipped (already here, or not valid).` : '.');
-    } catch (e) {
-      savedMsg.className = 'status warn';
-      savedMsg.textContent = e.name === 'QuotaExceededError' ? 'This device’s storage is full.' : e.message;
-    }
-    renderSaved();
-  });
-
-  /* ---------- Paste and views ---------- */
-  $('#showBtn').addEventListener('click', () => show(paste.value));
+  /* ---------- Buttons, keys, history ---------- */
+  $('#showBtn').addEventListener('click', () => showPasted(paste.value));
   paste.addEventListener('keydown', e => {
-    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) show(paste.value);
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) showPasted(paste.value);
   });
   $('#newBtn').addEventListener('click', () => {
-    LexiePop.hide();
-    result.hidden = true;
-    pastePanel.hidden = false;
-    savedMsg.textContent = '';
-    renderSaved();
-    document.title = 'Lexie';
-    paste.select();
-    paste.focus();
+    // Back to the start screen: use the browser's own Back if we came from there.
+    if (history.state && history.state.fromStart) history.back();
+    else showStart(true);
   });
-  document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => setView(b.dataset.view)));
-  setView('clean');
-  renderSaved();
+  $('#savedFilter').addEventListener('input', renderStart);
+  document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => {
+    app.dataset.view = b.dataset.view;
+    document.querySelectorAll('.tabs button').forEach(x => x.setAttribute('aria-selected', String(x === b)));
+  }));
+  document.querySelector('.tabs button[data-view="clean"]').setAttribute('aria-selected', 'true');
+
+  addEventListener('popstate', ev => {
+    const id = ev.state && ev.state.id;
+    if (id) openSaved(id, false);
+    else showStart(false);
+  });
+
+  // A fresh load always begins on the start screen (with Continue), and clears any old hash.
+  if (location.hash) history.replaceState({}, '', location.pathname + location.search);
+  showStart(false);
 
   // Local testing only: samples/ is gitignored, so the live site doesn't even look for it.
   const sampleBtn = $('#sampleBtn');
@@ -167,7 +306,7 @@
     .then(t => {
       if (!t) return;
       sampleBtn.hidden = false;
-      sampleBtn.addEventListener('click', () => { paste.value = t; show(t); });
+      sampleBtn.addEventListener('click', () => { paste.value = t; showPasted(t); });
     })
     .catch(() => {});
 })();

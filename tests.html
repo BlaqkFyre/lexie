@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<link rel="icon" type="image/svg+xml" href="icons/favicon.svg?v=2">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lexie tests</title>
 <meta name="robots" content="noindex">
@@ -19,16 +20,16 @@
 <ul id="list"></ul>
 <div id="sandbox"></div>
 
-<script src="js/parse.js?v=13"></script>
-<script src="js/greek.js?v=13"></script>
-<script src="js/glossary.js?v=13"></script>
-<script src="js/tokens.js?v=13"></script>
-<script src="js/layout.js?v=13"></script>
-<script src="js/forms.js?v=13"></script>
-<script src="js/verses.js?v=13"></script>
-<script src="js/pop.js?v=13"></script>
-<script src="js/render.js?v=13"></script>
-<script src="js/store.js?v=13"></script>
+<script src="js/parse.js?v=14"></script>
+<script src="js/greek.js?v=14"></script>
+<script src="js/glossary.js?v=14"></script>
+<script src="js/tokens.js?v=14"></script>
+<script src="js/layout.js?v=14"></script>
+<script src="js/forms.js?v=14"></script>
+<script src="js/verses.js?v=14"></script>
+<script src="js/pop.js?v=14"></script>
+<script src="js/render.js?v=14"></script>
+<script src="js/store.js?v=14"></script>
 <script>
 (async function () {
   'use strict';
@@ -265,6 +266,17 @@
     ok(art.querySelector('.glance-note').textContent.includes('my words'), 'note in the outline');
     eq(art.querySelectorAll('.note-add').length, 4, 'add buttons on the other meanings');
     ok(checkFidelity(art, e.raw).ok, 'fidelity');
+  });
+
+  /* ---------- Step 7b: start screen data ---------- */
+  test('store: short meaning and the last word opened', () => {
+    const st = LexieStore.create(memory());
+    st.save(BASIC); st.save(NUMLET);
+    eq(st.get('G0000').meaning, 'first meaning', 'first meaning’s definition');
+    st.setLast('G0000');
+    eq(st.last().id, 'G0000', 'last opened');
+    st.remove('G0000');
+    ok(st.last() && st.last().id !== 'G0000', 'falls back to the newest saved word');
   });
 
   const say = (w, m) => LexieGreek.respell(w, m);

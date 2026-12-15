@@ -51,6 +51,7 @@
         id: strongs || id || ('x' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7)),
         strongs,
         lemma: entry.lemma || null,
+        meaning: shortMeaning(entry),
         raw,
         savedAt,
         updatedAt,
@@ -58,13 +59,34 @@
       };
     }
 
+    /** The first meaning's opening definition, for the saved-words list. */
+    function shortMeaning(entry) {
+      const s = entry.senses[0];
+      const g = s ? (s.gloss || (s.children[0] && s.children[0].gloss) || '') : '';
+      return g.replace(/\s+/g, ' ').trim().slice(0, 160) || null;
+    }
+
+    /** Older saved entries don't have a short meaning yet: work it out once. */
+    function withMeaning(e) {
+      if (e.meaning === undefined) e.meaning = shortMeaning(LexieParse.parseEntry(e.raw));
+      return e;
+    }
+
+    /** Remember which word was open last (for the Continue card). */
+    function setLast(id) { try { storage.setItem(KEY + '_last', id); } catch (_) {} }
+    function last() {
+      const id = storage.getItem(KEY + '_last');
+      return (id && get(id)) || list()[0] || null;
+    }
+
     /** Newest first. */
     function list() {
-      return read().sort((a, b) => b.updatedAt - a.updatedAt);
+      return read().sort((a, b) => b.updatedAt - a.updatedAt).map(withMeaning);
     }
 
     function get(id) {
-      return read().find(e => e.id === id) || null;
+      const e = read().find(x => x.id === id);
+      return e ? withMeaning(e) : null;
     }
 
     /** Save pasted text. Same Strong's number (or same text) updates the old entry. Returns the record. */
@@ -129,7 +151,7 @@
       return out;
     }
 
-    return { list, get, save, setNote, remove, exportJSON, importJSON, KEY, noteKey: path => path.join('-') };
+    return { list, get, save, setNote, remove, exportJSON, importJSON, setLast, last, KEY, noteKey: path => path.join('-') };
   }
 
   let store = null;
