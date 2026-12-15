@@ -68,7 +68,12 @@
 
     /** Older saved entries don't have a short meaning yet: work it out once. */
     function withMeaning(e) {
-      if (e.meaning === undefined) e.meaning = shortMeaning(LexieParse.parseEntry(e.raw));
+      // Older saved entries may lack a short meaning, or a lemma (before the "word:" fix): work them out again.
+      if (e.meaning === undefined || !e.lemma) {
+        const parsed = LexieParse.parseEntry(e.raw);
+        if (e.meaning === undefined || e.meaning === null) e.meaning = shortMeaning(parsed);
+        if (!e.lemma) e.lemma = parsed.lemma || null;
+      }
       return e;
     }
 

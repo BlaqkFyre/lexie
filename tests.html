@@ -20,16 +20,16 @@
 <ul id="list"></ul>
 <div id="sandbox"></div>
 
-<script src="js/parse.js?v=16"></script>
-<script src="js/greek.js?v=16"></script>
-<script src="js/glossary.js?v=16"></script>
-<script src="js/tokens.js?v=16"></script>
-<script src="js/layout.js?v=16"></script>
-<script src="js/forms.js?v=16"></script>
-<script src="js/verses.js?v=16"></script>
-<script src="js/pop.js?v=16"></script>
-<script src="js/render.js?v=16"></script>
-<script src="js/store.js?v=16"></script>
+<script src="js/parse.js?v=17"></script>
+<script src="js/greek.js?v=17"></script>
+<script src="js/glossary.js?v=17"></script>
+<script src="js/tokens.js?v=17"></script>
+<script src="js/layout.js?v=17"></script>
+<script src="js/forms.js?v=17"></script>
+<script src="js/verses.js?v=17"></script>
+<script src="js/pop.js?v=17"></script>
+<script src="js/render.js?v=17"></script>
+<script src="js/store.js?v=17"></script>
 <script>
 (async function () {
   'use strict';
@@ -78,6 +78,11 @@
   ].join('\n');
 
   test('basic: rebuilds the paste exactly', () => eq(rebuild(parseEntry(BASIC)), BASIC, 'rebuild'));
+  test('lemma: a colon after the word (εὐαγγελίζω: 1 aorist …)', () => {
+    const e = parseEntry('STRONGS G2097:\nεὐαγγελίζω: 1 aorist εὐηγγέλισα; passive, present εὐαγγελίζομαι;\n1. middle: to bring good news\n');
+    eq(e.lemma, 'εὐαγγελίζω', 'lemma');
+    eq(e.senses[0].gloss, 'middle', 'gloss stops at the colon');
+  });
   test('basic: Strong\'s number and lemma', () => {
     const e = parseEntry(BASIC);
     eq(e.strongs, 'G0000', 'strongs'); eq(e.lemma, 'λόγος', 'lemma');
@@ -277,6 +282,13 @@
     eq(st.last().id, 'G0000', 'last opened');
     st.remove('G0000');
     ok(st.last() && st.last().id !== 'G0000', 'falls back to the newest saved word');
+  });
+
+  test('store: an old saved entry without a lemma gets one when listed', () => {
+    const m = memory();
+    const now = Date.now();
+    m.setItem('lexie_entries_v1', JSON.stringify([{ id: 'G2097', strongs: 'G2097', lemma: null, raw: 'STRONGS G2097:\nεὐαγγελίζω: x;\n1. to bring good news\n', savedAt: now, updatedAt: now, notes: {} }]));
+    eq(LexieStore.create(m).list()[0].lemma, 'εὐαγγελίζω', 'lemma worked out again');
   });
 
   /* ---------- Step 8: layout order ---------- */

@@ -200,6 +200,32 @@ Each step ends in something you can open and try. Nothing is pushed without your
 8. **Install and publish.** ✓ Done 15 Dec 2026 (installable, offline, About/credits pill at the bottom). PWA files, then GitHub Pages, with the STEPBible credit and the NET notice on the About line.
 9. **Walk-through with Luke.** Once step 8 is done, go through the whole app together for ideas and changes (Luke, 15 Dec 2026).
 
+## Next to-do: a simpler way to add a word (parked by Luke, 15 Dec 2026)
+
+**Today:** on BLB, Luke expands the Thayer's section, then copies the Thayer text, the Strong's line and the verse list, and pastes them into Lexie. The aim is a shorter, legitimate alternative.
+
+**Options, easiest and safest first:**
+
+1. **Copy only the Thayer's text; Lexie fills in the rest.** From STEPBible's TAGNT (already downloaded, CC BY 4.0), build:
+   - a dictionary-form → Strong's number list, so Lexie can tell that τελέω is G5055 from the first line of the entry;
+   - a Strong's number → New Testament verse list, so Lexie can show every verse the word appears in (with a count per book) without copying BLB's list.
+   - **Note:** BLB's "Scripture Index of Thayer's" lists the verses *Thayer cites*, while TAGNT gives *every NT occurrence*. Label them differently ("Where the word appears in the NT"). When a paste does include BLB's index, show both.
+   - **Size:** about 5,500 words and about 140,000 occurrences. Split the data into small files that load only for the word you open.
+2. **Fewer steps in Lexie itself:**
+   - a **Paste** button that reads the clipboard in one tap;
+   - **Share to Lexie** on Android: select text in the BLB app or site → Share → Lexie (needs the installed app; iPhone doesn't support this for web apps);
+   - a **Look up G-number** box that opens BLB's Thayer's page for that number, ready to copy.
+3. **A "Send to Lexie" button on BLB's page** (a bookmarklet or browser extension): it would take the Thayer's section, the Strong's number and the verse list from the page you're viewing and open them in Lexie. Technically easy, but **BLB's permissions page says it doesn't allow scraping**. It's close to copying by hand, but **ask BLB first** (their permissions contact) and don't build it without their OK.
+4. **Type a G-number and get an entry with no copying at all**, from an open lexicon bundled with Lexie:
+   - **Abbott-Smith, *A Manual Greek Lexicon of the NT* (1922, public domain).** There's a TEI XML edition on GitHub ([biblicalhumanities/Abbott-Smith](https://github.com/biblicalhumanities/Abbott-Smith), and the [translatable-exegetical-tools](https://github.com/translatable-exegetical-tools/Abbott-Smith) copy). It's described as public domain, but some text is OCR that still needs cleaning. It has no Strong's numbers, so they'd be matched through STEPBible's TBESG, which is based on Abbott-Smith. **To check:** the licence files and the quality of the entries.
+   - **STEPBible TBESG** (brief definitions, CC BY): short, but covers every Strong's number.
+   - **Thayer (1889) itself:** public domain, but **no clean, openly licensed digital text was found** (searched 15 Dec 2026). The electronic editions on BLB and Bible Hub are Biblesoft's copyrighted edition, and the [archive.org scan](https://archive.org/details/thayersgreekengl0000thay) is only rough OCR. Not workable for now.
+   - The parser would need a reading mode for each new lexicon's format.
+
+**Suggested order:** 1 and 2 first (legitimate, quick, and they cut out copying the Strong's line and verse list). Ask BLB about 3. Look at 4 (Abbott-Smith as a second, fully offline lexicon) after that.
+
+**Questions for Luke when this starts:** Should the verse list be the verses Thayer cites, every NT occurrence, or both? Will adding happen mostly on the phone or the PC?
+
 Later: a **Settings** menu (Luke, 15 Dec 2026), e.g. what the saved-words list shows as the short meaning (Thayer's first definition or your own note), the default Bible (NET/KJV), and other display options.
 
 Later, if wanted: a dictionary form and short meaning on word pills (TBESG), and an "Open in BLB" link.

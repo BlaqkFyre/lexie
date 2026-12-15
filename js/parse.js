@@ -190,8 +190,11 @@
     const head = entry.sections.find(s => s.type === 'head');
     const first = head && head.lines.find(l => l.trim());
     if (first) {
-      const lemma = first.trim().split(/[,;]/)[0].trim();
-      if (RE_GREEK.test(lemma) && lemma.length < 40) {
+      // The dictionary form is the Greek word the entry starts with, whatever follows it:
+      // "τελέω, τέλω;", "εὐαγγελίζω: 1 aorist …", "λόγος, -ου".
+      const m = first.trim().match(/^[\u0370-\u03FF\u1F00-\u1FFF\u0300-\u036F]+/);
+      const lemma = m ? m[0] : '';
+      if (lemma && lemma.length < 40) {
         entry.lemma = lemma;            // shown exactly as pasted
         entry.lemmaKey = matchKey(lemma); // for matching and lookups
       }
