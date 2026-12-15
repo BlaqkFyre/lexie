@@ -31,14 +31,20 @@
     card.style.top = top + scrollY + 'px';
   }
 
-  function show(el, pin) {
-    const build = builders[el.dataset.pop];
-    if (!build) return;
-    clearTimeout(hideTimer);
-    if (anchor && anchor !== el) anchor.removeAttribute('aria-expanded');
-    anchor = el;
-    pinned = !!pin;
-    card.replaceChildren(build(el));
+  // content: the element whose card is showing. Usually the anchor; a pill tapped inside the card
+  // (e.g. "aorist" in a word card) opens inside the same card, with a Back button (trail).
+  let content = null, trail = [];
+
+  function render(el) {
+    card.replaceChildren(builders[el.dataset.pop](el));
+    if (trail.length) {
+      const back = document.createElement('button');
+      back.className = 'pop-back';
+      back.type = 'button';
+      back.textContent = '← Back';
+      back.addEventListener('click', () => { content = trail.pop(); render(content); place(); });
+      card.prepend(back);
+    }
     if (narrow()) {
       const close = document.createElement('button');
       close.className = 'pop-close';
@@ -47,8 +53,30 @@
       close.addEventListener('click', hide);
       card.append(close);
     }
+  }
+
+  function show(el, pin) {
+    if (!builders[el.dataset.pop]) return;
+    clearTimeout(hideTimer);
+    if (anchor && anchor !== el) anchor.removeAttribute('aria-expanded');
+    anchor = el;
+    content = el;
+    trail = [];
+    pinned = !!pin;
+    render(el);
     card.hidden = false;
     el.setAttribute('aria-expanded', 'true');
+    place();
+  }
+
+  /** A pill inside the card: show its card in place, keeping the way back. */
+  function showInside(el) {
+    if (!builders[el.dataset.pop]) return;
+    clearTimeout(hideTimer);
+    trail.push(content);
+    content = el;
+    pinned = true;
+    render(el);
     place();
   }
 
@@ -58,6 +86,8 @@
     pinned = false;
     if (anchor) anchor.removeAttribute('aria-expanded');
     anchor = null;
+    content = null;
+    trail = [];
   }
 
   function hideSoon() {
@@ -71,8 +101,8 @@
     document.addEventListener('mouseover', e => {
       if (!canHover()) return;
       const el = e.target.closest('[data-pop]');
-      if (el && !pinned) show(el, false);
-      else if (card.contains(e.target)) clearTimeout(hideTimer);
+      if (card.contains(e.target)) clearTimeout(hideTimer);   // hovering inside the card keeps it open
+      else if (el && !pinned) show(el, false);
     });
     document.addEventListener('mouseout', e => {
       if (!canHover()) return;
@@ -80,7 +110,10 @@
     });
     document.addEventListener('click', e => {
       const el = e.target.closest('[data-pop]');
-      if (el) {
+      if (el && card.contains(el)) {
+        e.preventDefault();
+        showInside(el);
+      } else if (el) {
         e.preventDefault();
         if (anchor === el && pinned) hide();
         else show(el, true);
@@ -97,7 +130,7 @@
     register: (kind, build) => { builders[kind] = build; },
     hide,
     /** The element the card is open for (builders that load text later check this). */
-    current: () => anchor,
+    current: () => content,
     /** Re-place the card after its content changed size. */
     place: () => { if (anchor && !card.hidden) place(); }
   };

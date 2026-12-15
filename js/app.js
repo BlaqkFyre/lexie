@@ -25,10 +25,15 @@
   function render(raw, saved, saveError) {
     const entry = LexieParse.parseEntry(raw);
     const art = LexieRender.renderEntry(entry, saved ? {
+      record: saved,
       notes: saved.notes,
       onNote: (key, text) => {
         try { const r = Store.setNote(saved.id, key, text); return r && r.notes; }
         catch (e) { alert('Couldn’t save the note: this device’s storage is full.'); return null; }
+      },
+      onPick: pick => {
+        try { return Store.setPick(saved.id, pick); }
+        catch (e) { alert('Couldn’t save your choice: this device’s storage is full.'); return null; }
       }
     } : null);
     clean.replaceChildren(art);
@@ -105,7 +110,7 @@
   function matches(e, q) {
     if (!q.trim()) return true;
     const k = bare(q.trim());
-    return [e.lemma || '', e.strongs || '', e.lemma ? LexieGreek.transliterate(e.lemma) : '', e.meaning || '']
+    return [e.lemma || '', e.strongs || '', e.lemma ? LexieGreek.transliterate(e.lemma) : '', LexieMeaning.effective(e).text || '']
       .some(h => bare(h).includes(k));
   }
 
@@ -121,7 +126,8 @@
     cont.hidden = !last;
     if (last) {
       cont.querySelector('.continue-word').textContent = last.lemma || 'Untitled entry';
-      cont.querySelector('.continue-meaning').textContent = [last.strongs, last.meaning].filter(Boolean).join(' · ');
+      const lm = LexieMeaning.effective(last);
+      cont.querySelector('.continue-meaning').textContent = [last.strongs, lm.text].filter(Boolean).join(' · ');
       cont.onclick = () => openSaved(last.id, true);
     }
 
@@ -143,10 +149,18 @@
       meta.className = 'saved-meta';
       meta.textContent = [e.lemma ? LexieGreek.transliterate(e.lemma) : '', e.strongs || '', 'saved ' + fmtDate(e.updatedAt)].filter(Boolean).join(' · ');
       open.append(lemma, meta);
-      if (e.meaning) {
+      const em = LexieMeaning.effective(e);
+      if (em.text) {
         const m = document.createElement('span');
         m.className = 'saved-meaning';
-        m.textContent = e.meaning;
+        m.textContent = em.text;
+        // Say where it came from when it isn't plain Thayer: ☆ picked, ✎ your note, or STEP Bible.
+        if (em.source && em.source !== 'thayer') {
+          const src = document.createElement('small');
+          src.className = 'saved-src';
+          src.textContent = ' ' + LexieMeaning.LABELS[em.source];
+          m.append(src);
+        }
         open.append(m);
       }
       open.addEventListener('click', () => openSaved(e.id, true));
@@ -174,7 +188,8 @@
     menu.hidden = all.length < 2;
     menu.replaceChildren(new Option('Saved words…', ''));
     for (const e of all) {
-      const label = [e.lemma || 'Untitled', e.meaning ? '– ' + e.meaning : ''].join(' ').slice(0, 70);
+      const mt = LexieMeaning.effective(e).text;
+      const label = [e.lemma || 'Untitled', mt ? '– ' + mt : ''].join(' ').slice(0, 70);
       const o = new Option(label, e.id);
       if (e.id === currentId) o.disabled = true;
       menu.append(o);
@@ -294,6 +309,12 @@
     document.querySelectorAll('.tabs button').forEach(x => x.setAttribute('aria-selected', String(x === b)));
   }));
   document.querySelector('.tabs button[data-view="clean"]').setAttribute('aria-selected', 'true');
+
+  // "Open τελέω →" in a word card.
+  document.addEventListener('lexie-open', ev => { if (ev.detail && ev.detail.id) openSaved(ev.detail.id, true); });
+
+  // STEP Bible's short glosses fill in Default meanings Lexie couldn't read from Thayer.
+  LexieForms.load().then(() => { if (!start.hidden) renderStart(); }).catch(() => {});
 
   addEventListener('popstate', ev => {
     const id = ev.state && ev.state.id;

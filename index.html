@@ -145,6 +145,36 @@
   .note-input { width: 100%; padding: .45rem .6rem; border: 1px solid var(--line); border-radius: 8px; background: var(--card);
     color: var(--ink); font-family: var(--serif); font-size: 1rem; resize: vertical; }
   .note-actions { display: flex; gap: .4rem; margin-top: .35rem; }
+  /* Short meaning chooser (At a glance) */
+  .choose { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .5rem; padding: .45rem .6rem; background: var(--accent-faint);
+    border-radius: 8px; margin-bottom: .6rem; font-size: .85rem; }
+  .choose-lab { color: var(--muted); }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; background: var(--card); }
+  .seg button { border: 0; background: none; font: inherit; font-size: .8rem; padding: .2rem .7rem; color: var(--muted); cursor: pointer; }
+  .seg button.on { background: var(--accent-soft); color: var(--ink); font-weight: 700; }
+  .seg button:disabled { opacity: .45; cursor: default; }
+  .choose-now { flex-basis: 100%; font-family: var(--serif); font-size: 1rem; }
+  .choose-now b { font-family: var(--sans); font-size: .7rem; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); margin-right: .4rem; }
+  .choose-src { font-family: var(--sans); color: var(--muted); font-size: .75rem; }
+  .glance-list li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .4rem; border-radius: 6px; padding: .05rem .2rem; }
+  .glance-list li > a { flex: 1; }
+  .glance-list li.picked { background: var(--accent-faint); }
+  .use { flex: none; border: 1px solid var(--line); background: var(--card); color: var(--muted); border-radius: 999px; font: inherit;
+    font-family: var(--sans); font-size: .72rem; padding: .05rem .55rem; cursor: pointer; white-space: nowrap; }
+  .use:hover { border-color: #b7791f; color: #b7791f; }
+  .use.on { background: #fbe9c6; border-color: #b7791f; color: #7a4b00; font-weight: 700; }
+  @media (prefers-color-scheme: dark) { .use.on { background: #4a3a1c; color: #f3d9a4; } }
+  @media (max-width: 520px) { .use-word { display: none; } }
+  .glance-note { flex-basis: 100%; }
+  .saved-src { font-family: var(--sans); font-size: .72rem; color: #b7791f; }
+  /* Word card: meaning line, grammar pills, example, Back */
+  .pop-meaning { font-family: var(--serif); font-size: 1.05rem; margin: .05rem 0 .35rem; }
+  .pop-meaning:empty { display: none; }
+  .pop-meaning-src { font-family: var(--sans); font-size: .72rem; color: var(--muted); }
+  .pop-open { border: 0; background: none; padding: 0; font: inherit; font-family: var(--sans); font-size: .78rem; font-weight: 700; color: var(--accent); cursor: pointer; }
+  .pop-example-step { margin: .25rem 0 .1rem; padding: .35rem .55rem; background: var(--accent-faint); border-radius: 8px; font-family: var(--serif); }
+  .pop-back { border: 0; background: none; padding: 0 0 .35rem; font: inherit; font-size: .8rem; font-weight: 700; color: var(--accent); cursor: pointer; }
+  .pop .term { font-size: .95em; }
   .glance-note { display: block; margin: 0 0 .2rem 2.35rem; font-family: var(--serif); font-size: .92rem; color: var(--accent); font-style: italic; }
 
   /* Top bar and About */
@@ -405,16 +435,17 @@
   </details>
 </main>
 
-<script src="js/parse.js?v=20"></script>
-<script src="js/greek.js?v=20"></script>
-<script src="js/glossary.js?v=20"></script>
-<script src="js/tokens.js?v=20"></script>
-<script src="js/layout.js?v=20"></script>
-<script src="js/forms.js?v=20"></script>
-<script src="js/verses.js?v=20"></script>
-<script src="js/pop.js?v=20"></script>
-<script src="js/render.js?v=20"></script>
-<script src="js/store.js?v=20"></script>
-<script src="js/app.js?v=20"></script>
+<script src="js/parse.js?v=21"></script>
+<script src="js/greek.js?v=21"></script>
+<script src="js/glossary.js?v=21"></script>
+<script src="js/tokens.js?v=21"></script>
+<script src="js/layout.js?v=21"></script>
+<script src="js/forms.js?v=21"></script>
+<script src="js/meaning.js?v=21"></script>
+<script src="js/verses.js?v=21"></script>
+<script src="js/pop.js?v=21"></script>
+<script src="js/render.js?v=21"></script>
+<script src="js/store.js?v=21"></script>
+<script src="js/app.js?v=21"></script>
 </body>
 </html>

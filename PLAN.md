@@ -198,6 +198,7 @@ Each step ends in something you can open and try. Nothing is pushed without your
    - **First visit**: a short welcome (what Lexie does) and a 3-step how-to (open the word on BLB → copy the Thayer's section → paste here), hidden once you have saved words. No built-in example entry, since BLB's text can't ship with the app.
    - **Wider on a PC**: the app uses more of the screen (up to about 1200px), while long lines of text stay at a readable length.
 8. **Install and publish.** ✓ Done 15 Dec 2026 (installable, offline, About/credits pill at the bottom). PWA files, then GitHub Pages, with the STEPBible credit and the NET notice on the About line.
+8b. **Word meanings** ✓ 16 Dec 2026: short meaning on every word card (your chosen one, or STEP's gloss), grammar examples, and choosing each entry's short meaning (Default / My note / ☆ Picked in At a glance).
 9. **Walk-through with Luke.** Once step 8 is done, go through the whole app together for ideas and changes (Luke, 15 Dec 2026).
 
 ## Next to-do: a simpler way to add a word (parked by Luke, 15 Dec 2026)

@@ -5,8 +5,9 @@ Run from the repo root (the source files are gitignored; download them first, se
     python -I tools/build_forms.py
 
 Reads   tools/stepbible-src/TAGNT-Mat-Jhn.txt, TAGNT-Act-Rev.txt, TEGMC.txt
-Writes  data/forms.json   Greek word form -> grammar codes (most frequent first)
-        data/morph.json   grammar code -> [plain phrase, description] (only codes used)
+Writes  data/forms.json   Greek word form -> [[grammar code, Strong's], ...] (most frequent first)
+        data/morph.json   grammar code -> [plain phrase, description, example] (only codes used)
+        data/lemmas.json  Strong's number -> [dictionary form, short gloss]
 
 Only these small lists are committed, never the STEPBible files themselves (their
 header asks that copies of the files aren't posted elsewhere; reformatting is allowed).
@@ -39,6 +40,7 @@ def key(word):
 
 def main():
     counts = collections.defaultdict(collections.Counter)  # key -> Counter((morph, strongs))
+    lemmas = collections.defaultdict(collections.Counter)  # strongs -> Counter((lemma, gloss))
     for name in ('TAGNT-Mat-Jhn.txt', 'TAGNT-Act-Rev.txt'):
         for line in open(SRC / name, encoding='utf-8-sig'):
             c = line.rstrip('\n').split('\t')
@@ -49,6 +51,9 @@ def main():
             if not morph:
                 continue
             counts[key(form)][(morph, strongs)] += 1
+            lemma, _, gloss = c[4].partition('=')
+            if lemma.strip():
+                lemmas[strongs][(lemma.strip(), gloss.strip())] += 1
             # Spelling variants in other editions: same grammar
             if len(c) > 7:
                 for part in c[7].split(';'):
@@ -66,14 +71,12 @@ def main():
     for k, ctr in counts.items():
         if not k:
             continue
-        readings = [m for (m, s), _ in ctr.most_common()]
-        # keep each grammar code once, most frequent first
-        seen = []
-        for m in readings:
-            if m not in seen:
-                seen.append(m)
-        forms[k] = seen
-        used.update(seen)
+        readings = []
+        for (m, s), _ in ctr.most_common():
+            if [m, s] not in readings:
+                readings.append([m, s])
+        forms[k] = readings
+        used.update(m for m, s in readings)
 
     morph = {}
     text = open(SRC / 'TEGMC.txt', encoding='utf-8-sig').read()
@@ -83,7 +86,8 @@ def main():
             continue
         code = lines[0].split('\t')[0].strip()
         if code in used and code not in morph:
-            morph[code] = [lines[1].strip(), lines[2].strip()]
+            example = lines[3].strip().strip('"').strip() if len(lines) > 3 else ''
+            morph[code] = [lines[1].strip(), lines[2].strip(), example]
 
     missing = sorted(used - set(morph))
     OUT.mkdir(exist_ok=True)
@@ -93,12 +97,24 @@ def main():
         'built_by': 'tools/build_forms.py'
     }
     (OUT / 'forms.json').write_text(json.dumps({'meta': meta, 'f': forms}, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
+    lem = {}
+    for st, ctr in lemmas.items():
+        (lemma, gloss), _ = ctr.most_common(1)[0]
+        lem[st] = [lemma, gloss]
+    for st in list(lem):  # "G2424G" is also findable as "G2424"
+        base = re.sub(r'[A-Za-z]$', '', st)
+        if base != st and base not in lem:
+            lem[base] = lem[st]
+    (OUT / 'lemmas.json').write_text(json.dumps({'meta': meta, 'l': lem}, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
     (OUT / 'morph.json').write_text(json.dumps({'meta': meta, 'm': morph}, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
-    print(f'forms: {len(forms)}  grammar codes used: {len(used)}  explained: {len(morph)}  missing: {len(missing)}')
+    print(f'forms: {len(forms)}  grammar codes used: {len(used)}  explained: {len(morph)}  missing: {len(missing)}  lemmas: {len(lem)}')
     if missing:
         print('codes with no TEGMC entry:', ' '.join(missing[:40]))
-    for w in ('ἐτέλεσεν', 'συνετέλεσεν', 'τετέλεσται', 'τελεσθήσεται', 'διατάσσων', 'καὶ'):
+    for w in ('ἐτέλεσεν', 'συνετέλεσεν', 'τετέλεσται', 'λόγους', 'διατάσσων', 'καὶ'):
         print(w, '->', forms.get(key(w)), file=sys.stdout)
+    for st in ('G5055', 'G3056', 'G2097', 'G2424'):
+        print(st, '->', lem.get(st))
+    print('V-AAI-3S ->', morph.get('V-AAI-3S'))
 
 
 if __name__ == '__main__':

@@ -7,7 +7,7 @@
  */
 (function (global) {
   'use strict';
-  let loading = null, FORMS = null, MORPH = null, BARE = null;
+  let loading = null, FORMS = null, MORPH = null, BARE = null, LEMMAS = null;
 
   /** Same as key() in tools/build_forms.py: NFC, lower case, grave → acute, Greek letters and marks only. */
   function key(word) {
@@ -20,11 +20,13 @@
   function load() {
     if (!loading) {
       loading = Promise.all([
-        fetch('data/forms.json?v=1').then(r => r.json()),
-        fetch('data/morph.json?v=1').then(r => r.json())
-      ]).then(([f, m]) => {
+        fetch('data/forms.json?v=2').then(r => r.json()),
+        fetch('data/morph.json?v=2').then(r => r.json()),
+        fetch('data/lemmas.json?v=1').then(r => r.json())
+      ]).then(([f, m, l]) => {
         FORMS = f.f;
         MORPH = m.m;
+        LEMMAS = l.l;
         BARE = new Map();
         for (const k of Object.keys(FORMS)) {
           const b = bare(k);
@@ -51,19 +53,28 @@
   }
 
   /** Explain one grammar code; compound codes ("A-NUI + G3638=A-NUI") are explained part by part. */
-  function explain(code) {
+  function explain([code, strongs]) {
     const parts = code.split(' + ').map(p => p.replace(/^G\d+[A-Za-z]?=/, ''));
     const known = parts.map(p => MORPH[p]).filter(Boolean);
-    if (!known.length) return { code, phrase: code, description: '' };
-    return {
-      code,
+    const lem = (strongs && (LEMMAS[strongs] || LEMMAS[strongs.replace(/[A-Za-z]$/, '')])) || null;
+    const out = { code, strongs: strongs || null, lemma: lem ? lem[0] : null, gloss: lem ? lem[1] : null };
+    if (!known.length) return Object.assign(out, { phrase: code, description: '', example: '' });
+    return Object.assign(out, {
       phrase: known.map(m => plainPhrase(m[0])).join(' + '),
-      description: known.map(m => m[1]).join(' + ')
-    };
+      description: known.map(m => m[1]).join(' + '),
+      example: known.length === 1 ? (known[0][2] || '') : ''
+    });
+  }
+
+  /** STEP Bible's dictionary form and short gloss for a Strong's number, once the data has loaded. */
+  function glossFor(strongs) {
+    if (!LEMMAS || !strongs) return null;
+    const l = LEMMAS[strongs] || LEMMAS[strongs.replace(/[A-Za-z]$/, '')];
+    return l ? { lemma: l[0], gloss: l[1] } : null;
   }
 
   /**
-   * Look a word up. Resolves to { readings: [{code, phrase, description}], loose }
+   * Look a word up. Resolves to { readings: [{code, strongs, lemma, gloss, phrase, description, example}], loose }
    * (loose = matched only without accent marks), or { readings: [] } if it isn't an NT form.
    */
   async function lookup(word) {
@@ -73,12 +84,13 @@
     if (!codes) {
       const alts = BARE.get(bare(k)) || [];
       if (alts.length) {
-        codes = [...new Set(alts.flatMap(a => FORMS[a]))];
+        const seen = new Set();
+        codes = alts.flatMap(a => FORMS[a]).filter(r => !seen.has(r.join('|')) && seen.add(r.join('|')));
         loose = true;
       }
     }
     return { readings: (codes || []).slice(0, 4).map(explain), more: codes ? Math.max(0, codes.length - 4) : 0, loose };
   }
 
-  global.LexieForms = { lookup, key, plainPhrase, load };
+  global.LexieForms = { lookup, key, plainPhrase, load, glossFor, ready: () => !!LEMMAS };
 })(window);

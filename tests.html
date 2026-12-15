@@ -20,16 +20,17 @@
 <ul id="list"></ul>
 <div id="sandbox"></div>
 
-<script src="js/parse.js?v=20"></script>
-<script src="js/greek.js?v=20"></script>
-<script src="js/glossary.js?v=20"></script>
-<script src="js/tokens.js?v=20"></script>
-<script src="js/layout.js?v=20"></script>
-<script src="js/forms.js?v=20"></script>
-<script src="js/verses.js?v=20"></script>
-<script src="js/pop.js?v=20"></script>
-<script src="js/render.js?v=20"></script>
-<script src="js/store.js?v=20"></script>
+<script src="js/parse.js?v=21"></script>
+<script src="js/greek.js?v=21"></script>
+<script src="js/glossary.js?v=21"></script>
+<script src="js/tokens.js?v=21"></script>
+<script src="js/layout.js?v=21"></script>
+<script src="js/forms.js?v=21"></script>
+<script src="js/meaning.js?v=21"></script>
+<script src="js/verses.js?v=21"></script>
+<script src="js/pop.js?v=21"></script>
+<script src="js/render.js?v=21"></script>
+<script src="js/store.js?v=21"></script>
 <script>
 (async function () {
   'use strict';
@@ -418,6 +419,57 @@
     const frag = LexieRender.renderSpans('Revelation 20:3, 5; Sirach 7:25');
     const chips = [...frag.querySelectorAll('.ref')];
     eq(chips.map(c => c.dataset.pop || ''), ['verse', 'verse', ''], 'Apocrypha has no verse card');
+  });
+
+  /* ---------- Word meanings and the chosen short meaning ---------- */
+  await atest('forms: a reading knows its dictionary form, Strong\'s, gloss and STEP example', async () => {
+    const r = (await LexieForms.lookup('ἐτέλεσεν')).readings[0];
+    eq([r.strongs, LexieParse.matchKey(r.lemma), r.gloss], ['G5055', LexieParse.matchKey('τελέω'), 'to finish'], 'word data');
+    ok(/taught/.test(r.example), 'example: ' + r.example);
+    const gl = LexieForms.glossFor('G3056');
+    eq([LexieParse.matchKey(gl.lemma), gl.gloss], [LexieParse.matchKey('λόγος'), 'word'], 'glossFor');
+  });
+  test('glossary: single grammar words for the word card', () => {
+    eq(LexieGlossary.lookupWord('aorist').key, 'aorist', 'aorist');
+    eq(LexieGlossary.lookupWord('3rd person singular').key, 'person', '3rd person singular');
+    eq(LexieGlossary.lookupWord('Participle').key, 'participle', 'case-insensitive');
+    eq(LexieGlossary.lookupWord('verb'), null, 'not explained yet');
+  });
+  test('meaning: Default, Picked, My note, and a stale pick falls back', () => {
+    const st = LexieStore.create(memory()); st.save(BASIC);
+    let rec = st.get('G0000');
+    eq(LexieMeaning.effective(rec), { text: 'first meaning', source: 'thayer' }, 'default');
+    rec = st.setPick('G0000', { type: 'sense', key: '2-α' });
+    eq([LexieMeaning.effective(rec).text, LexieMeaning.effective(rec).source], ['sub one', 'picked'], 'picked 2α');
+    st.setNote('G0000', '3', 'my words for three');
+    rec = st.setPick('G0000', { type: 'note' });
+    eq([LexieMeaning.effective(rec).text, LexieMeaning.effective(rec).source], ['my words for three', 'note'], 'note');
+    rec = st.setPick('G0000', { type: 'sense', key: '9' });
+    eq(LexieMeaning.effective(rec).source, 'thayer', 'a pick that matches nothing falls back to Default');
+    eq(st.setPick('G0000', { type: 'sense', key: '../x' }).pick, null, 'bad key cleaned');
+  });
+  await atest('meaning: STEP Bible\'s short gloss when Lexie can\'t read Thayer', async () => {
+    await LexieForms.load();
+    const st = LexieStore.create(memory()); st.save('STRONGS G3056:\nλόγος, -ου (no meanings Lexie can read)\n');
+    eq(LexieMeaning.effective(st.get('G3056')), { text: 'word', source: 'step' }, 'step fallback');
+  });
+  test('store: the chosen meaning survives saving again and Export/Import', () => {
+    const a = LexieStore.create(memory()); a.save(BASIC); a.setPick('G0000', { type: 'sense', key: '3' }); a.save(BASIC);
+    eq(a.get('G0000').pick, { type: 'sense', key: '3' }, 'kept on re-save');
+    const b = LexieStore.create(memory()); b.importJSON(a.exportJSON());
+    eq(b.get('G0000').pick, { type: 'sense', key: '3' }, 'imported');
+  });
+  test('At a glance: Default / My note / Picked switch and a Use button per line', () => {
+    const st = LexieStore.create(memory()); st.save(BASIC);
+    let picked = null;
+    const art = renderEntry(parseEntry(BASIC), { record: st.get('G0000'), notes: {}, onNote: () => null,
+      onPick: p => { picked = p; return st.setPick('G0000', p); } });
+    document.getElementById('sandbox').replaceChildren(art);
+    eq([...art.querySelectorAll('.seg button')].map(b => b.textContent), ['Default', 'My note', '☆ Picked'], 'switch');
+    eq(art.querySelectorAll('.glance-list .use').length, 5, 'a Use button on each line');
+    art.querySelectorAll('.glance-list .use')[1].click();
+    eq(picked, { type: 'sense', key: '2' }, 'Use picks that meaning');
+    ok(checkFidelity(document.querySelector('#sandbox .entry'), BASIC).ok, 'fidelity');
   });
 
   // Real BLB sample: only on this PC (samples/ is gitignored).

@@ -4,6 +4,8 @@
  * (lemma, Strong's number) is worked out again from it, never trusted from a file.
  * One entry per Strong's number: saving the same word again updates it (and keeps your notes).
  * notes: your own one-line summaries, by meaning (key = the sense path, e.g. "2-α").
+ * pick: which short meaning to show: none (Default: Thayer, or STEP's gloss as a fallback),
+ *   { type: 'note' } (your first note) or { type: 'sense', key: '2-α' } (a meaning you picked).
  * Imported files are untrusted: every field is checked, and anything odd is skipped.
  */
 (function (global) {
@@ -25,6 +27,14 @@
     return out;
   }
 
+  /** Keep only a well-formed pick, else none (Default). */
+  function cleanPick(p) {
+    if (!p || typeof p !== 'object') return null;
+    if (p.type === 'note') return { type: 'note' };
+    if (p.type === 'sense' && typeof p.key === 'string' && RE_NOTE_KEY.test(p.key)) return { type: 'sense', key: p.key };
+    return null;
+  }
+
   function create(storage) {
     function read() {
       try {
@@ -44,7 +54,7 @@
     }
 
     /** Build a clean record from pasted text: only raw and the dates come from outside. */
-    function record(raw, id, savedAt, updatedAt, notes) {
+    function record(raw, id, savedAt, updatedAt, notes, pick) {
       const entry = LexieParse.parseEntry(raw);
       const strongs = entry.strongs && RE_STRONGS.test(entry.strongs) ? entry.strongs : null;
       return {
@@ -55,7 +65,8 @@
         raw,
         savedAt,
         updatedAt,
-        notes: cleanNotes(notes)
+        notes: cleanNotes(notes),
+        pick: cleanPick(pick)
       };
     }
 
@@ -106,6 +117,7 @@
         rec.id = all[i].id;
         rec.savedAt = all[i].savedAt;
         rec.notes = cleanNotes(all[i].notes);
+        rec.pick = cleanPick(all[i].pick);
         all[i] = rec;
       } else {
         all.push(rec);
@@ -129,6 +141,25 @@
       return e;
     }
 
+    /** Choose the short meaning: null = Default, { type: 'note' }, or { type: 'sense', key }. */
+    function setPick(id, pick) {
+      const all = read();
+      const e = all.find(x => x.id === id);
+      if (!e) return null;
+      e.pick = cleanPick(pick);
+      e.updatedAt = Date.now();
+      write(all);
+      return withMeaning(e);
+    }
+
+    /** The saved entry for a Strong's number ("G2424G" also finds "G2424"), or null. */
+    function byStrongs(strongs) {
+      if (!strongs) return null;
+      const base = strongs.replace(/[A-Za-z]$/, '');
+      const e = read().find(x => x.strongs === strongs || x.strongs === base);
+      return e ? withMeaning(e) : null;
+    }
+
     function remove(id) {
       write(read().filter(e => e.id !== id));
     }
@@ -147,7 +178,7 @@
       for (const e of data.entries.slice(0, MAX_ENTRIES)) {
         if (!valid(e)) { out.skipped++; continue; }
         const rec = record(e.raw, /^[A-Za-z0-9_-]{1,40}$/.test(e.id) ? e.id : null,
-          Math.min(e.savedAt, Date.now()), Math.min(e.updatedAt, Date.now()), e.notes);
+          Math.min(e.savedAt, Date.now()), Math.min(e.updatedAt, Date.now()), e.notes, e.pick);
         const i = all.findIndex(x => x.id === rec.id || x.raw === rec.raw);
         if (i < 0) { all.push(rec); out.added++; }
         else if (rec.updatedAt > all[i].updatedAt) { rec.id = all[i].id; all[i] = rec; out.updated++; }
@@ -157,7 +188,7 @@
       return out;
     }
 
-    return { list, get, save, setNote, remove, exportJSON, importJSON, setLast, last, KEY, noteKey: path => path.join('-') };
+    return { list, get, save, setNote, setPick, byStrongs, remove, exportJSON, importJSON, setLast, last, KEY, noteKey: path => path.join('-') };
   }
 
   let store = null;

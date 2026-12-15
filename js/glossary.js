@@ -143,7 +143,7 @@
       sources: [S.subjunctive]
     },
     {
-      key: 'person', kind: 'grammar', match: [/[123]\s+person\s+(?:singular|plural)/, /[123]\s+person/],
+      key: 'person', kind: 'grammar', match: [/[123](?:st|nd|rd)?\s+person\s+(?:singular|plural)/, /[123](?:st|nd|rd)?\s+person/],
       short: m => {
         const n = (m.match(/[123]/) || ['3'])[0];
         const plural = /plural/.test(m), singular = /singular/.test(m);
@@ -224,5 +224,17 @@
     return out;
   }
 
-  global.LexieGlossary = { TERMS, get: k => BY_KEY.get(k), find, usedAsGrammar };
+  /** The term a single grammar word stands for ("aorist", "3rd person singular"), ignoring context; or null. */
+  function lookupWord(word) {
+    const w = String(word).trim();
+    if (!w) return null;
+    for (const t of TERMS) {
+      for (const m of t.match) {
+        if (m instanceof RegExp ? new RegExp('^(?:' + m.source + ')$', 'i').test(w) : m.toLowerCase() === w.toLowerCase()) return t;
+      }
+    }
+    return null;
+  }
+
+  global.LexieGlossary = { TERMS, get: k => BY_KEY.get(k), find, usedAsGrammar, lookupWord };
 })(window);

@@ -29,10 +29,15 @@ Lexie makes old Greek lexicon entries (Thayer's, as read on Blue Letter Bible) e
 - **MVP step 7 done** (15 Dec 2026): Luke chose **his own notes** (no AI). Each meaning has "✎ Add your own summary"; a note shows above Thayer's text ("My note") and under that line in At a glance, is saved with the entry (`notes`, key = sense path like `2-α`, max 1000 characters), and goes with Export/Import (checked on import). 
 - **Step 7b done** (15 Dec 2026): start screen with a first-visit welcome and how-to, a Continue card (last word opened), saved words first with their short meaning, Add a new entry, Open file / drag-and-drop (.txt entries, several at once, and Lexie exports; warns when a .txt lost its Greek to "?"), a Saved words menu while reading, the Back button (`#G5055` history steps; a fresh load always starts on the start screen), wider layout (text rows capped at 100ch), and a tab icon (`icons/favicon.svg`): Luke chose a round parchment badge with a Times-style serif λ in red ink, drawn as SVG shapes (no font file, so it looks the same everywhere and has no font licence). 
 - **MVP step 8 done** (15 Dec 2026): installable app (`manifest.webmanifest`, PNG icons drawn by `tools/make_icons.py`, `sw.js` offline helper, "Install app" button where the browser offers it); an "About Lexie, credits and notices" pill at the bottom of every page (credits, NET notice, KJV, install tips incl. iPhone's separate storage); "Source and copyright" now sits under the verse list; the row where each meaning starts has a band; PC width 1040px (Luke: between the old 860 and 1240). Next: **the walk-through with Luke**, and the parked to-do **"a simpler way to add a word"** (options and questions in `PLAN.md`; Luke parked it on 15 Dec 2026 as the next to-do, so don't start it until he says).
+- **Word meanings and the chosen short meaning** (16 Dec 2026, from Luke's phone feedback):
+  - Every Greek word card starts with a short meaning. For a word saved in Lexie (matched by Strong's), it's that entry's chosen meaning, with "Open … →". Otherwise it's STEP Bible's short gloss (from TAGNT, already downloaded; Luke chose this over a TBESG download).
+  - The form line's grammar words are pills that open in the same card, with ← Back. STEP's description (CAPS shown as bold) and example ("Like: he/she/it taught") are underneath.
+  - Each saved entry's short meaning: **Default** (Thayer as Lexie reads it; STEP's short gloss if Lexie can't), **My note** (first note in outline order) or **☆ Picked** (☆ Use on any line of At a glance). Stored as `pick`. Shown in Saved words, Continue, At a glance and word cards. Logic is in `js/meaning.js`.
+  - **Parsing will keep improving** (Luke, 16 Dec): when an entry reads wrongly, add it to `samples/` and fix the parser, with a test.
 - **After step 8, Luke wants to walk through the whole app together** for ideas and changes before anything else.
 - **Design review (16 Dec 2026, while Luke was away):** `DESIGN-REVIEW.md` (UX and visual suggestions, ranked A/B/C, plus a theme system) and `design/themes.html` (5 theme options as mock previews: Parchment, Lamplight, Codex, Clear, High contrast). Nothing in the app was changed for it. Go through it with Luke in the walk-through.
 - STEPBible data (TAGNT, TEGMC) was downloaded with Luke's OK on 15 Dec 2026 into `tools/stepbible-src/` (gitignored). Only the lists built from it (`data/*.json`) are committed, never the files themselves (their header asks that). Rebuild: `python -I tools/build_forms.py` from the repo root. Credit: STEPBible.org, based on work at Tyndale House Cambridge, CC BY 4.0, link STEPBible.github.io/STEPBible-Data.
-- `samples/G5055.txt` (τελέω) is the test entry. Tests: open `/tests.html` on the local server (68 pass as of 16 Dec 2026).
+- `samples/G5055.txt` (τελέω) is the test entry. Tests: open `/tests.html` on the local server (74 pass as of 16 Dec 2026).
 
 ## Rule sources: what is checked and what is still open
 - **Checked:** Thayer's edition sigla (L, T, Tr, WH, R/Rec, G/Grsb, KC) from the "Explanations and Abbreviations" in the 1889 lexicon (archive.org OCR). Modern Greek letter values from Wikipedia "Romanization of Greek" (Modern Greek IPA column). SBL transliteration η = ē, ω = ō, υ = u or y, and that iota subscript isn't transliterated. BLB verse URLs `https://www.blueletterbible.org/kjv/<key>/<ch>/<v>/` (opened for jhn, phl and jde; eph, 3jo and rev seen in BLB's own links).
@@ -49,8 +54,10 @@ Lexie makes old Greek lexicon entries (Thayer's, as read on Blue Letter Bible) e
 | `js/greek.js` | `LexieGreek`: transliteration (SBL style), syllables, and Erasmian/modern easy-read respelling, all by rules |
 | `js/glossary.js` | `LexieGlossary`: grammar words and abbreviations with cards and sources; `find(text)` with longest-match and the grammar-context rule |
 | `js/forms.js` | `LexieForms.lookup(word)`: loads `data/forms.json` + `data/morph.json` on first use; exact key, then an accent-free fallback (`loose`) |
+| `js/meaning.js` | `LexieMeaning.effective(record)`: the short meaning to show (picked › note › Thayer › STEP) and its source |
+| `data/lemmas.json` | Strong's → [dictionary form, short gloss], built from TAGNT by `tools/build_forms.py` |
 | `js/verses.js` | `LexieVerses`: NET (labs.bible.org) / KJV (bible-api.com) verse text with a device cache, STEP links (OSIS book names), preferred Bible in localStorage `lexie_bible` |
-| `data/forms.json`, `data/morph.json` | Built from STEPBible data by `tools/build_forms.py`; don't hand-edit |
+| `data/forms.json`, `data/morph.json` | Built from STEPBible data by `tools/build_forms.py`; don't hand-edit. forms: word → [[grammar code, Strong's], …]; morph: code → [phrase, description, example] |
 | `js/tokens.js` | `LexieTokens`: text → spans (`greek`, `ref`, `sigla`, `term`, `text`). Book list with BLB keys, edition names, `verseUrl()` |
 | `js/layout.js` | `LexieLayout.splitRows()`: rows at `;` outside brackets (bare refs join the row before), folds classical and grammar-only bracket groups |
 | `js/pop.js` | `LexiePop`: the shared hover/tap card (bottom sheet on phones); kinds registered in render.js |
@@ -80,7 +87,7 @@ Lexie makes old Greek lexicon entries (Thayer's, as read on Blue Letter Bible) e
 - Offline was tested by stopping the local server and reloading: the saved word opened and word forms loaded from the offline copy.
 - The Claude app's browser pane can't register service workers on external sites (bridging-terms fails the same way, "An unknown error occurred when fetching the script"), so the live install/offline check has to be done in a real browser (Chrome/Edge/phone). On localhost it registers fine.
 - The lemma is the first Greek word of the head, whatever follows it: G2097 starts `εὐαγγελίζω: 1 aorist …` (a colon), which showed as "Untitled entry" until 16 Dec. Saved entries without a lemma get one worked out again when listed.
-- Scripts and `CACHE` in `sw.js` are now v19. The Lexie logo/name in the top bar is a home link, lined up with the page content.
+- Scripts and `CACHE` in `sw.js` are now v21; data files forms/morph v2, lemmas v1. The Lexie logo/name in the top bar is a home link, lined up with the page content.
 - **Sense levels** (since 16 Dec, from G2097): A. B. › I. II. (Roman) › 1. 2. › a. b. › α. β. › aa. bb. A marker nests under the nearest open higher level and must continue its siblings' sequence; a new top-level sequence can't start after other top-level meanings (so "A. V. …" at a line start stays text). Senses can start with A., I. or 1.
 - **Short meaning**: a plain "to …" definition in the head (`entry.definition`, e.g. G2097 "to bring good news, to announce glad tidings") wins over the first meaning's gloss; the forms table labels that row **Meaning**. "word: first form" in the head is split into two forms rows.
 - `samples/G2097.txt` (εὐαγγελίζω) is the second test entry.
@@ -89,6 +96,7 @@ Lexie makes old Greek lexicon entries (Thayer's, as read on Blue Letter Bible) e
 ## Change log
 - 14 Dec 2026: project set up, plan written, glossary pill design with checked sources (Smyth §542, UGG, SBLGNT Matt 7:28).
 - 14 Dec 2026: MVP step 1: parser, Clean/Original/Side-by-side views, fidelity check, browser tests.
+- 16 Dec 2026: word cards show a short meaning (your chosen one, or STEP's gloss), tappable grammar words with Back, STEP's example; choose each entry's short meaning (Default / My note / ☆ Picked).
 - 15 Dec 2026: MVP step 8: installable and offline (manifest, icons, service worker, install button), About/credits pill, Source under the verse list, meaning-start bands, width 1040px.
 - 15 Dec 2026: step 7b: start screen (welcome, Continue, saved words with meanings, open file, drag-and-drop), word menu, Back button, wider layout, tab icon.
 - 15 Dec 2026: MVP step 7: your own notes per meaning, on the card and in At a glance, saved and exported.

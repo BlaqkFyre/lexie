@@ -209,17 +209,15 @@
   const senseId = path => 'sense-' + path.join('-');
   const noteKey = path => path.join('-');
 
-  /* ---------- Your notes (one-line summaries you write yourself) ---------- */
-  // Set by renderEntry: { notes: {key: text}, onNote(key, text) -> notes } or null when saving isn't possible.
+  /* ---------- Your notes and your chosen short meaning ---------- */
+  // Set by renderEntry for saved entries: { rec, notes, onNote(key, text) -> notes, onPick(pick) -> record }.
   let noteCtx = null;
+  let glanceSenses = null;
 
-  function glanceNote(key) {
-    const li = document.querySelector(`.glance-list li[data-key="${CSS.escape(key)}"]`);
-    if (!li) return;
-    const old = li.querySelector('.glance-note');
-    if (old) old.remove();
-    const t = noteCtx && noteCtx.notes[key];
-    if (t) li.append(ui('span', 'glance-note', '✎ ' + t));
+  /** Redraw At a glance after a note or the chosen meaning changed. */
+  function refreshGlance() {
+    const old = document.querySelector('.card.glance');
+    if (old && glanceSenses) old.replaceWith(renderGlance(glanceSenses));
   }
 
   function noteBox(key) {
@@ -258,8 +256,9 @@
       save.type = cancel.type = 'button';
       const done = text => {
         ctx.notes = ctx.onNote(key, text) || ctx.notes;
+        ctx.rec.notes = ctx.notes;
         view();
-        glanceNote(key);
+        refreshGlance();
       };
       save.addEventListener('click', () => done(ta.value));
       cancel.addEventListener('click', view);
@@ -290,9 +289,51 @@
     return cut.slice(0, cut.lastIndexOf(' ')) + ' …';
   }
 
+  /** The Default / My note / Picked switch at the top of At a glance (saved entries only). */
+  function meaningChooser(ctx) {
+    const rec = ctx.rec, M = LexieMeaning;
+    const pick = rec.pick;
+    if (pick && pick.type === 'sense') ctx.lastSense = pick.key;
+    const eff = M.effective(rec);
+    const mode = !pick ? 'default' : pick.type === 'note' && eff.source === 'note' ? 'note'
+      : pick.type === 'sense' && eff.source === 'picked' ? 'picked' : 'default';
+    const box = document.createElement('div');
+    box.className = 'choose';
+    box.append(ui('span', 'choose-lab', 'Short meaning:'));
+    const seg = document.createElement('span');
+    seg.className = 'seg';
+    seg.setAttribute('role', 'group');
+    seg.setAttribute('aria-label', 'Where the short meaning comes from');
+    const opt = (label, on, enabled, title, act) => {
+      const b = ui('button', on ? 'on' : '', label);
+      b.type = 'button';
+      b.setAttribute('aria-pressed', String(on));
+      b.disabled = !enabled;
+      if (title) b.title = title;
+      b.addEventListener('click', act);
+      seg.append(b);
+    };
+    const set = p => { ctx.rec = ctx.onPick(p) || ctx.rec; refreshGlance(); };
+    opt('Default', mode === 'default', true, 'Thayer, as Lexie reads it (STEP Bible’s short gloss if Lexie can’t)', () => set(null));
+    opt('My note', mode === 'note', !!M.firstNote(rec), M.firstNote(rec) ? 'Your first note' : 'Write a note on a meaning first',
+      () => set({ type: 'note' }));
+    opt('☆ Picked', mode === 'picked', !!ctx.lastSense, ctx.lastSense ? 'The meaning you picked' : 'Tap ☆ on a line below to pick it',
+      () => set({ type: 'sense', key: ctx.lastSense }));
+    box.append(seg);
+    const now = ui('span', 'choose-now', '');
+    now.append(ui('b', '', 'Now'), eff.text || 'No short meaning found yet');
+    if (eff.source) now.append(ui('small', 'choose-src', ' · ' + M.LABELS[eff.source]));
+    box.append(now);
+    return { box, eff, mode };
+  }
+
   function renderGlance(senses) {
+    glanceSenses = senses;
     const c = card('glance', 'At a glance');
     c.setAttribute('data-ui', '');
+    const ctx = noteCtx;
+    const chooser = ctx && ctx.rec.raw ? meaningChooser(ctx) : null; // needs the saved record
+    if (chooser) c.append(chooser.box);
     const ol = document.createElement('ol');
     ol.className = 'glance-list';
     const walk = (list, path) => {
@@ -307,6 +348,21 @@
         const label = p.map((l, i) => (i && /^[A-Z]+$/.test(p[i - 1]) ? '.' : '') + l).join('');
         a.append(ui('span', 'marker', label), ' ', ui('span', '', glanceText(s)));
         li.append(a);
+        if (chooser) {
+          const key = noteKey(p);
+          const using = chooser.mode === 'picked' && chooser.eff.key === key;
+          if (using) li.classList.add('picked');
+          const use = ui('button', 'use' + (using ? ' on' : ''), using ? '★' : '☆');
+          use.type = 'button';
+          use.append(ui('span', 'use-word', using ? ' Using' : ' Use'));
+          use.title = using ? 'This is the short meaning (tap to go back to Default)' : 'Use this as the short meaning';
+          use.setAttribute('aria-pressed', String(using));
+          use.addEventListener('click', () => {
+            ctx.rec = ctx.onPick(using ? null : { type: 'sense', key }) || ctx.rec;
+            refreshGlance();
+          });
+          li.append(use);
+        }
         const t = noteCtx && noteCtx.notes[noteKey(p)];
         if (t) li.append(ui('span', 'glance-note', '✎ ' + t));
         ol.append(li);
@@ -432,7 +488,12 @@
 
   /** opts.notes / opts.onNote turn on your own notes (only for entries saved on the device). */
   function renderEntry(entry, opts) {
-    noteCtx = opts && opts.onNote ? { notes: Object.assign({}, opts.notes), onNote: opts.onNote } : null;
+    noteCtx = opts && opts.onNote ? {
+      rec: Object.assign({ notes: {} }, opts.record || {}, { notes: Object.assign({}, opts.notes || (opts.record && opts.record.notes)) }),
+      notes: Object.assign({}, opts.notes || (opts.record && opts.record.notes)),
+      onNote: opts.onNote,
+      onPick: opts.onPick || (() => null)
+    } : null;
     const art = document.createElement('article');
     art.className = 'entry';
     const title = document.createElement('header');
@@ -514,10 +575,53 @@
     return dd;
   }
 
+  /** "verb, aorist, active, …" with each grammar word Lexie can explain as a tappable pill. */
+  function formPhrase(phrase) {
+    const p = document.createElement('p');
+    p.className = 'pop-form-phrase';
+    p.setAttribute('data-ui', '');
+    phrase.split(/(,\s*|\s\+\s)/).forEach(part => {
+      const t = /^(,\s*|\s\+\s)$/.test(part) ? null : LexieGlossary.lookupWord(part);
+      if (t && !t.pending) {
+        const b = ui('button', 'term term-' + t.kind, part);
+        b.type = 'button';
+        b.dataset.pop = 'term';
+        b.dataset.key = t.key;
+        p.append(b);
+      } else p.append(part);
+    });
+    return p;
+  }
+
+  /** STEP's description: its CAPITAL words are emphasis, shown bold in normal case. */
+  function stepDescription(text) {
+    const p = ui('p', 'pop-small', '');
+    text.split(/\b([A-Z]{2,}(?:\s+[A-Z]{2,})*)\b/).forEach((part, i) => {
+      if (i % 2) p.append(ui('b', '', part.toLowerCase())); else if (part) p.append(part);
+    });
+    return p;
+  }
+
+  /** STEP's example, e.g. "_he/she/it taught _": the underscored words are the ones in this form. */
+  function stepExample(text) {
+    const p = ui('p', 'pop-example-step', '');
+    p.append('Like: “');
+    text.split('_').forEach((part, i) => {
+      const t = i === text.split('_').length - 1 ? part.replace(/\s+$/, '') : part;
+      if (i % 2) p.append(ui('u', '', t.trim())); else if (t) p.append(t);
+    });
+    p.append('”');
+    return p;
+  }
+
   LexiePop.register('greek', el => {
-    const g = G.info(el.textContent);
+    const word = el.textContent;
+    const g = G.info(word);
     const f = document.createDocumentFragment();
     f.append(ui('div', 'pop-word', g.word));
+    // The word's short meaning: yours if you've saved this word in Lexie, else STEP Bible's short gloss.
+    const meaning = ui('div', 'pop-meaning', '');
+    f.append(meaning);
     const dl = document.createElement('dl');
     dl.className = 'pop-facts';
     row(dl, 'Transliteration', g.translit, 'pop-translit');
@@ -535,20 +639,22 @@
     form.setAttribute('data-ui', '');
     form.append(ui('div', 'pop-label', 'Form'), ui('p', 'pop-small', 'Looking it up…'));
     f.append(form);
-    LexieForms.lookup(el.textContent).then(res => {
+    LexieForms.lookup(word).then(res => {
       if (LexiePop.current() !== el) return;
+      fillMeaning(meaning, res.readings);
       form.replaceChildren(ui('div', 'pop-label', 'Form'));
       if (!res.readings.length) {
         form.append(ui('p', 'pop-small', 'Not a New Testament form, so no grammar details.'));
       } else {
         if (res.readings.length > 1) form.append(ui('p', 'pop-small', 'This spelling can be read more than one way:'));
         for (const r of res.readings) {
-          form.append(ui('p', 'pop-form-phrase', r.phrase));
-          if (r.description) form.append(ui('p', 'pop-small', r.description));
+          form.append(formPhrase(r.phrase));
+          if (r.description) form.append(stepDescription(r.description));
+          if (r.example) form.append(stepExample(r.example));
         }
         if (res.more) form.append(ui('p', 'pop-small', `…and ${res.more} more.`));
         if (res.loose) form.append(ui('p', 'pop-note', 'Matched without accent marks, since the paste has none or different ones.'));
-        form.append(ui('p', 'pop-note', 'Form from STEP Bible (Tyndale House), CC BY 4.0.'));
+        form.append(ui('p', 'pop-note', 'Meaning, form and example from STEP Bible (Tyndale House), CC BY 4.0.'));
       }
       LexiePop.place();
     }).catch(() => {
@@ -557,6 +663,31 @@
     });
     return f;
   });
+
+  /** The meaning line at the top of a word card. */
+  function fillMeaning(box, readings) {
+    box.replaceChildren();
+    const r0 = readings.find(r => r.strongs);
+    if (!r0) return;
+    const saved = global.LexieStore && LexieStore.byStrongs ? LexieStore.byStrongs(r0.strongs) : null;
+    if (saved) {
+      const eff = LexieMeaning.effective(saved);
+      box.append(ui('span', 'pop-meaning-text', eff.text || r0.gloss || ''));
+      box.append(ui('small', 'pop-meaning-src', ` · your meaning for ${saved.lemma || r0.lemma}`));
+      const open = ui('button', 'pop-open', `Open ${saved.lemma || r0.lemma} →`);
+      open.type = 'button';
+      open.addEventListener('click', () => {
+        LexiePop.hide();
+        document.dispatchEvent(new CustomEvent('lexie-open', { detail: { id: saved.id } }));
+      });
+      box.append(' ', open);
+    } else if (r0.gloss) {
+      box.append(ui('span', 'pop-meaning-text', r0.gloss));
+      box.append(ui('small', 'pop-meaning-src', ` · ${r0.lemma ? 'from ' + r0.lemma + ', ' : ''}STEP Bible short gloss`));
+    }
+    const others = [...new Set(readings.filter(r => r.strongs && r.lemma && r.strongs !== r0.strongs).map(r => r.lemma))];
+    if (others.length) box.append(ui('div', 'pop-note', 'Can also be a form of ' + others.join(', ') + '.'));
+  }
 
   LexiePop.register('verse', el => {
     const ref = { key: el.dataset.key, book: el.dataset.book, chapter: +el.dataset.chapter, verse: +el.dataset.verse };
