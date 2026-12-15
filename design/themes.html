@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lexie: theme options</title>
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/svg+xml" href="../icons/favicon.svg?v=2">
+<style>
+  /* ---------- The page around the previews ---------- */
+  body { margin: 0; padding: 1.2rem; background: #e9e6df; color: #23201b; font-family: "Segoe UI", system-ui, sans-serif; }
+  .intro { max-width: 70rem; margin: 0 auto 1rem; }
+  .intro h1 { margin: 0 0 .3rem; font-size: 1.3rem; }
+  .intro p { margin: .2rem 0; color: #5d564b; max-width: 85ch; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(460px, 1fr)); gap: 1.2rem; max-width: 98rem; margin: 0 auto; }
+  @media (max-width: 520px) { .grid { grid-template-columns: 1fr; } body { padding: .6rem; } }
+  .label { font-weight: 700; margin: 0 0 .35rem; }
+  .label small { font-weight: 400; color: #5d564b; }
+
+  /* ---------- Theme tokens (the same names the app would use) ---------- */
+  .t-parchment {
+    --surface: #f6f4ef; --raised: #fffdf8; --ink: #23201b; --muted: #6d665b; --line: #e2dccf;
+    --brand: #7a4b1e; --rubric: #a3271c; --band1: #f1e6d6; --band2: #f8f1e7;
+    --greek: #1f4e79; --greek-bg: transparent; --greek-line: #9bb7d4; --greek-hover: #e8f0f8;
+    --term: #563d84; --term-bg: #f0eaf8; --chip: #7a4b1e; --chip-bg: #f1e6d6; --focus: #7a4b1e;
+    --read: "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif; --ui: "Segoe UI", system-ui, sans-serif;
+    --radius: 10px; --size: 1rem; --label-case: uppercase;
+  }
+  .t-lamplight {
+    --surface: #1b1916; --raised: #24211d; --ink: #ece6da; --muted: #a59d8f; --line: #3a352e;
+    --brand: #e0a96a; --rubric: #e07a6a; --band1: #3a2f22; --band2: #2c261f;
+    --greek: #a9cdf0; --greek-bg: transparent; --greek-line: #4d6a86; --greek-hover: #23303d;
+    --term: #cdb8f0; --term-bg: #2e2838; --chip: #e0a96a; --chip-bg: #3a2f22; --focus: #e0a96a;
+    --read: "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif; --ui: "Segoe UI", system-ui, sans-serif;
+    --radius: 10px; --size: 1rem; --label-case: uppercase;
+  }
+  .t-codex {
+    --surface: #f4efe2; --raised: #fbf7ec; --ink: #2a2118; --muted: #7a6a55; --line: #d9ccb0;
+    --brand: #2a2118; --rubric: #a3271c; --band1: transparent; --band2: transparent;
+    --greek: #1d1a17; --greek-bg: transparent; --greek-line: #a3271c; --greek-hover: #efe3cb;
+    --term: #a3271c; --term-bg: transparent; --chip: #6b4a26; --chip-bg: transparent; --focus: #a3271c;
+    --read: "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif; --ui: "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif;
+    --radius: 3px; --size: 1.03rem; --label-case: none;
+  }
+  .t-clear {
+    --surface: #f7f8fa; --raised: #ffffff; --ink: #1e2430; --muted: #5f6b7a; --line: #e1e5ec;
+    --brand: #4338ca; --rubric: #4338ca; --band1: #eef0fb; --band2: #f6f7fd;
+    --greek: #1d4ed8; --greek-bg: transparent; --greek-line: #a5b8f0; --greek-hover: #e8eefc;
+    --term: #7c3aed; --term-bg: #f3eefe; --chip: #334155; --chip-bg: #eef1f5; --focus: #4338ca;
+    --read: Cambria, "Palatino Linotype", "Times New Roman", serif; --ui: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+    --radius: 12px; --size: 1rem; --label-case: uppercase;
+  }
+  .t-contrast {
+    --surface: #ffffff; --raised: #ffffff; --ink: #000000; --muted: #2b2b2b; --line: #000000;
+    --brand: #0033a0; --rubric: #8a0000; --band1: #e6e6e6; --band2: #f2f2f2;
+    --greek: #0033a0; --greek-bg: transparent; --greek-line: #0033a0; --greek-hover: #dfe8ff;
+    --term: #5a0080; --term-bg: transparent; --chip: #000000; --chip-bg: #ffffff; --focus: #0033a0;
+    --read: Verdana, "Segoe UI", sans-serif; --ui: Verdana, "Segoe UI", sans-serif;
+    --radius: 4px; --size: 1.15rem; --label-case: none;
+  }
+
+  /* ---------- Mock app pieces, built only from the tokens ---------- */
+  .app { background: var(--surface); color: var(--ink); border-radius: 14px; overflow: hidden; border: 1px solid rgba(0,0,0,.15);
+    font-family: var(--ui); font-size: var(--size); line-height: 1.5; }
+  .bar { display: flex; align-items: center; gap: .5rem; padding: .6rem 1rem; border-bottom: 1px solid var(--line); }
+  .bar b { font-family: var(--read); font-size: 1.3rem; color: var(--brand); }
+  .bar span { color: var(--muted); font-size: .85em; }
+  .page { padding: .9rem 1rem 1.1rem; }
+  .continue { background: var(--band1); border: 1px solid var(--line); border-radius: var(--radius); padding: .6rem .8rem; margin-bottom: .9rem; }
+  .t-codex .continue { background: var(--raised); border-left: 4px solid var(--rubric); }
+  .small-label { font-size: .7em; letter-spacing: .06em; text-transform: var(--label-case); color: var(--muted); font-weight: 700; }
+  .t-codex .small-label { font-variant: small-caps; font-size: .85em; letter-spacing: .04em; color: var(--rubric); }
+  .continue .w { font-family: var(--read); font-size: 1.4em; color: var(--greek); }
+  .continue .m { font-family: var(--read); }
+  .continue .m::after { content: "  Open →"; color: var(--brand); font-family: var(--ui); font-size: .85em; font-weight: 600; }
+  .head { margin: .2rem 0 .7rem; }
+  .head .lemma { font-family: var(--read); font-size: 2.1em; line-height: 1.1; color: var(--ink); }
+  .head .lemma:hover { text-decoration: underline dotted var(--greek-line); cursor: pointer; }
+  .head .sub { color: var(--muted); font-size: .9em; }
+  .badge { font-size: .75em; font-weight: 700; padding: .05rem .5rem; border-radius: 999px; background: var(--chip-bg); color: var(--chip); border: 1px solid var(--line); margin-left: .3rem; }
+  .saved { font-size: .78em; color: var(--muted); margin-left: .4rem; }
+  .card { background: var(--raised); border: 1px solid var(--line); border-radius: var(--radius); padding: .7rem .8rem; }
+  .sense { border-left: 3px solid var(--brand); padding-left: .7rem; margin: .4rem 0 .2rem; }
+  .t-codex .sense { border-left: 1px solid var(--line); }
+  .band { display: flex; align-items: baseline; gap: .5rem; background: var(--band1); margin-left: -.7rem; padding: .4rem .6rem .4rem .7rem;
+    border-radius: 0 8px 8px 0; font-family: var(--read); font-weight: 700; }
+  .t-codex .band { border-bottom: 1px solid var(--line); border-radius: 0; }
+  .num { min-width: 1.7rem; text-align: center; border-radius: 6px; background: var(--chip-bg); color: var(--brand); font-family: var(--ui); font-size: .85em; }
+  .t-codex .num { background: none; color: var(--rubric); font-family: var(--read); font-size: 1.15em; }
+  .t-contrast .num { border: 1px solid #000; }
+  .pencil { margin-left: auto; font-family: var(--ui); font-weight: 400; color: var(--muted); font-size: .8em; }
+  ul { list-style: none; margin: .3rem 0 0; padding: 0; font-family: var(--read); line-height: 1.7; }
+  li { padding: .3rem 0; border-top: 1px dashed var(--line); }
+  li:first-child { border-top: 0; }
+  .gk { color: var(--greek); background: var(--greek-bg); text-decoration: underline dotted var(--greek-line); text-underline-offset: .22em; border-radius: 4px; padding: 0 .1em; cursor: pointer; }
+  .gk:hover { background: var(--greek-hover); }
+  .t-contrast .gk { text-decoration: underline solid; text-decoration-thickness: 2px; }
+  .term { color: var(--term); background: var(--term-bg); border-radius: 4px; padding: 0 .2em; cursor: pointer; }
+  .t-codex .term, .t-contrast .term { text-decoration: underline; text-underline-offset: .2em; }
+  .chip { font-family: var(--ui); font-size: .8em; color: var(--chip); background: var(--chip-bg); border-radius: 999px; padding: .02rem .45rem; white-space: nowrap; }
+  .t-codex .chip { font-family: var(--read); font-size: .92em; font-style: italic; padding: 0; }
+  .t-contrast .chip { border: 1px solid #000; }
+  .p { color: var(--muted); }
+  .fold { font-family: var(--ui); font-size: .68em; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 0 .45em; vertical-align: .12em; }
+  .fn { color: var(--brand); font-size: .7em; vertical-align: super; }
+  .pop { margin-top: .9rem; background: var(--raised); border: 1px solid var(--line); border-radius: var(--radius); padding: .6rem .8rem;
+    box-shadow: 0 8px 22px rgba(0,0,0,.14); font-size: .88em; max-width: 21rem; }
+  .pop .pw { font-family: var(--read); font-size: 1.4em; color: var(--greek); }
+  .pop dl { display: grid; grid-template-columns: max-content 1fr; gap: .1rem .6rem; margin: .2rem 0; }
+  .pop dt { color: var(--muted); } .pop dd { margin: 0; }
+  .focusdemo { display: inline-block; margin-top: .8rem; font-size: .8em; color: var(--muted); }
+  .focusdemo span { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 4px; padding: 0 .2em; color: var(--ink); }
+</style>
+</head>
+<body>
+<div class="intro">
+  <h1>Lexie theme options</h1>
+  <p>The same mock entry in five themes. The sample text is written for this preview, not taken from BLB. Each theme only changes design tokens (colours, fonts, corner shapes and sizes), so any theme can be applied to the whole app. These previews also use the calmer Greek words suggested in the review: coloured text with a dotted underline that fills in on hover, instead of a filled box.</p>
+  <p>See <code>DESIGN-REVIEW.md</code> for the reasoning. The recommendation: keep Parchment + Lamplight as the automatic light/dark pair, add Codex as the signature theme, and add High contrast for accessibility.</p>
+</div>
+<div class="grid" id="grid"></div>
+
+<template id="mock">
+  <div class="app">
+    <div class="bar"><img src="../icons/favicon.svg?v=2" width="22" height="22" alt=""><b>Lexie</b><span>Greek lexicon companion</span></div>
+    <div class="page">
+      <div class="continue"><div class="small-label">Continue reading</div><span class="w">εὐαγγελίζω</span> <span class="m">to bring good news</span></div>
+      <div class="head">
+        <span class="lemma">τελέω</span><span class="badge">G5055</span><span class="saved">✓ Saved</span>
+        <div class="sub">teleō · say teh-LEH-oh · 3 meanings · 30 verse references</div>
+      </div>
+      <div class="card">
+        <div class="small-label">Meanings</div>
+        <div class="sense">
+          <div class="band"><span class="num">1</span> to bring to an end, to finish <span class="pencil">✎</span></div>
+          <ul>
+            <li><span class="gk">ἔτη</span>, <span class="term">passive</span>, of years run out, <span class="chip">Revelation 20:3</span><span class="p">,</span> <span class="chip">7</span> <span class="fold">▸ outside the NT</span><span class="p">;</span></li>
+            <li><span class="gk">τὸν</span> <span class="gk">δρόμον</span>, the course run to the end, <span class="chip">2 Timothy 4:7</span><span class="p">;</span></li>
+            <li><span class="gk">τοὺς</span> <span class="gk">λόγους</span>, when the sayings were ended, <span class="chip">Matthew 7:28</span><span class="fn">ⓘ</span><span class="p">;</span> <span class="chip">19:1</span><span class="p">;</span></li>
+          </ul>
+        </div>
+        <div class="sense">
+          <div class="band"><span class="num">2</span> to carry out, to fulfil <span class="pencil">✎</span></div>
+        </div>
+      </div>
+      <div class="pop">
+        <div class="pw">ἐτέλεσεν</div>
+        <dl><dt>Say it</dt><dd><b>eh-TEH-leh-sen</b></dd><dt>Form</dt><dd>verb, aorist, active, indicative, 3rd person singular</dd></dl>
+      </div>
+      <div class="focusdemo">Keyboard focus looks like <span>this</span></div>
+    </div>
+  </div>
+</template>
+
+<script>
+  const THEMES = [
+    ['t-parchment', 'Parchment', 'today’s light theme, refined (automatic in light mode)'],
+    ['t-lamplight', 'Lamplight', 'today’s dark theme, refined (automatic in dark mode)'],
+    ['t-codex', 'Codex', 'manuscript style: black ink, red rubrics, no pill fills'],
+    ['t-clear', 'Clear', 'modern and plain: white, slate, indigo'],
+    ['t-contrast', 'High contrast', 'accessibility: black on white, larger text, strong focus']
+  ];
+  const grid = document.getElementById('grid');
+  const tpl = document.getElementById('mock');
+  for (const [cls, name, note] of THEMES) {
+    const wrap = document.createElement('section');
+    const h = document.createElement('p');
+    h.className = 'label';
+    h.innerHTML = `${name} <small>· ${note}</small>`;
+    const app = tpl.content.firstElementChild.cloneNode(true);
+    app.classList.add(cls);
+    wrap.append(h, app);
+    grid.append(wrap);
+  }
+</script>
+</body>
+</html>
