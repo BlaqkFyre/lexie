@@ -238,6 +238,7 @@
 
   async function openFiles(files) {
     if (!files.length) return;
+    if (dlg.open) dlg.close();
     const opened = [], problems = [];
     let imported = null;
     for (const f of [...files].slice(0, 50)) {
@@ -301,7 +302,7 @@
   $('#exportBtn').addEventListener('click', () => {
     if (!Store) return;
     const n = Store.list().length;
-    if (!n) return;
+    if (!n) { $('#settingsMsg').className = 'status'; $('#settingsMsg').textContent = 'Nothing saved yet.'; return; }
     const blob = new Blob([Store.exportJSON()], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
@@ -310,21 +311,100 @@
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-    msg.className = 'status ok';
-    msg.textContent = `Exported ${n} saved word${n === 1 ? '' : 's'}. On another device, use Open file to bring them in.`;
+    const out = $('#settingsMsg');
+    out.className = 'status ok';
+    out.textContent = `Exported ${n} saved word${n === 1 ? '' : 's'}. On another device, use Import (or Open file) to bring them in.`;
   });
 
-  /* ---------- Theme and Settings buttons: placeholders until they're built ---------- */
-  let soonTimer = 0;
-  const soon = (text) => {
-    const m = $('#soonMsg');
-    m.textContent = text;
-    m.hidden = false;
-    clearTimeout(soonTimer);
-    soonTimer = setTimeout(() => { m.hidden = true; }, 2200);
-  };
-  $('#themeBtn').addEventListener('click', () => soon('Themes are coming soon'));
-  $('#settingsBtn').addEventListener('click', () => soon('Settings are coming soon'));
+  /* ---------- Theme menu (◐) ---------- */
+  const P = window.LexiePrefs;
+  const SWATCH = { auto: 'linear-gradient(135deg, #f6f1e4 50%, #1b1916 50%)', parchment: '#f6f1e4', lamplight: '#1b1916',
+    codex: '#ecdcb8', contrast: 'linear-gradient(135deg, #fff 50%, #000 50%)' };
+  const THEME_NOTE = { auto: 'Parchment by day, Lamplight in dark mode', codex: 'Parchment and ink' };
+  const themeBtn = $('#themeBtn'), themeMenu = $('#themeMenu');
+  function fillThemeMenu() {
+    const now = P.get().theme;
+    themeMenu.replaceChildren();
+    for (const t of P.CHOICES.theme) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.setAttribute('role', 'menuitemradio');
+      b.setAttribute('aria-checked', String(t === now));
+      const sw = document.createElement('span');
+      sw.className = 'swatch';
+      sw.style.background = SWATCH[t];
+      const name = document.createElement('span');
+      name.textContent = P.LABELS.theme[t];
+      if (THEME_NOTE[t]) { const n = document.createElement('small'); n.textContent = THEME_NOTE[t]; name.append(n); }
+      b.append(sw, name);
+      if (t === now) { const k = document.createElement('span'); k.className = 'tick'; k.textContent = '✓'; b.append(k); }
+      b.addEventListener('click', () => { P.set('theme', t); closeThemeMenu(); themeBtn.focus(); });
+      themeMenu.append(b);
+    }
+  }
+  function closeThemeMenu() { themeMenu.hidden = true; themeBtn.setAttribute('aria-expanded', 'false'); }
+  themeBtn.addEventListener('click', () => {
+    if (!themeMenu.hidden) { closeThemeMenu(); return; }
+    fillThemeMenu();
+    themeMenu.hidden = false;
+    themeBtn.setAttribute('aria-expanded', 'true');
+    const on = themeMenu.querySelector('[aria-checked="true"]');
+    if (on) on.focus();
+  });
+  document.addEventListener('click', e => { if (!themeMenu.hidden && !e.composedPath().some(n => n === themeMenu || n === themeBtn)) closeThemeMenu(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !themeMenu.hidden) { closeThemeMenu(); themeBtn.focus(); } });
+
+  /* ---------- Settings (⚙) ---------- */
+  const dlg = $('#settings');
+  const SAMPLE = 'τελέω, ἐτελέσθη · to bring to a close';
+  /** One row of choices: a label and a set of buttons, the current one pressed. */
+  function choiceRow(label, options, current, onPick, note) {
+    const row = document.createElement('div');
+    row.className = 'set-row';
+    const lab = document.createElement('span');
+    lab.textContent = label;
+    const seg = document.createElement('span');
+    seg.className = 'seg';
+    seg.setAttribute('role', 'group');
+    seg.setAttribute('aria-label', label);
+    for (const [value, text] of options) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = text;
+      b.className = value === current ? 'on' : '';
+      b.setAttribute('aria-pressed', String(value === current));
+      b.addEventListener('click', () => { onPick(value); fillSettings(); });
+      seg.append(b);
+    }
+    row.append(lab, seg);
+    if (note) { const n = document.createElement('p'); n.className = 'set-sample'; n.textContent = note; row.append(n); }
+    return row;
+  }
+  const opts = key => P.CHOICES[key].map(v => [v, P.LABELS[key][v]]);
+  function fillSettings() {
+    const p = P.get();
+    $('#setLook').replaceChildren(
+      choiceRow('Theme', opts('theme'), p.theme, v => P.set('theme', v)),
+      choiceRow('Font', opts('font'), p.font, v => P.set('font', v), SAMPLE),
+      choiceRow('Text size', opts('size'), p.size, v => P.set('size', v)));
+    $('#setReading').replaceChildren(
+      choiceRow('Pronunciation', opts('say'), p.say, v => { P.set('say', v); redraw(); }),
+      choiceRow('Bible for verse cards', Object.keys(LexieVerses.BIBLES).map(b => [b, LexieVerses.BIBLES[b].label]),
+        LexieVerses.preferred(), v => LexieVerses.setPreferred(v)),
+      choiceRow('Forms table on phones', opts('forms'), p.forms, v => P.set('forms', v)));
+  }
+  /** Redraw the open entry after a choice that changes what it shows (pronunciation). */
+  function redraw() { if (currentId && Store) { const y = scrollY; openSaved(currentId, false); scrollTo(0, y); } }
+  $('#settingsBtn').addEventListener('click', () => {
+    closeThemeMenu();
+    LexiePop.hide();
+    fillSettings();
+    $('#settingsMsg').textContent = '';
+    dlg.showModal();
+  });
+  $('#settingsClose').addEventListener('click', () => dlg.close());
+  dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); }); // a tap on the dimmed backdrop
+  $('#importBtn').addEventListener('click', () => $('#openFile').click());
 
   /* ---------- Buttons, keys, history ---------- */
   $('#showBtn').addEventListener('click', () => showPasted(paste.value));
@@ -377,6 +457,7 @@
     e.preventDefault();
     installPrompt = e;
     installBtn.hidden = false;
+    $('#installHint').hidden = true;
   });
   installBtn.addEventListener('click', async () => {
     if (!installPrompt) return;
@@ -385,7 +466,8 @@
     installPrompt = null;
     installBtn.hidden = true;
   });
-  addEventListener('appinstalled', () => { installBtn.hidden = true; });
+  addEventListener('appinstalled', () => { installBtn.hidden = true; $('#installHint').textContent = 'Lexie is installed on this device.'; $('#installHint').hidden = false; });
+  if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) $('#installHint').textContent = 'You’re using the installed Lexie app.';
 
   // Local testing only: samples/ is gitignored, so the live site doesn't even look for it.
   const sampleBtn = $('#sampleBtn');

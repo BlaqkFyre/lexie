@@ -10,27 +10,67 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lexie</title>
 <meta name="description" content="Lexie: a reading companion for old Greek lexicon entries.">
+<script src="js/prefs.js?v=28"></script>
 <style>
+  /* ---------- Themes ----------
+   * <html data-theme> is set by js/prefs.js before the page is drawn. Automatic = Parchment by day,
+   * Lamplight in dark mode. Textures are drawn in code (SVG noise), so there are no image files. */
   :root {
-    --bg: #f6f4ef; --card: #fffdf8; --ink: #23201b; --muted: #6d665b; --line: #e2dccf;
+    --grain: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .42  0 0 0 0 .32  0 0 0 0 .18  0 0 0 .07 0'/></filter><rect width='100%' height='100%' filter='url(%23g)'/></svg>");
+    --clouds: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='900' height='900'><filter id='c'><feTurbulence type='fractalNoise' baseFrequency='.006' numOctaves='4' seed='7' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .55  0 0 0 0 .40  0 0 0 0 .18  0 0 0 .55 -.18'/></filter><rect width='100%' height='100%' filter='url(%23c)'/></svg>");
+    --fibres: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='600' height='600'><filter id='f'><feTurbulence type='fractalNoise' baseFrequency='.002 .09' numOctaves='2' seed='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .45  0 0 0 0 .33  0 0 0 0 .16  0 0 0 .5 -.25'/></filter><rect width='100%' height='100%' filter='url(%23f)'/></svg>");
+    --serif: "Palatino Linotype", "Book Antiqua", Palatino, "Noto Serif", serif;
+    --sans: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+  }
+  /* Parchment (the default light theme): a quiet paper grain behind everything */
+  :root, [data-theme="parchment"] {
+    --bg: #f6f1e4; --card: #fffdf8; --ink: #23201b; --muted: #6d665b; --line: #e2dccf;
     --accent: #7a4b1e; --accent-soft: #f1e6d6; --accent-faint: #f8f1e7; --ok: #2f6b3a; --warn: #9a5a00;
     --greek: #1f4e79; --greek-soft: #e8f0f8; --greek-strong: #cfe0f1; --greek-line: #9bb7d4;
     --term: #563d84; --term-soft: #f0eaf8; --term-strong: #e0d4f2;
     --fold: #5d564b; --fold-soft: #ece7dd; --fold-strong: #ddd5c6;
-    --serif: "Palatino Linotype", "Book Antiqua", Palatino, "Noto Serif", Georgia, serif;
-    --sans: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+    --page-image: var(--grain); --card-bg: rgba(255, 253, 247, .84);
   }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --bg: #1b1916; --card: #24211d; --ink: #ece6da; --muted: #a59d8f; --line: #3a352e;
-      --accent: #e0a96a; --accent-soft: #3a2f22; --accent-faint: #2c261f; --ok: #7fc28b; --warn: #f0b45a;
-      --greek: #a9cdf0; --greek-soft: #23303d; --greek-strong: #2f4357; --greek-line: #4d6a86;
-      --term: #cdb8f0; --term-soft: #2e2838; --term-strong: #3e3452;
-      --fold: #c9c0b1; --fold-soft: #34302a; --fold-strong: #443e35;
-    }
+  /* Lamplight: warm dark */
+  [data-theme="lamplight"] {
+    --bg: #1b1916; --card: #24211d; --ink: #ece6da; --muted: #a59d8f; --line: #3a352e;
+    --accent: #e0a96a; --accent-soft: #3a2f22; --accent-faint: #2c261f; --ok: #7fc28b; --warn: #f0b45a;
+    --greek: #a9cdf0; --greek-soft: #23303d; --greek-strong: #2f4357; --greek-line: #4d6a86;
+    --term: #cdb8f0; --term-soft: #2e2838; --term-strong: #3e3452;
+    --fold: #c9c0b1; --fold-soft: #34302a; --fold-strong: #443e35;
+    --page-image: none; --card-bg: var(--card);
   }
+  /* Codex: real-looking parchment, headings in iron-gall ink, rubric red */
+  [data-theme="codex"] {
+    --bg: #ecdcb8; --card: #f6ecd2; --ink: #2a1d12; --muted: #6b5232; --line: rgba(110, 70, 25, .3);
+    --accent: #a3271c; --accent-soft: rgba(163, 39, 28, .09); --accent-faint: rgba(110, 70, 25, .07); --ok: #3d5f2a; --warn: #8a3b00;
+    --greek: #1d1510; --greek-soft: rgba(110, 70, 25, .1); --greek-strong: rgba(110, 70, 25, .18); --greek-line: rgba(163, 39, 28, .6);
+    --term: #a3271c; --term-soft: transparent; --term-strong: rgba(163, 39, 28, .12);
+    --fold: #6b5232; --fold-soft: rgba(110, 70, 25, .12); --fold-strong: rgba(110, 70, 25, .2);
+    --page-image: radial-gradient(ellipse at 50% 30%, rgba(255,247,226,.5), rgba(255,247,226,0) 60%),
+      radial-gradient(ellipse at center, rgba(0,0,0,0) 55%, rgba(110,70,25,.26) 100%), var(--fibres), var(--clouds), var(--grain);
+    --card-bg: rgba(250, 240, 214, .38);
+  }
+  /* High contrast: black on white, strong lines, nothing faint */
+  [data-theme="contrast"] {
+    --bg: #ffffff; --card: #ffffff; --ink: #000000; --muted: #2b2b2b; --line: #595959;
+    --accent: #0033a0; --accent-soft: #e6e6e6; --accent-faint: #f2f2f2; --ok: #00591f; --warn: #8a3b00;
+    --greek: #0033a0; --greek-soft: #dfe8ff; --greek-strong: #c8d8ff; --greek-line: #0033a0;
+    --term: #5a0080; --term-soft: transparent; --term-strong: #efe0f7;
+    --fold: #000000; --fold-soft: #e6e6e6; --fold-strong: #cccccc;
+    --page-image: none; --card-bg: var(--card);
+  }
+  /* Fonts for reading (all show Greek with its accents and breathings) */
+  [data-font="times"] { --serif: "Times New Roman", Times, "Noto Serif", serif; }
+  [data-font="clean"] { --serif: var(--sans); }
+  /* Text size */
+  [data-size="s"] { font-size: 93.75%; }
+  [data-size="l"] { font-size: 109.375%; }
+  [data-size="xl"] { font-size: 118.75%; }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--sans); line-height: 1.5; }
+  body { margin: 0; background-color: var(--bg); background-image: var(--page-image); color: var(--ink); font-family: var(--sans); line-height: 1.5; }
+  [data-theme="codex"] body { background-size: 100% 100vh, 100% 100vh, 600px 600px, 900px 900px, 220px 220px;
+    background-attachment: fixed, fixed, scroll, scroll, scroll; }
   [hidden] { display: none !important; }
   button { font: inherit; cursor: pointer; }
 
@@ -83,7 +123,7 @@
   .badge { font-size: .8rem; padding: .1rem .5rem; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-weight: 600; }
   .strongs-line { margin: 0 0 .6rem; color: var(--muted); font-size: .8rem; }
 
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: .8rem 1rem; margin-bottom: .8rem; }
+  .card { background: var(--card-bg); border: 1px solid var(--line); border-radius: 10px; padding: .8rem 1rem; margin-bottom: .8rem; }
   .card-title { margin: 0 0 .5rem; font-size: .75rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
   .plain { margin: 0; white-space: pre-wrap; font-family: var(--serif); }
   .head-text { font-size: 1.05rem; }
@@ -127,7 +167,7 @@
     background: var(--card); color: var(--ink); font: inherit; }
   .saved-list { list-style: none; margin: .5rem 0 0; padding: 0; }
   .saved-list li { display: flex; align-items: center; gap: .4rem; border: 1px solid var(--line); border-radius: 10px;
-    background: var(--card); margin-bottom: .45rem; }
+    background: var(--card-bg); margin-bottom: .45rem; }
   .saved-open { flex: 1; display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem .6rem; text-align: left; border: 0;
     background: none; color: var(--ink); padding: .55rem .8rem; cursor: pointer; font: inherit; }
   .saved-open:hover .saved-lemma { text-decoration: underline; }
@@ -170,7 +210,7 @@
     font-family: var(--sans); font-size: .72rem; padding: .05rem .55rem; cursor: pointer; white-space: nowrap; }
   .use:hover { border-color: #b7791f; color: #b7791f; }
   .use.on { background: #fbe9c6; border-color: #b7791f; color: #7a4b00; font-weight: 700; }
-  @media (prefers-color-scheme: dark) { .use.on { background: #4a3a1c; color: #f3d9a4; } }
+  [data-tone="dark"] .use.on { background: #4a3a1c; color: #f3d9a4; }
   @media (max-width: 520px) { .use-word { display: none; } }
   .glance-note { flex-basis: 100%; }
   .saved-src { font-family: var(--sans); font-size: .72rem; color: #b7791f; }
@@ -191,8 +231,6 @@
     border: 1px solid var(--line); border-radius: 999px; background: var(--card); color: var(--muted); font-size: 1.15rem; line-height: 1; }
   .icon-btn:hover { color: var(--accent); border-color: var(--accent); }
   .icon-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  .soon { position: absolute; top: 2.5rem; right: 0; white-space: nowrap; background: var(--card); color: var(--ink); border: 1px solid var(--line);
-    border-radius: 8px; padding: .3rem .6rem; font-size: .8rem; box-shadow: 0 6px 18px rgba(0,0,0,.15); }
   @media (max-width: 520px) { .bar .tag { display: none; } }
   /* Bottom of every page: About (and, in an entry, Source and copyright) as compact pills, side by side on wide screens */
   .foot { display: grid; grid-template-columns: 1fr; gap: .45rem 1.4rem; margin-top: 1.4rem; align-items: start; }
@@ -304,13 +342,11 @@
   .fn-ring { stroke: #fbf0d9; stroke-opacity: .45; }
   .fn-ink { stroke: #fbf0d9; }
   .fn:hover .fn-disc, .fn[aria-expanded="true"] .fn-disc { fill: #8a1f16; }
-  @media (prefers-color-scheme: dark) {
-    /* Light version on dark backgrounds: parchment badge, red λ (the logo itself) */
-    .fn-disc { fill: #f3e2bf; stroke: #c99a5b; }
-    .fn-ring { stroke: #8a5a24; stroke-opacity: .35; }
-    .fn-ink { stroke: #a3271c; }
-    .fn:hover .fn-disc, .fn[aria-expanded="true"] .fn-disc { fill: #fff3d6; }
-  }
+  /* Light version on dark backgrounds: parchment badge, red λ (the logo itself) */
+  [data-tone="dark"] .fn-disc { fill: #f3e2bf; stroke: #c99a5b; }
+  [data-tone="dark"] .fn-ring { stroke: #8a5a24; stroke-opacity: .35; }
+  [data-tone="dark"] .fn-ink { stroke: #a3271c; }
+  [data-tone="dark"] .fn:hover .fn-disc, [data-tone="dark"] .fn[aria-expanded="true"] .fn-disc { fill: #fff3d6; }
 
   /* Folded asides */
   /* Fold pills ("outside NT", "grammar ref"): shaped like the grammar pills, in neutral grey */
@@ -406,6 +442,60 @@
   .index dt { font-weight: 600; }
   .index dd { margin: 0; font-variant-numeric: tabular-nums; }
 
+  /* ---------- Codex: headings in ink, rubric red, verse references in italic ---------- */
+  [data-theme="codex"] .lemma, [data-theme="codex"] .gloss, [data-theme="codex"] .card-title, [data-theme="codex"] .bar h1,
+  [data-theme="codex"] .continue-word, [data-theme="codex"] .saved-lemma, [data-theme="codex"] .welcome h2,
+  [data-theme="codex"] .glance-list a, [data-theme="codex"] .marker {
+    filter: url(#ink); text-shadow: 0 0 .6px rgba(42, 26, 14, .55), 0 0 1.4px rgba(42, 26, 14, .18); }
+  [data-theme="codex"] .bar { background: rgba(236, 220, 184, .9); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+  [data-theme="codex"] .bar .tag { font-family: var(--serif); font-style: italic; }
+  [data-theme="codex"] .card-title { font-family: var(--serif); text-transform: none; font-variant: small-caps; letter-spacing: .05em;
+    font-size: 1.05rem; color: var(--accent); font-weight: 600; }
+  [data-theme="codex"] .sense { border-left: 1px solid var(--line); }
+  [data-theme="codex"] .sense > summary { background: none; border-bottom: 1px solid var(--line); border-radius: 0; }
+  [data-theme="codex"] .marker { background: none; color: var(--accent); font-family: var(--serif); font-size: 1.15rem; }
+  [data-theme="codex"] .ref { background: none; padding: 0; font-family: var(--serif); font-style: italic; font-size: .92em; color: #6b4a26; }
+  [data-theme="codex"] .term { text-decoration: underline; text-underline-offset: .2em; }
+  [data-theme="codex"] .badge { background: none; border: 1px solid var(--line); }
+  [data-theme="codex"] .continue { background: var(--card-bg); border-left: 4px solid var(--accent); }
+  [data-theme="codex"] .uses > li::before { background: var(--line); }
+  /* ---------- High contrast: solid underlines and outlines, nothing that relies on a soft tint ---------- */
+  [data-theme="contrast"] .gk { text-decoration-style: solid; text-decoration-thickness: 2px; }
+  [data-theme="contrast"] .term { text-decoration: underline; text-underline-offset: .2em; }
+  [data-theme="contrast"] .ref, [data-theme="contrast"] .badge, [data-theme="contrast"] .marker,
+  [data-theme="contrast"] .fold-toggle { border: 1px solid #000; }
+  [data-theme="contrast"] .card, [data-theme="contrast"] .pop, [data-theme="contrast"] .saved-list li { border-color: #000; }
+  [data-theme="contrast"] :focus-visible { outline: 3px solid #0033a0 !important; outline-offset: 2px; }
+
+  /* ---------- Theme menu (◐) and Settings (⚙) ---------- */
+  .menu { position: absolute; top: 2.6rem; right: 2.4rem; z-index: 25; min-width: 14.5rem; background: var(--card); color: var(--ink);
+    border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.18); padding: .3rem; }
+  .menu button { display: flex; align-items: center; gap: .5rem; width: 100%; border: 0; background: none; color: var(--ink); font: inherit;
+    font-size: .9rem; text-align: left; padding: .4rem .55rem; border-radius: 6px; cursor: pointer; }
+  .menu button:hover, .menu button:focus-visible { background: var(--accent-soft); outline: none; }
+  .menu .swatch { width: 1rem; height: 1rem; border-radius: 50%; border: 1px solid rgba(0,0,0,.25); flex: none; }
+  .menu .tick { margin-left: auto; color: var(--accent); font-weight: 700; }
+  .menu small { display: block; color: var(--muted); font-size: .75rem; }
+  .settings { width: min(34rem, calc(100vw - 1.5rem)); max-height: calc(100vh - 2rem); padding: 0; border: 1px solid var(--line);
+    border-radius: 14px; background: var(--card); color: var(--ink); box-shadow: 0 12px 40px rgba(0,0,0,.25); }
+  .settings::backdrop { background: rgba(0,0,0,.35); }
+  .settings-head { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between;
+    padding: .7rem 1rem; background: var(--card); border-bottom: 1px solid var(--line); }
+  .settings-head h2 { margin: 0; font-size: 1.1rem; font-family: var(--serif); color: var(--accent); }
+  .settings-body { padding: .3rem 1rem 1rem; }
+  .settings h3 { margin: .9rem 0 .35rem; font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  .set-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .3rem .8rem; padding: .35rem 0;
+    border-bottom: 1px solid var(--accent-faint); }
+  .set-row > span { font-size: .92rem; }
+  .set-row .seg { flex-wrap: wrap; border-radius: 12px; }
+  .set-row .seg button { font-size: .82rem; padding: .25rem .65rem; }
+  .set-sample { flex-basis: 100%; margin: .1rem 0 0; font-family: var(--serif); color: var(--muted); font-size: .95rem; }
+  .set-actions { display: flex; flex-wrap: wrap; gap: .4rem; padding: .4rem 0; }
+  .settings .hint { margin: .2rem 0; }
+  @media (max-width: 600px) {
+    .settings { width: 100vw; max-width: 100vw; max-height: 92vh; margin: auto 0 0; border-radius: 16px 16px 0 0; }
+  }
+
   @media (max-width: 520px) {
     main { padding: .7rem; }
     .bar-inner { padding: .6rem .7rem; }
@@ -425,13 +515,46 @@
       <span class="tag">Greek lexicon companion</span>
     </a>
     <span class="bar-tools">
-      <button id="installBtn" class="btn small install" type="button" hidden>Install app</button>
-      <button id="themeBtn" class="icon-btn" type="button" title="Theme" aria-label="Theme">◐</button>
-      <button id="settingsBtn" class="icon-btn" type="button" title="Settings" aria-label="Settings">⚙</button>
-      <span id="soonMsg" class="soon" role="status" hidden></span>
+      <button id="themeBtn" class="icon-btn" type="button" title="Theme" aria-label="Theme" aria-haspopup="menu" aria-expanded="false">◐</button>
+      <button id="settingsBtn" class="icon-btn" type="button" title="Settings" aria-label="Settings" aria-haspopup="dialog">⚙</button>
+      <div id="themeMenu" class="menu" role="menu" aria-label="Theme" hidden></div>
     </span>
   </div>
 </header>
+
+<!-- Codex theme: a little roughness on letter edges, as ink spreads into parchment -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <filter id="ink" x="-5%" y="-20%" width="110%" height="140%">
+    <feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="4" result="n"/>
+    <feDisplacementMap in="SourceGraphic" in2="n" scale="1.2" xChannelSelector="R" yChannelSelector="G"/>
+  </filter>
+</svg>
+
+<dialog id="settings" class="settings" aria-labelledby="settingsTitle">
+  <div class="settings-head">
+    <h2 id="settingsTitle">Settings</h2>
+    <button id="settingsClose" class="icon-btn" type="button" aria-label="Close settings">✕</button>
+  </div>
+  <div class="settings-body">
+    <h3>Look</h3>
+    <div id="setLook"></div>
+    <h3>Reading</h3>
+    <div id="setReading"></div>
+    <h3>Your words</h3>
+    <div class="set-actions">
+      <button id="exportBtn" class="btn small" type="button" title="Download all saved words as a file">Export</button>
+      <button id="importBtn" class="btn small" type="button" title="Open a Lexie export file (or .txt entries)">Import</button>
+      <button class="btn small" type="button" disabled title="Tags, filters and removing words: the next step">Library (coming next)</button>
+    </div>
+    <p class="hint">Saved words stay on this device. Export keeps a copy, or moves them to another device (Import there).</p>
+    <p id="settingsMsg" class="status" role="status"></p>
+    <h3>App</h3>
+    <div class="set-actions">
+      <button id="installBtn" class="btn small" type="button" hidden>Install app</button>
+    </div>
+    <p id="installHint" class="hint">To install Lexie: in Chrome or Edge, use the browser's menu → <i>Install app</i>. On iPhone or iPad, in Safari: <b>Share</b> → <b>Add to Home Screen</b>.</p>
+  </div>
+</dialog>
 
 <main id="app" data-view="clean">
   <section id="pastePanel" class="start">
@@ -456,9 +579,6 @@
       <div id="savedPanel" class="saved">
         <div class="saved-head">
           <h2>Saved words</h2>
-          <span class="saved-actions">
-            <button id="exportBtn" class="btn small" title="Download all saved words as a file">Export</button>
-          </span>
         </div>
         <input id="savedFilter" class="saved-filter" type="search" placeholder="Find a saved word (Greek, transliteration or G-number)" hidden>
         <ul id="savedList" class="saved-list"></ul>
@@ -511,10 +631,10 @@
       <p>Lexie lays out old Greek lexicon entries that you paste (starting with Thayer's, as read on Blue Letter Bible): one use per line, grammar shorthand explained in plain English, every Greek word with its pronunciation, and every verse one tap away. Lexie never changes the lexicon's words; the Original view always shows your paste exactly.</p>
 
       <h4>Your entries</h4>
-      <p>Entries and your notes are saved only in this browser on this device. Nothing is uploaded. Use <b>Export</b> to keep a copy or move them to another device, then <b>Open file</b> there. The lexicon text in each entry belongs to its publisher; see “Source and copyright” at the end of each entry.</p>
+      <p>Entries and your notes are saved only in this browser on this device. Nothing is uploaded. Use <b>⚙ Settings → Export</b> to keep a copy or move them to another device, then <b>Import</b> (or <b>Open file</b>) there. The lexicon text in each entry belongs to its publisher; see “Source and copyright” at the end of each entry.</p>
 
       <h4>Install Lexie as an app</h4>
-      <p>On Android or a PC: use <b>Install app</b> at the top (or your browser's menu → <i>Install app</i>). On iPhone or iPad: in Safari, tap <b>Share</b> → <b>Add to Home Screen</b>. Once installed, Lexie opens in its own window and works offline; only new verse look-ups need the internet. On iPhone and iPad the installed app keeps its own saved words, separate from Safari's, so bring them over once with Export and Open file.</p>
+      <p>On Android or a PC: use <b>⚙ Settings → Install app</b> (or your browser's menu → <i>Install app</i>). On iPhone or iPad: in Safari, tap <b>Share</b> → <b>Add to Home Screen</b>. Once installed, Lexie opens in its own window and works offline; only new verse look-ups need the internet. On iPhone and iPad the installed app keeps its own saved words, separate from Safari's, so bring them over once with Export and Open file.</p>
 
       <h4>Credits</h4>
       <ul>
@@ -530,17 +650,17 @@
   </div>
 </main>
 
-<script src="js/parse.js?v=27"></script>
-<script src="js/greek.js?v=27"></script>
-<script src="js/glossary.js?v=27"></script>
-<script src="js/tokens.js?v=27"></script>
-<script src="js/layout.js?v=27"></script>
-<script src="js/forms.js?v=27"></script>
-<script src="js/meaning.js?v=27"></script>
-<script src="js/verses.js?v=27"></script>
-<script src="js/pop.js?v=27"></script>
-<script src="js/render.js?v=27"></script>
-<script src="js/store.js?v=27"></script>
-<script src="js/app.js?v=27"></script>
+<script src="js/parse.js?v=28"></script>
+<script src="js/greek.js?v=28"></script>
+<script src="js/glossary.js?v=28"></script>
+<script src="js/tokens.js?v=28"></script>
+<script src="js/layout.js?v=28"></script>
+<script src="js/forms.js?v=28"></script>
+<script src="js/meaning.js?v=28"></script>
+<script src="js/verses.js?v=28"></script>
+<script src="js/pop.js?v=28"></script>
+<script src="js/render.js?v=28"></script>
+<script src="js/store.js?v=28"></script>
+<script src="js/app.js?v=28"></script>
 </body>
 </html>

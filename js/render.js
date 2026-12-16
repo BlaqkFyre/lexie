@@ -8,6 +8,8 @@
 (function (global) {
   'use strict';
   const T = global.LexieTokens, G = global.LexieGreek;
+  /** Settings (js/prefs.js); defaults when it isn't loaded. */
+  const pref = key => (global.LexiePrefs ? global.LexiePrefs.get() : { say: 'both', forms: 'folded' })[key];
 
   /** An element holding pasted text. */
   function src(tag, cls, text) {
@@ -327,7 +329,8 @@
     sum.append(chev);
     d.append(sum, forms);
     const label = () => { chev.textContent = d.open ? 'Hide ▾' : 'Show ▸'; };
-    d.open = !(global.matchMedia && global.matchMedia('(max-width: 700px)').matches);
+    const phone = global.matchMedia && global.matchMedia('(max-width: 700px)').matches;
+    d.open = !phone || pref('forms') === 'open';
     label();
     d.addEventListener('toggle', label);
     return d;
@@ -643,7 +646,8 @@
       const g = G.info(entry.lemma);
       const say = document.createElement('p');
       say.className = 'lemma-say';
-      say.append(ui('i', '', g.translit), ui('span', 'say-label', ' · say'), ui('b', '', g.erasmian));
+      const modern = pref('say') === 'modern' && g.modern;
+      say.append(ui('i', '', g.translit), ui('span', 'say-label', ' · say'), ui('b', '', modern ? g.modern : g.erasmian));
       title.append(say);
     }
 
@@ -746,7 +750,12 @@
     box.setAttribute('data-ui', '');
     const line = ui('div', 'pop-say-line', '');
     line.append(ui('i', 'pop-translit', g.translit));
-    if (g.erasmian && g.modern && g.erasmian !== g.modern) {
+    const want = pref('say');
+    if (want === 'erasmian' && g.erasmian) {
+      line.append(ui('span', 'pop-k', '·'), ui('b', 'pop-say', g.erasmian), ui('span', 'pop-k', 'Erasmian'));
+    } else if (want === 'modern' && g.modern) {
+      line.append(ui('span', 'pop-k', '·'), ui('b', 'pop-say', g.modern), ui('span', 'pop-k', 'modern Greek'));
+    } else if (g.erasmian && g.modern && g.erasmian !== g.modern) {
       line.append(ui('span', 'pop-k', '·'), ui('b', 'pop-say', g.erasmian), ui('span', 'pop-k', 'Erasmian'),
         ui('span', 'pop-k', '·'), ui('b', 'pop-say', g.modern), ui('span', 'pop-k', 'modern'));
     } else if (g.erasmian || g.modern) {

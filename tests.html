@@ -20,17 +20,18 @@
 <ul id="list"></ul>
 <div id="sandbox"></div>
 
-<script src="js/parse.js?v=27"></script>
-<script src="js/greek.js?v=27"></script>
-<script src="js/glossary.js?v=27"></script>
-<script src="js/tokens.js?v=27"></script>
-<script src="js/layout.js?v=27"></script>
-<script src="js/forms.js?v=27"></script>
-<script src="js/meaning.js?v=27"></script>
-<script src="js/verses.js?v=27"></script>
-<script src="js/pop.js?v=27"></script>
-<script src="js/render.js?v=27"></script>
-<script src="js/store.js?v=27"></script>
+<script src="js/prefs.js?v=28"></script>
+<script src="js/parse.js?v=28"></script>
+<script src="js/greek.js?v=28"></script>
+<script src="js/glossary.js?v=28"></script>
+<script src="js/tokens.js?v=28"></script>
+<script src="js/layout.js?v=28"></script>
+<script src="js/forms.js?v=28"></script>
+<script src="js/meaning.js?v=28"></script>
+<script src="js/verses.js?v=28"></script>
+<script src="js/pop.js?v=28"></script>
+<script src="js/render.js?v=28"></script>
+<script src="js/store.js?v=28"></script>
 <script>
 (async function () {
   'use strict';
@@ -285,6 +286,28 @@
     ok(o.startsWith('Comes from') && o.includes('λυτός') && o.endsWith('loosed') && !/[();]/.test(o), 'origin row: ' + o);
     kept(box, head);
   });
+  /* ---------- Walk-through step 13: Settings ---------- */
+  test('settings: defaults, saved and read back, bad values ignored', () => {
+    const st = LexiePrefs.create(memory());
+    eq(st.get(), { theme: 'auto', font: 'book', size: 'm', say: 'both', forms: 'folded' }, 'defaults');
+    st.set('theme', 'codex'); st.set('size', 'l');
+    eq([st.get().theme, st.get().size], ['codex', 'l'], 'saved');
+    st.set('theme', 'neon'); st.set('nonsense', 'x');
+    eq(st.get().theme, 'codex', 'unknown value ignored');
+    const bad = memory(); bad.setItem('lexie_prefs_v1', '{"theme":"<b>","font":"times","size":7}');
+    eq(LexiePrefs.create(bad).get(), { theme: 'auto', font: 'times', size: 'm', say: 'both', forms: 'folded' }, 'checked on load');
+    const broken = memory(); broken.setItem('lexie_prefs_v1', 'not json');
+    eq(LexiePrefs.create(broken).get().theme, 'auto', 'unreadable falls back');
+  });
+  test('settings: Automatic follows the device; the theme goes on the page', () => {
+    eq([LexiePrefs.resolve('auto', false), LexiePrefs.resolve('auto', true), LexiePrefs.resolve('codex', true)],
+      ['parchment', 'lamplight', 'codex'], 'resolve');
+    const el = document.createElement('div');
+    LexiePrefs.apply(el, LexiePrefs.clean({ theme: 'auto', font: 'clean', size: 'xl' }), true);
+    eq([el.dataset.theme, el.dataset.tone, el.dataset.font, el.dataset.size], ['lamplight', 'dark', 'clean', 'xl'], 'data attributes');
+    ok(document.documentElement.dataset.theme, 'this page has a theme');
+  });
+
   /* ---------- Walk-through step 12: cards ---------- */
   // The pop-up card joins the page once it has loaded.
   const pageReady = () => new Promise(r => (document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', r) : r()));

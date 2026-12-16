@@ -243,7 +243,7 @@ The fidelity rule holds throughout: hidden punctuation stays in the page (so `ch
       - one small credit line at the bottom.
     - **Grammar card:** Sources folded ("Sources (3) ▸").
     - **Phone sheet:** a grab handle (swipe down closes it) and a small ✕.
-13. **Themes and Settings** (part 6, plus "Install in Settings" from part 7). New file `js/prefs.js` (choices kept in localStorage `lexie_prefs_v1`); changes to `index.html` and `js/app.js`.
+13. ✓ Done 16 Dec 2026. **Themes and Settings** (part 6, plus "Install in Settings" from part 7). New file `js/prefs.js` (choices kept in localStorage `lexie_prefs_v1`); changes to `index.html` and `js/app.js`.
     - **Themes:**
       - all colours move into one set of variables per theme (`data-theme` on the page): Parchment (paper grain), Lamplight, Codex (parchment and ink, as in `design/parchment.html`) and High contrast;
       - Automatic follows the device's light or dark mode;
