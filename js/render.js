@@ -100,7 +100,77 @@
     return frag;
   }
 
-  const FOLD_LABEL = { classical: 'outside the NT', grammar: 'grammar ref' };
+  const FOLD_LABEL = { classical: 'outside NT', grammar: 'grammar ref' };
+
+  /* ---------- Stray punctuation: hidden on screen, kept in the page ----------
+   * Marks that only separate things Lexie already shows apart (a ";" at the end of a row,
+   * "( )" around nothing but verse chips, a ":" at the end of a line) are wrapped in a hidden
+   * span. They stay in the page, so the fidelity check still sees them, and Original shows them. */
+  const HIDE = 'punct-hide';
+  const isChip = n => n && n.nodeType === 1 && (n.classList.contains('ref') || n.classList.contains('sigla'));
+  const isText = n => n && n.nodeType === 3;
+
+  /** Hide characters [from, to) of a text node; returns the text node that follows them. */
+  function hideChars(node, from, to) {
+    const t = node.nodeValue;
+    const after = document.createTextNode(t.slice(to));
+    node.nodeValue = t.slice(0, from);
+    node.after(src('span', HIDE, t.slice(from, to)), after);
+    return after;
+  }
+
+  /** The text of el that shows on screen (skips hidden punctuation and edition letters). */
+  function visibleText(el) {
+    let out = '';
+    const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, {
+      acceptNode: n => n.parentElement.closest('.' + HIDE + ', .sigla-text') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT
+    });
+    while (w.nextNode()) out += w.currentNode.nodeValue;
+    return out;
+  }
+
+  /** Hide stray punctuation among the direct children of a row (el). text: the row's pasted text. */
+  function hideStray(el, text) {
+    // "( … )" around nothing but verse chips and edition notes: hide both brackets.
+    for (let n = el.firstChild; n; n = n.nextSibling) {
+      if (!isText(n) || !/\(\s*$/.test(n.nodeValue)) continue;
+      let m = n.nextSibling, chips = 0;
+      while (m && (isChip(m) || (isText(m) && /^[\s;,]*$/.test(m.nodeValue)))) { if (isChip(m)) chips++; m = m.nextSibling; }
+      if (!chips || !isText(m) || !/^\s*\)/.test(m.nodeValue)) continue;
+      const close = m.nodeValue.indexOf(')');
+      hideChars(m, close, close + 1);
+      const open = n.nodeValue.lastIndexOf('(');
+      n = hideChars(n, open, open + 1);
+    }
+    // ";" between two verse chips (or a fold pill and a chip): the pills already stand apart.
+    const isPill = m => isChip(m) || (m && m.nodeType === 1 && m.classList.contains('fold'));
+    for (let n = el.firstChild; n; n = n.nextSibling) {
+      if (isText(n) && /^\s*;\s*$/.test(n.nodeValue) && isPill(n.previousSibling) && isPill(n.nextSibling)) {
+        const i = n.nodeValue.indexOf(';');
+        n = hideChars(n, i, i + 1);
+      }
+    }
+    // A whole row in brackets, e.g. "(ἄχρι τελεσθῶσιν αἱ πληγαί, Revelation 15:8);" (not "(Compare …)").
+    if (text && /^\s*\((?!\s*Compare\b)/.test(text)) {
+      if (wholeBracket(text)) {
+        const first = [...el.childNodes].find(n => isText(n) && n.nodeValue.trim());
+        const last = [...el.childNodes].reverse().find(n => isText(n) && n.nodeValue.includes(')'));
+        if (first && last && first !== last && /^\s*\(/.test(first.nodeValue)) {
+          const c = last.nodeValue.lastIndexOf(')');
+          hideChars(last, c, c + 1);
+          const o = first.nodeValue.indexOf('(');
+          hideChars(first, o, o + 1);
+        }
+      }
+    }
+    // A ";" or ":" at the very end of the row.
+    const end = [...el.childNodes].reverse().find(n => !(isText(n) && !n.nodeValue.trim()) && !(n.nodeType === 1 && n.classList.contains(HIDE)));
+    if (isText(end)) {
+      const m = end.nodeValue.match(/[;:](\s*)$/);
+      if (m) hideChars(end, end.nodeValue.length - m[0].length, end.nodeValue.length - m[1].length);
+    }
+    return el;
+  }
 
   /** Render layout parts (plain text and folded asides) into el. */
   function renderParts(parts, el) {
@@ -121,12 +191,18 @@
   }
 
   function renderRow(row) {
-    return renderParts(row.parts, document.createElement('li'));
+    return hideStray(renderParts(row.parts, document.createElement('li')), row.text);
   }
 
   /* ---------- Forms table (the head: lemma, principal parts, origin) ---------- */
   const RE_GK_CHAR = /[Ͱ-Ͽἀ-῿]/;
   const RE_GK_RUN = /^[Ͱ-Ͽἀ-῿̀-ͯ]+(?:[,\s]+[Ͱ-Ͽἀ-῿̀-ͯ]+)*/;
+
+  /** Is the whole row one bracket group, with only ";" or "." after it? */
+  function wholeBracket(text) {
+    const g = LexieLayout.topGroups(text)[0];
+    return !!g && g.start === text.search(/\S/) && /^[\s;.,]*$/.test(text.slice(g.end));
+  }
 
   /** Split one head row into label (before the Greek), the Greek form(s), and what follows. */
   function splitFormRow(text) {
@@ -137,7 +213,7 @@
     const post = after.slice(greek.length);
     let kind = 'other';
     if (!pre.trim()) kind = 'lemma';
-    else if (/^\s*\(\s*$/.test(pre) && /^\s*\)/.test(post)) kind = 'origin';
+    else if (/^\s*\(\s*$/.test(pre) && wholeBracket(text)) kind = 'origin'; // "(τέλος)", "(εὐάγγελος bringing good news)"
     // Grammar words like "perfect" only count before a Greek form, so check them with the form attached.
     else if (LexieGlossary.find(pre + greek).some(h => h.term.kind === 'grammar' && h.end <= pre.length)) kind = 'form';
     return { kind, pre, greek, post };
@@ -161,6 +237,8 @@
     let lemmaSeen = false;
     for (const r of rows) {
       if (r.kind === 'lemma') { if (lemmaSeen) r.kind = 'other'; lemmaSeen = true; }
+      // "from Homer down": the word is found in Greek writing from Homer on (its history of use).
+      if (r.kind === 'note' && /^\s*from\s+[A-Z][\w.]*\s+down\b/.test(r.text)) r.kind = 'inuse';
       r.voice = null;
     }
     // Thayer lists active forms first, then "passive, …" (or "middle, …") and the forms of that voice.
@@ -174,18 +252,31 @@
     return rows;
   }
 
+  const FORM_GROUP = { active: 'Active', passive: 'Passive', middle: 'Middle' };
+
   function renderForms(text) {
     const box = document.createElement('div');
     box.className = 'forms';
     const rows = formRows(text);
     const voices = new Set(rows.filter(r => r.kind === 'form').map(r => r.voice));
-    let lastVoice = null;
-    const LABEL = { lemma: 'Dictionary form', origin: 'Comes from', meaning: 'Meaning', note: 'Note', other: '' };
+    const head = document.createElement('div');
+    head.className = 'forms-row forms-head';
+    head.setAttribute('data-ui', '');
+    head.append(ui('div', '', 'Type'), ui('div', '', 'Greek form'), ui('div', '', 'Notes & verses'));
+    box.append(head);
+    let group = null;
+    const divider = (key, label) => {
+      if (group === key) return;
+      group = key;
+      box.append(ui('div', 'forms-group' + (label ? '' : ' forms-group-line'), label || ''));
+    };
+    const LABEL = { lemma: 'Dictionary form', origin: 'Comes from', inuse: 'In use', meaning: 'Meaning', note: 'Note', other: '' };
     for (const r of rows) {
-      if (r.kind === 'form' && voices.size > 1 && r.voice !== lastVoice) {
-        box.append(ui('div', 'forms-group', { active: 'Active forms', passive: 'Passive forms', middle: 'Middle forms' }[r.voice]));
-        lastVoice = r.voice;
-      }
+      // Slim dividers: Active / Passive (when both are there), then Origin & history.
+      const many = voices.size > 1;
+      if (r.kind === 'form') divider(many ? r.voice : 'forms', many ? FORM_GROUP[r.voice] : null);
+      else if (r.kind === 'origin' || r.kind === 'inuse' || (r.kind === 'note' && group === 'history')) divider('history', 'Origin & history');
+      else if (group && r.kind !== 'lemma') divider('rest', null);
       const row = document.createElement('div');
       row.className = 'forms-row forms-' + r.kind;
       const label = document.createElement('div');
@@ -196,7 +287,7 @@
       notes.className = 'forms-notes';
       // Pasted text goes in order: before the Greek (label), the Greek, after it (notes).
       if (LABEL[r.kind]) label.append(ui('span', 'forms-ui-label', LABEL[r.kind]));
-      if (r.kind === 'origin') greek.append(r.pre);
+      if (r.kind === 'origin') greek.append(src('span', HIDE, r.pre)); // "(τέλος)": the brackets only say "origin"
       else if (r.pre) {
         const ps = LexieLayout.parts(r.pre);
         // A plain label sees the Greek after it, so "perfect" before τετέλεκα becomes a grammar pill.
@@ -209,10 +300,37 @@
         greek.append(ui('span', 'forms-translit', words.map(w => G.transliterate(w)).join(', ')));
       }
       renderParts(LexieLayout.parts(r.post), notes);
+      if (r.kind === 'origin') { // the closing bracket of "(τέλος …)"
+        const close = [...notes.childNodes].reverse().find(n => isText(n) && n.nodeValue.includes(')'));
+        if (close) { const c = close.nodeValue.lastIndexOf(')'); hideChars(close, c, c + 1); }
+      }
+      hideStray(notes);
+      // Only hidden marks left? Then the cell takes no room on a phone.
+      if (!visibleText(notes).trim()) notes.classList.add('is-empty');
       row.append(label, greek, notes);
       box.append(row);
     }
     return box;
+  }
+
+  /** The forms card: a fold that starts closed on phones, so the meanings are on the first screen. */
+  function formsCard(text) {
+    const d = document.createElement('details');
+    d.className = 'card head';
+    const forms = renderForms(text);
+    const n = formRows(text).filter(r => r.kind === 'lemma' || r.kind === 'form').length;
+    const sum = document.createElement('summary');
+    sum.setAttribute('data-ui', '');
+    sum.append(ui('span', 'card-title', 'Forms and origin'));
+    if (n) sum.append(ui('span', 'forms-count', `· ${n} form${n === 1 ? '' : 's'}`));
+    const chev = ui('span', 'forms-chev', '');
+    sum.append(chev);
+    d.append(sum, forms);
+    const label = () => { chev.textContent = d.open ? 'Hide ▾' : 'Show ▸'; };
+    d.open = !(global.matchMedia && global.matchMedia('(max-width: 700px)').matches);
+    label();
+    d.addEventListener('toggle', label);
+    return d;
   }
 
   /* ---------- At a glance: one line per sense, linking to its card ---------- */
@@ -230,7 +348,8 @@
     if (old && glanceSenses) old.replaceWith(renderGlance(glanceSenses));
   }
 
-  function noteBox(key) {
+  /** Your note for one meaning. pencil: the ✎ button on the meaning's band, which opens the editor. */
+  function noteBox(key, pencil) {
     const box = document.createElement('div');
     box.className = 'note';
     box.setAttribute('data-ui', '');
@@ -238,20 +357,11 @@
     function view() {
       const t = ctx.notes[key];
       box.replaceChildren();
-      if (t) {
-        box.classList.add('has-note');
-        box.append(ui('span', 'note-label', 'My note'), ui('span', 'note-text', t));
-        const edit = ui('button', 'note-btn', 'Edit');
-        edit.type = 'button';
-        edit.addEventListener('click', editor);
-        box.append(edit);
-      } else {
-        box.classList.remove('has-note');
-        const add = ui('button', 'note-add', '✎ Add your own summary');
-        add.type = 'button';
-        add.addEventListener('click', editor);
-        box.append(add);
-      }
+      box.classList.toggle('has-note', !!t);
+      const tip = t ? 'Edit your summary' : 'Add your own summary';
+      pencil.title = tip;
+      pencil.setAttribute('aria-label', tip);
+      if (t) box.append(ui('span', 'note-label', 'My note'), ui('span', 'note-text', t));
     }
     function editor() {
       box.replaceChildren();
@@ -288,6 +398,11 @@
       box.append(ta, row);
       ta.focus();
     }
+    pencil.addEventListener('click', e => {
+      e.preventDefault(); // a button in the band must not fold the meaning
+      e.stopPropagation();
+      if (!box.querySelector('textarea')) editor();
+    });
     view();
     return box;
   }
@@ -412,13 +527,18 @@
       // A ":" or ";" right after the gloss reads better on the gloss line.
       const p = s.rest.match(/^\s*[:;]/);
       if (p) {
-        g.append(src('span', 'gloss-punct', p[0].trim()));
+        g.append(src('span', 'gloss-punct ' + HIDE, p[0].trim()));
         body = s.lead + s.rest.slice(p[0].length) + s.more.join('');
       }
       sum.append(g);
     }
     d.append(sum);
-    if (noteCtx) d.append(noteBox(noteKey(path)));
+    if (noteCtx) {
+      const pencil = ui('button', 'note-pencil', '✎');
+      pencil.type = 'button';
+      sum.append(pencil);
+      d.append(noteBox(noteKey(path), pencil));
+    }
 
     if (body.trim()) d.append(renderRows(body));
     if (s.children.length) {
@@ -473,11 +593,8 @@
       }
       case 'strongs':
         return src('p', 'strongs-line', text().trim());
-      case 'head': {
-        const c = card('head', 'Forms and origin');
-        c.append(renderForms(text()));
-        return c;
-      }
+      case 'head':
+        return formsCard(text());
       case 'senses': {
         const c = card('senses', 'Meanings');
         sec.senses.forEach(s => c.append(renderSense(s)));
@@ -869,5 +986,5 @@
     return { ok: false, at: i, shown: a.slice(i, i + 40), pasted: b.slice(i, i + 40) };
   }
 
-  global.LexieRender = { renderEntry, renderSpans, checkFidelity, sourceText, formRows };
+  global.LexieRender = { renderEntry, renderSpans, checkFidelity, sourceText, formRows, renderRows, renderForms, visibleText };
 })(window);

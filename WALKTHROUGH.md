@@ -1,13 +1,13 @@
 # Lexie walk-through with Luke
 
-Started 16 Dec 2026; all seven parts decided on 16 Dec. **Nothing from the walk-through is built yet.** We go area by area; each decision is recorded here as it's made, so the walk-through can stop and pick up again at any point. The numbers in brackets (A1, B12 …) refer to `DESIGN-REVIEW.md`.
+Started 16 Dec 2026; all seven parts decided on 16 Dec. Being built as steps 10–15 in `PLAN.md`; parts 3 and 4 are built (step 10). We go area by area; each decision is recorded here as it's made, so the walk-through can stop and pick up again at any point. The numbers in brackets (A1, B12 …) refer to `DESIGN-REVIEW.md`.
 
 | # | Area | Status |
 |---|---|---|
 | 1 | Start screen | decided, to build |
 | 2 | Reading header and At a glance | decided, to build |
-| 3 | Forms table | decided, to build |
-| 4 | Meanings: rows, pills, chips, folds | decided, to build |
+| 3 | Forms table | built (step 10) |
+| 4 | Meanings: rows, pills, chips, folds | built (step 10) |
 | 5 | Cards: word, grammar, verse, editions | decided, to build |
 | 6 | Themes and Settings | decided, to build |
 | 7 | Install, About, anything else | decided, to build |

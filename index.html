@@ -14,8 +14,9 @@
   :root {
     --bg: #f6f4ef; --card: #fffdf8; --ink: #23201b; --muted: #6d665b; --line: #e2dccf;
     --accent: #7a4b1e; --accent-soft: #f1e6d6; --accent-faint: #f8f1e7; --ok: #2f6b3a; --warn: #9a5a00;
-    --greek: #1f4e79; --greek-soft: #e8f0f8; --greek-strong: #cfe0f1;
+    --greek: #1f4e79; --greek-soft: #e8f0f8; --greek-strong: #cfe0f1; --greek-line: #9bb7d4;
     --term: #563d84; --term-soft: #f0eaf8; --term-strong: #e0d4f2;
+    --fold: #5d564b; --fold-soft: #ece7dd; --fold-strong: #ddd5c6;
     --serif: "Palatino Linotype", "Book Antiqua", Palatino, "Noto Serif", Georgia, serif;
     --sans: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
   }
@@ -23,8 +24,9 @@
     :root {
       --bg: #1b1916; --card: #24211d; --ink: #ece6da; --muted: #a59d8f; --line: #3a352e;
       --accent: #e0a96a; --accent-soft: #3a2f22; --accent-faint: #2c261f; --ok: #7fc28b; --warn: #f0b45a;
-      --greek: #a9cdf0; --greek-soft: #23303d; --greek-strong: #2f4357;
+      --greek: #a9cdf0; --greek-soft: #23303d; --greek-strong: #2f4357; --greek-line: #4d6a86;
       --term: #cdb8f0; --term-soft: #2e2838; --term-strong: #3e3452;
+      --fold: #c9c0b1; --fold-soft: #34302a; --fold-strong: #443e35;
     }
   }
   * { box-sizing: border-box; }
@@ -140,8 +142,12 @@
     background: var(--accent-soft); border-radius: 8px; }
   .note-label { font-size: .7rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
   .note-text { font-family: var(--serif); font-size: 1rem; color: var(--ink); flex: 1; }
-  .note-add, .note-btn { border: 0; background: none; color: var(--muted); font: inherit; font-size: .8rem; cursor: pointer; padding: .1rem 0; }
-  .note-add:hover, .note-btn:hover { color: var(--accent); text-decoration: underline; }
+  .note:not(.has-note):empty { display: none; }
+  /* ✎ at the right end of each meaning's band: add or edit your own summary */
+  .note-pencil { flex: none; margin-left: auto; align-self: center; border: 1px solid transparent; border-radius: 999px; background: none;
+    color: var(--muted); font: inherit; font-family: var(--sans); font-weight: 400; font-size: .85rem; line-height: 1.3; padding: 0 .45rem; cursor: pointer; }
+  .note-pencil:hover { border-color: var(--line); color: var(--accent); background: var(--card); }
+  .note-pencil:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
   .note-input { width: 100%; padding: .45rem .6rem; border: 1px solid var(--line); border-radius: 8px; background: var(--card);
     color: var(--ink); font-family: var(--serif); font-size: 1rem; resize: vertical; }
   .note-actions { display: flex; gap: .4rem; margin-top: .35rem; }
@@ -203,19 +209,31 @@
   .glance .marker { min-width: 1.9rem; }
 
   /* Forms table */
-  .forms { font-family: var(--serif); font-size: 1.02rem; }
-  .forms-group { font-family: var(--sans); font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted);
-    font-weight: 700; margin: .7rem 0 .2rem; }
-  .forms-row { display: grid; grid-template-columns: 13rem 12rem 1fr; gap: .2rem .8rem; align-items: baseline;
-    padding: .35rem 0; border-top: 1px dashed var(--line); }
-  .forms > .forms-row:first-child, .forms-group + .forms-row { border-top: 0; }
-  .forms-ui-label { font-family: var(--sans); font-size: .8rem; color: var(--muted); }
-  .forms-translit { display: block; font-family: var(--sans); font-size: .78rem; color: var(--muted); font-style: italic; }
-  .forms-notes { color: var(--ink); }
+  details.head > summary { list-style: none; cursor: pointer; display: flex; align-items: baseline; gap: .4rem; }
+  details.head > summary::-webkit-details-marker { display: none; }
+  details.head > summary .card-title { margin: 0; }
+  details.head[open] > summary { margin-bottom: .45rem; }
+  .forms-count { font-size: .8rem; color: var(--muted); }
+  .forms-chev { margin-left: auto; font-size: .82rem; color: var(--accent); font-weight: 600; }
+  /* One grid for the whole table, so the columns line up from row to row */
+  .forms { font-family: var(--serif); font-size: .98rem; line-height: 1.35; display: grid;
+    grid-template-columns: fit-content(14rem) fit-content(18rem) 1fr; column-gap: 1rem; }
+  .forms-row { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: baseline;
+    padding: .28rem 0; border-bottom: 1px solid var(--accent-faint); }
+  .forms-group { grid-column: 1 / -1; }
+  .forms-head { font-family: var(--sans); font-size: .68rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted);
+    font-weight: 700; padding: 0 0 .3rem; border-bottom: 1px solid var(--line); }
+  .forms-group { font-family: var(--sans); font-size: .66rem; letter-spacing: .07em; text-transform: uppercase; color: var(--accent);
+    font-weight: 700; padding: .5rem 0 .1rem; }
+  .forms-group-line { padding: 0; height: .3rem; }
+  .forms-ui-label { font-family: var(--sans); font-size: .82rem; color: var(--muted); }
+  .forms-translit { font-family: var(--sans); font-size: .76rem; color: var(--muted); font-style: italic; margin-left: .35rem; white-space: nowrap; }
+  .forms-notes { color: var(--ink); font-size: .94rem; }
   @media (max-width: 700px) {
-    .forms-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: .1rem .5rem; }
-    .forms-label { flex-basis: 100%; font-size: .95rem; }
-    .forms-notes { font-size: .95rem; }
+    .forms { grid-template-columns: fit-content(11rem) 1fr; column-gap: .6rem; }
+    .forms-head > :last-child { display: none; }
+    .forms-notes { grid-column: 1 / -1; }
+    .forms-notes.is-empty { display: none; }
   }
 
   /* Rows: one use per line */
@@ -227,9 +245,10 @@
   .head .uses > li::before { background: var(--accent-soft); }
 
   /* Greek words: soft pills */
-  .gk { font: inherit; color: var(--greek); background: var(--greek-soft); border: 0; border-radius: 5px;
-    padding: 0 .18em; margin: 0 .02em; cursor: pointer; line-height: inherit; }
-  .gk:hover, .gk[aria-expanded="true"] { background: var(--greek-strong); }
+  /* Greek words: blue with a dotted underline, so a row reads as text; filled in on hover or tap */
+  .gk { font: inherit; color: var(--greek); background: none; border: 0; border-radius: 4px; padding: 0 .06em; margin: 0;
+    cursor: pointer; line-height: inherit; text-decoration: underline dotted var(--greek-line); text-underline-offset: .22em; }
+  .gk:hover, .gk[aria-expanded="true"] { background: var(--greek-strong); text-decoration-color: transparent; }
   .gk:focus-visible, .fn:focus-visible, .fold-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 
   /* Grammar words and abbreviations: soft pills in their own tint */
@@ -246,6 +265,8 @@
 
   /* Edition letters: hidden behind a footnote button */
   .sigla-text { display: none; }
+  /* Stray punctuation (row-end ;, ( ) around a lone chip, : at a line end): hidden, still in the page and in Original */
+  .punct-hide { display: none; }
   /* Note marker: the Lexie badge inverted (red badge, parchment λ), sitting in the line like a letter */
   .fn { display: inline-flex; align-items: center; justify-content: center; width: 1.1em; height: 1.1em; vertical-align: -0.17em;
     margin: 0 .1em; padding: 0; border: 0; background: none; cursor: pointer; line-height: 1; border-radius: 50%; }
@@ -263,10 +284,10 @@
   }
 
   /* Folded asides */
-  .fold-toggle { font-family: var(--sans); font-size: .72rem; border: 1px solid var(--line); border-radius: 999px;
-    background: transparent; color: var(--muted); padding: 0 .5em; cursor: pointer; vertical-align: .1em; }
-  .fold-toggle::before { content: "▸ "; }
-  .fold.open > .fold-toggle::before { content: "▾ "; }
+  /* Fold pills ("outside NT", "grammar ref"): shaped like the grammar pills, in neutral grey */
+  .fold-toggle { font: inherit; border: 0; border-radius: 5px; background: var(--fold-soft); color: var(--fold); padding: 0 .2em;
+    cursor: pointer; line-height: inherit; white-space: nowrap; }
+  .fold-toggle:hover, .fold.open > .fold-toggle { background: var(--fold-strong); }
   .fold-body { display: none; }
   .fold.open > .fold-body { display: inline; color: var(--muted); font-size: .93em; }
   .fold-grammar.open > .fold-body { font-family: var(--sans); font-size: .82em; }
@@ -448,17 +469,17 @@
   </details>
 </main>
 
-<script src="js/parse.js?v=22"></script>
-<script src="js/greek.js?v=22"></script>
-<script src="js/glossary.js?v=22"></script>
-<script src="js/tokens.js?v=22"></script>
-<script src="js/layout.js?v=22"></script>
-<script src="js/forms.js?v=22"></script>
-<script src="js/meaning.js?v=22"></script>
-<script src="js/verses.js?v=22"></script>
-<script src="js/pop.js?v=22"></script>
-<script src="js/render.js?v=22"></script>
-<script src="js/store.js?v=22"></script>
-<script src="js/app.js?v=22"></script>
+<script src="js/parse.js?v=25"></script>
+<script src="js/greek.js?v=25"></script>
+<script src="js/glossary.js?v=25"></script>
+<script src="js/tokens.js?v=25"></script>
+<script src="js/layout.js?v=25"></script>
+<script src="js/forms.js?v=25"></script>
+<script src="js/meaning.js?v=25"></script>
+<script src="js/verses.js?v=25"></script>
+<script src="js/pop.js?v=25"></script>
+<script src="js/render.js?v=25"></script>
+<script src="js/store.js?v=25"></script>
+<script src="js/app.js?v=25"></script>
 </body>
 </html>

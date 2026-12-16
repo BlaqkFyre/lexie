@@ -199,7 +199,78 @@ Each step ends in something you can open and try. Nothing is pushed without your
    - **Wider on a PC**: the app uses more of the screen (up to about 1200px), while long lines of text stay at a readable length.
 8. **Install and publish.** ✓ Done 15 Dec 2026 (installable, offline, About/credits pill at the bottom). PWA files, then GitHub Pages, with the STEPBible credit and the NET notice on the About line.
 8b. **Word meanings** ✓ 16 Dec 2026: short meaning on every word card (your chosen one, or STEP's gloss), grammar examples, and choosing each entry's short meaning (Default / My note / ☆ Picked in At a glance).
-9. **Walk-through with Luke.** Once step 8 is done, go through the whole app together for ideas and changes (Luke, 15 Dec 2026).
+9. **Walk-through with Luke.** ✓ Done 16 Dec 2026: every decision is in `WALKTHROUGH.md`, with previews in `design/`. Built in steps 10–15 below.
+
+## Build plan: the walk-through decisions (written 16 Dec 2026, approved by Luke the same day)
+
+Six steps, in this order, each one something you can open and try. Every step:
+- adds tests to `tests.html`;
+- bumps the script `?v=` and the `CACHE` in `sw.js`;
+- is checked in the browser pane at PC and phone width, light and dark, with the console clean;
+- ends with a commit title and summary, and is only pushed after Luke's OK.
+
+The fidelity rule holds throughout: hidden punctuation stays in the page (so `checkFidelity()` still sees it) and the Original view still shows everything.
+
+10. ✓ Done 16 Dec 2026. **Meanings and forms table** (walk-through parts 3 and 4). Files: `js/render.js`, `js/layout.js`, `index.html`.
+    - **Stray punctuation hidden:**
+      - the `;` at the end of a row, `( )` around a lone verse chip, a `:` at the end of a line or after a meaning's title;
+      - each hidden mark is wrapped in a span that's hidden on screen;
+      - tests check that each case is hidden, that useful commas stay, and that the fidelity check still passes on both samples.
+    - **Calmer Greek words:** dotted underline, filled in on hover or tap.
+    - **✎ on each meaning's band**, instead of "Add your own summary" under it.
+    - **Fold pills:** "outside NT" and "grammar ref" as grey pills shaped like the grammar pills, with no arrow.
+    - **Forms table:**
+      - column headings (Type · Greek form · Notes & verses), the transliteration beside the form, tighter rows, and slim Active / Passive / Origin & history dividers;
+      - "Origin & history" has two rows: **Comes from**, and **In use** ("from Homer down");
+      - folded by default on phones.
+11. **Start screen, top bar and entry top** (parts 1 and 2, without the Library). Files: `index.html`, `js/app.js`, `js/render.js`.
+    - **Top bar:**
+      - pinned to the top while scrolling;
+      - "Lexie" without a link underline;
+      - the theme and ⚙ buttons top right (they open in step 13; until then they say "coming soon").
+    - **Start screen on narrow screens:** Add a new entry first, Saved words below it.
+    - **About pill:**
+      - label centred, more compact, the same width as a saved-word pill;
+      - in an entry, About and Source & copyright sit side by side in two columns;
+      - on narrow screens About always comes last.
+    - **Dates:** Australian short form everywhere (15/12/26).
+    - **Status line:** "✓ Every word of the paste is shown." stays; "Saved on this device." becomes a tick, and hover or tap shows "Saved 15/12/26".
+    - **Headword:** large plain type, no box; the transliteration and pronunciation on the line beneath.
+12. **Cards** (part 5). Files: `js/render.js`, `js/pop.js`, `index.html`.
+    - **Word card:**
+      - Open τελέω → beside the word (hidden inside τελέω's own entry);
+      - one compact line for the transliteration and pronunciation, with an **auto** tag; "Erasmian & modern alike" when they're the same;
+      - one small credit line at the bottom.
+    - **Grammar card:** Sources folded ("Sources (3) ▸").
+    - **Phone sheet:** a grab handle (swipe down closes it) and a small ✕.
+13. **Themes and Settings** (part 6, plus "Install in Settings" from part 7). New file `js/prefs.js` (choices kept in localStorage `lexie_prefs_v1`); changes to `index.html` and `js/app.js`.
+    - **Themes:**
+      - all colours move into one set of variables per theme (`data-theme` on the page): Parchment (paper grain), Lamplight, Codex (parchment and ink, as in `design/parchment.html`) and High contrast;
+      - Automatic follows the device's light or dark mode;
+      - the theme button opens a small menu of the themes.
+    - **⚙ Settings** opens a panel:
+      - **Look:** theme, font (Book / Times / Clean, each checked with polytonic Greek), text size (four steps);
+      - **Reading:** pronunciation (Erasmian / modern / both), the starting Bible (NET / KJV), forms table on phones (folded / open);
+      - **Your words:** Export, Import, Library (step 14), Install app (only where the browser offers it).
+    - **Moving things:** Export and Import move out of the start screen, and the Install button out of the top bar.
+    - **Tests:** prefs are saved and read back, a bad value falls back to the default, and the chosen theme applies on load.
+14. **Library** (parts 1, 6 and 7). Files: `js/store.js`, `js/app.js`, `index.html`; the Library opens at `#library`, so Back works.
+    - **Tags:** each saved word can have tags; a word can have several, and a "folder" is just one tag. Tags are added and removed on the word's line in the Library.
+    - **Tag pills** show on each word in Saved words.
+    - **Filters:** by tag and by saved date (this month, earlier, or a date range), plus the search box.
+    - **Remove one word:** a warning that names the word and says it can't be undone (Export first to keep a copy), then a confirm. There's no "remove all".
+    - **"Reads wrongly" flag:** a ⚑ on an entry; flagged words are listed in the Library to add to `samples/`.
+    - **Export/Import** carry tags and the flag (checked on import). Older export files still import.
+15. **Update notice, version and What's new** (part 7). Files: `sw.js`, `js/app.js`, `index.html`.
+    - **Update notice:** when a newer version is waiting, a small "Lexie was updated · Reload" note appears. Reload switches to the new version.
+    - **About:** shows the version and a short What's new list (kept in one place in `js/app.js`).
+    - **Tested** on localhost by bumping the version with the page open.
+
+**Confirmed by Luke (16 Dec 2026):**
+- **A6:** the plain large headword.
+- **Open τελέω →** hidden inside τελέω's own entry.
+- **Tags and folders as one idea:** tags, where a folder is just a tag.
+- **The theme button** opens a small menu, rather than switching theme on each tap.
 
 ## Next to-do: a simpler way to add a word (parked by Luke, 15 Dec 2026)
 
@@ -227,7 +298,7 @@ Each step ends in something you can open and try. Nothing is pushed without your
 
 **Questions for Luke when this starts:** Should the verse list be the verses Thayer cites, every NT occurrence, or both? Will adding happen mostly on the phone or the PC?
 
-Later: a **Settings** menu (Luke, 15 Dec 2026), e.g. what the saved-words list shows as the short meaning (Thayer's first definition or your own note), the default Bible (NET/KJV), and other display options.
+The **Settings** menu (Luke, 15 Dec 2026) is now step 13 of the build plan above.
 
 Later, if wanted: a dictionary form and short meaning on word pills (TBESG), and an "Open in BLB" link.
 

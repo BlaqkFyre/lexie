@@ -20,17 +20,17 @@
 <ul id="list"></ul>
 <div id="sandbox"></div>
 
-<script src="js/parse.js?v=22"></script>
-<script src="js/greek.js?v=22"></script>
-<script src="js/glossary.js?v=22"></script>
-<script src="js/tokens.js?v=22"></script>
-<script src="js/layout.js?v=22"></script>
-<script src="js/forms.js?v=22"></script>
-<script src="js/meaning.js?v=22"></script>
-<script src="js/verses.js?v=22"></script>
-<script src="js/pop.js?v=22"></script>
-<script src="js/render.js?v=22"></script>
-<script src="js/store.js?v=22"></script>
+<script src="js/parse.js?v=25"></script>
+<script src="js/greek.js?v=25"></script>
+<script src="js/glossary.js?v=25"></script>
+<script src="js/tokens.js?v=25"></script>
+<script src="js/layout.js?v=25"></script>
+<script src="js/forms.js?v=25"></script>
+<script src="js/meaning.js?v=25"></script>
+<script src="js/verses.js?v=25"></script>
+<script src="js/pop.js?v=25"></script>
+<script src="js/render.js?v=25"></script>
+<script src="js/store.js?v=25"></script>
 <script>
 (async function () {
   'use strict';
@@ -216,6 +216,82 @@
     const rows = LexieRender.formRows(headText(parseEntry(BASIC)));
     eq(rows.map(r => r.kind), ['lemma', 'origin', 'note'], 'kinds');
   });
+  /* ---------- Walk-through step 10: stray punctuation, forms table ---------- */
+  const shown = el => LexieRender.visibleText(el).replace(/\s+/g, ' ').trim();
+  const kept = (el, text) => eq(LexieRender.sourceText(el).replace(/\s+/g, ''), text.replace(/\s+/g, ''), 'every mark still in the page');
+  test('punctuation: ";" at row ends and between verse chips is hidden', () => {
+    const t = 'τὸν λόγον, Matthew 7:28; Matt. 19:1; 26:1;';
+    const ul = LexieRender.renderRows(t);
+    eq(ul.children.length, 1, 'one row');
+    ok(!shown(ul).includes(';'), 'no ; shows: ' + shown(ul));
+    kept(ul, t);
+  });
+  test('punctuation: ( ) around only verse chips are hidden', () => {
+    const t = 'τὸν δρόμον (2 Timothy 4:7); a word (Luke 3:16 L T), more';
+    const ul = LexieRender.renderRows(t);
+    ok(!/[()]/.test(shown(ul)), 'no brackets show: ' + shown(ul));
+    kept(ul, t);
+  });
+  test('punctuation: a whole row in brackets loses them; brackets with words keep them', () => {
+    const t = '(ἄχρι τοῦ τέλους, Luke 3:16); τὸν δρόμον (see ἄρχω), Matt. 1:1;';
+    const ul = LexieRender.renderRows(t);
+    const [a, b] = [...ul.children].map(shown);
+    ok(!/[()]/.test(a), 'whole-row brackets hidden: ' + a);
+    ok(b.includes('(see ἄρχω)'), 'brackets around words stay: ' + b);
+    kept(ul, t);
+  });
+  test('punctuation: useful commas stay; "(Compare …)" keeps its brackets', () => {
+    const t = 'ἔτη, Revelation 20:3, 5, 7; (Compare: ἄρχω, Luke 3:16)';
+    const ul = LexieRender.renderRows(t);
+    ok(shown(ul).includes('ἔτη, Revelation 20:3, 5, 7'), 'commas: ' + shown(ul));
+    ok(shown(ul).includes('(Compare'), 'Compare keeps its bracket');
+    kept(ul, t);
+  });
+  test('punctuation: ";" between a fold pill and a verse chip is hidden', () => {
+    const t = 'τὸν νόμον, Luke 3:16 (cf. Winers Grammar, § 1); John 1:1;';
+    const ul = LexieRender.renderRows(t);
+    ok(ul.querySelector('.fold'), 'grammar ref folded');
+    ok(!shown(ul).includes(';'), 'no ; shows: ' + shown(ul));
+    kept(ul, t);
+  });
+  test('folds: "outside NT" label', () => {
+    const ul = LexieRender.renderRows('τὸν δρόμον (Homer, Iliad 1, 1), Luke 3:16;');
+    eq(ul.querySelector('.fold-toggle').textContent, 'outside NT', 'label');
+  });
+  test('punctuation: the ":" after a meaning\'s title is hidden', () => {
+    const art = renderEntry(parseEntry(BASIC));
+    const p = [...art.querySelectorAll('.gloss-punct')];
+    ok(p.length && p.every(x => x.classList.contains('punct-hide')), 'gloss punctuation hidden');
+  });
+  test('forms: headings, Origin & history, "In use", hidden stray marks', () => {
+    const head = 'λύω, λύσω; 1 aorist ἔλυσα (Luke 3:16); perfect λέλυκα; (λυτός); from Homer down;';
+    const rows = LexieRender.formRows(head);
+    eq(rows.map(r => r.kind), ['lemma', 'form', 'form', 'origin', 'inuse'], 'kinds');
+    const box = LexieRender.renderForms(head);
+    eq([...box.querySelector('.forms-head').children].map(c => c.textContent), ['Type', 'Greek form', 'Notes & verses'], 'headings');
+    ok([...box.querySelectorAll('.forms-group')].some(g => g.textContent === 'Origin & history'), 'Origin & history divider');
+    const origin = box.querySelector('.forms-origin'), inuse = box.querySelector('.forms-inuse');
+    ok(!/[()]/.test(shown(origin)), 'no brackets around the origin: ' + shown(origin));
+    ok(shown(inuse).startsWith('In use') && !shown(inuse).includes(';'), 'In use row: ' + shown(inuse));
+    ok(!shown(box).includes(';'), 'no row-end ; shows');
+    ok(box.querySelector('.forms-lemma .forms-notes').classList.contains('is-empty'), 'empty notes cell marked');
+    kept(box, head);
+  });
+  test('forms: an origin with a gloss inside its brackets', () => {
+    const head = 'λύω; (λυτός loosed); the Sept. for a Hebrew word;';
+    eq(LexieRender.formRows(head).map(r => r.kind), ['lemma', 'origin', 'note'], 'kinds');
+    const box = LexieRender.renderForms(head);
+    const o = shown(box.querySelector('.forms-origin'));
+    ok(o.startsWith('Comes from') && o.includes('λυτός') && o.endsWith('loosed') && !/[();]/.test(o), 'origin row: ' + o);
+    kept(box, head);
+  });
+  test('forms: the card folds, with a count of forms', () => {
+    const art = renderEntry(parseEntry(BASIC));
+    const d = art.querySelector('details.head');
+    ok(d, 'forms card is a fold');
+    ok(/form/.test(d.querySelector('.forms-count').textContent), 'count');
+  });
+
   test('at a glance: one link per sense, each pointing at its card', () => {
     const art = renderEntry(parseEntry(BASIC));
     document.getElementById('sandbox').replaceChildren(art);
@@ -291,7 +367,8 @@
     document.getElementById('sandbox').replaceChildren(art);
     ok(art.querySelector('#sense-2-β .note-text').textContent === 'my words', 'note on the card');
     ok(art.querySelector('.glance-note').textContent.includes('my words'), 'note in the outline');
-    eq(art.querySelectorAll('.note-add').length, 4, 'add buttons on the other meanings');
+    eq(art.querySelectorAll('summary .note-pencil').length, 5, 'a ✎ on every meaning\'s band');
+    ok(art.querySelector('#sense-2-β > summary .note-pencil').title.startsWith('Edit'), 'the ✎ on a meaning with a note edits it');
     ok(checkFidelity(art, e.raw).ok, 'fidelity');
   });
 
