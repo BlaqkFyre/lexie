@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lexie: meanings (preview)</title>
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/svg+xml" href="../icons/favicon.svg?v=2">
+<style>
+  :root { --bg: #f6f4ef; --card: #fffdf8; --ink: #23201b; --muted: #6d665b; --line: #e2dccf; --accent: #7a4b1e; --soft: #f1e6d6; --faint: #f8f1e7;
+    --greek: #1f4e79; --greek-soft: #e8f0f8; --greek-strong: #cfe0f1; --greek-line: #9bb7d4; --term: #563d84; --term-soft: #f0eaf8;
+    --serif: "Palatino Linotype", "Book Antiqua", Palatino, "Noto Serif", serif; --sans: "Segoe UI", system-ui, sans-serif; }
+  .dark { --bg: #1b1916; --card: #24211d; --ink: #ece6da; --muted: #a59d8f; --line: #3a352e; --accent: #e0a96a; --soft: #3a2f22; --faint: #2c261f;
+    --greek: #a9cdf0; --greek-soft: #23303d; --greek-strong: #2f4357; --greek-line: #4d6a86; --term: #cdb8f0; --term-soft: #2e2838; }
+  body { margin: 0; padding: 1.2rem; background: #e9e6df; font-family: var(--sans); color: #23201b; }
+  h1 { font-size: 1.2rem; margin: 0 0 .3rem; }
+  .intro { color: #5d564b; margin: .2rem 0 .3rem; max-width: 95ch; }
+  .intro li { margin: .15rem 0; }
+  .label { font-weight: 700; margin: 0 0 .35rem; } .label small { font-weight: 400; color: #5d564b; }
+  .row { display: flex; flex-wrap: wrap; gap: 1.2rem; align-items: flex-start; margin-top: 1rem; }
+  .pc { width: 600px; } .phone { width: 350px; }
+  .screen { background: var(--bg); color: var(--ink); border: 1px solid rgba(0,0,0,.15); border-radius: 12px; padding: .8rem; }
+  .phone .screen { border-radius: 24px; padding: .8rem .6rem; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: .7rem .85rem; }
+  .card-title { font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 700; margin: 0 0 .4rem; }
+
+  .sense { border-left: 3px solid var(--accent); padding-left: .8rem; margin: .5rem 0; }
+  .sense.sub { border-left-color: var(--line); margin-left: .3rem; }
+  .band { display: flex; align-items: baseline; gap: .5rem; background: var(--soft); margin-left: -.8rem; padding: .4rem .6rem .4rem .8rem; border-radius: 0 8px 8px 0;
+    font-family: var(--serif); font-weight: 700; }
+  .sub > .band { background: var(--faint); }
+  .marker { flex: none; min-width: 1.8rem; text-align: center; border-radius: 6px; background: var(--card); color: var(--accent); font-family: var(--sans); font-size: .85rem; }
+  .gloss { flex: 1; }
+  .card ul { list-style: none; margin: .3rem 0 0; padding: 0; font-family: var(--serif); line-height: 1.65; font-size: 1.02rem; }
+  .card li { padding: .3rem 0 .3rem .9rem; position: relative; border-top: 1px dashed var(--line); }
+  .card li:first-child { border-top: 0; }
+  .card li::before { content: ""; position: absolute; left: 0; top: .95rem; width: .35rem; height: .35rem; border-radius: 50%; background: var(--line); }
+  .term { color: var(--term); background: var(--term-soft); border-radius: 5px; padding: 0 .2em; }
+  .chip { font-family: var(--sans); font-size: .82em; color: var(--accent); background: var(--soft); border-radius: 999px; padding: .05em .5em; white-space: nowrap; }
+  .fn { display: inline-block; width: 1.05em; height: 1.05em; vertical-align: -.17em; border-radius: 50%; background: #a3271c; color: #fbf0d9;
+    font-family: var(--serif); font-size: .85em; text-align: center; line-height: 1.1em; margin: 0 .08em; }
+  .dark .fn { background: #f3e2bf; color: #a3271c; }
+
+  /* ---------- Today ---------- */
+  .today .gk { color: var(--greek); background: var(--greek-soft); border-radius: 5px; padding: 0 .18em; }
+  .today .fold { font-family: var(--sans); font-size: .72rem; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); padding: 0 .5em; vertical-align: .1em; }
+  .today .fold::before { content: "▸ "; }
+  .today .add { font-family: var(--sans); font-size: .85rem; color: var(--muted); margin: .25rem 0 .1rem; }
+
+  /* ---------- Proposed ---------- */
+  .new .gk { color: var(--greek); text-decoration: underline dotted var(--greek-line); text-underline-offset: .22em; border-radius: 4px; padding: 0 .06em; cursor: pointer; }
+  .new .gk:hover { background: var(--greek-strong); text-decoration-color: transparent; }
+  .new .fold { font: inherit; color: #5d564b; background: #ece7dd; border-radius: 4px; padding: 0 .2em; cursor: pointer; }
+  .dark.new .fold { color: #c9c0b1; background: #34302a; }
+  .new .p { display: none; }                         /* stray punctuation hidden (still in the page, and in Original) */
+  .new .pencil { flex: none; margin-left: auto; font-family: var(--sans); font-weight: 400; font-size: .85rem; color: var(--muted);
+    border: 1px solid transparent; border-radius: 999px; padding: 0 .4rem; cursor: pointer; }
+  .new .pencil:hover { border-color: var(--line); color: var(--accent); }
+  .note { display: flex; gap: .5rem; align-items: baseline; flex-wrap: wrap; margin: .3rem 0 .1rem; padding: .35rem .6rem; background: var(--faint); border-radius: 8px;
+    font-size: .85rem; }
+  .note b { font-size: .68rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  .note span { font-family: var(--serif); font-size: 1rem; }
+</style>
+</head>
+<body>
+<h1>Meanings: today vs proposed</h1>
+<div class="intro">What changes in the proposed version:
+  <ul style="font-family:var(--sans);font-size:.92rem;line-height:1.5;margin:.3rem 0 0 1.1rem;list-style:disc">
+    <li><b>Stray punctuation hidden</b>, as in the forms table: the <b>;</b> at the end of each use, <b>( )</b> wrapping just a verse chip, and the <b>:</b> after each meaning's title. It's still in the page and in the Original view.</li>
+    <li><b>Calmer Greek words</b> (A3): blue text with a dotted underline instead of a filled box, so a row reads as text. A word fills in when you hover or tap it.</li>
+    <li><b>✎ on the band</b> (A5): "Add your own summary" under every meaning becomes a small ✎ at the right end of the meaning's band. A note you've written still shows under the band.</li>
+    <li><b>Fold pills</b> ("outside NT", "grammar ref") look like the grammar pills: same font and size, grey, no ▸ arrow.</li>
+    <li>Grammar pills (purple), verse chips and the λ note badge stay as they are.</li>
+  </ul>
+  <p style="margin:.4rem 0 0;font-size:.85rem">The sample wording is written for this preview (not BLB's text); the Greek and verse references follow τελέω.</p>
+</div>
+
+<div class="row" id="pcs"></div>
+<div class="row" id="phones"></div>
+
+<template id="tpl">
+  <div class="card">
+    <p class="card-title">Meanings</p>
+    <div class="sense">
+      <div class="band"><span class="marker">1.</span><span class="gloss">to finish, to bring to an end<span class="p">:</span></span><span class="pencil" title="Add your own summary">✎</span></div>
+      <div class="add">✎ Add your own summary</div>
+      <ul>
+        <li><span class="gk">ἔτη</span>, <span class="term">passive</span>, of years run out, <span class="chip">Revelation 20:3</span>, <span class="chip">5</span>, <span class="chip">7</span> <span class="fold">outside NT</span><span class="p">;</span></li>
+        <li><span class="gk">τὸν</span> <span class="gk">δρόμον</span> <span class="fold">outside NT</span>, the course run to its end, <span class="chip">2 Timothy 4:7</span><span class="p">;</span></li>
+        <li><span class="gk">τοὺς</span> <span class="gk">λόγους</span>, <span class="chip">Matthew 7:28</span><span class="fn">λ</span><span class="p">;</span> <span class="chip">Matt. 19:1</span><span class="p">;</span> <span class="chip">26:1</span><span class="p">;</span></li>
+        <li><span class="p">(</span><span class="gk">ἄχρι</span> <span class="gk">τελεσθῶσιν</span> <span class="gk">αἱ</span> <span class="gk">πληγαί</span>, <span class="chip">Revelation 15:8</span><span class="p">);</span></li>
+        <li>with the <span class="term">participle</span> of a verb (like <span class="gk">ἄρχομαι</span>, <span class="gk">παύομαι</span>) <span class="fold">grammar ref</span>, <span class="chip">Matthew 11:1</span>.</li>
+      </ul>
+    </div>
+    <div class="sense">
+      <div class="band"><span class="marker">2.</span><span class="gloss">to carry out, to fulfil</span><span class="pencil" title="Edit your summary">✎</span></div>
+      <div class="note"><b>My note</b><span>doing exactly what was asked, to the end</span></div>
+      <div class="sense sub">
+        <div class="band"><span class="marker">α.</span><span class="gloss">of a law or command: to do what it says<span class="p">:</span></span><span class="pencil" title="Add your own summary">✎</span></div>
+        <div class="add">✎ Add your own summary</div>
+        <ul>
+          <li><span class="gk">τὸν</span> <span class="gk">νόμον</span>, <span class="chip">Romans 2:27</span> <span class="fold">grammar ref</span><span class="p">;</span> <span class="chip">James 2:8</span><span class="p">;</span></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script>
+  const tpl = document.getElementById('tpl');
+  const make = (mode, theme, where, label) => {
+    const wrap = document.createElement('div');
+    wrap.className = where === 'pcs' ? 'pc' : 'phone';
+    wrap.innerHTML = `<p class="label">${label}</p>`;
+    const screen = document.createElement('div');
+    screen.className = 'screen ' + mode + (theme ? ' ' + theme : '');
+    const card = tpl.content.firstElementChild.cloneNode(true);
+    if (mode === 'today') {
+      card.querySelectorAll('.pencil').forEach(p => p.remove());
+      card.querySelectorAll('.note').forEach(n => { const a = document.createElement('div'); a.className = 'add'; a.style.display = 'none'; n.after(a); });
+    } else {
+      card.querySelectorAll('.add').forEach(a => a.remove());
+    }
+    screen.append(card);
+    wrap.append(screen);
+    document.getElementById(where).append(wrap);
+  };
+  make('today', '', 'pcs', 'Today <small>· PC</small>');
+  make('new', '', 'pcs', 'Proposed <small>· PC (hover a Greek word)</small>');
+  make('today', '', 'phones', 'Today <small>· phone</small>');
+  make('new', '', 'phones', 'Proposed <small>· phone, light</small>');
+  make('new', 'dark', 'phones', 'Proposed <small>· phone, dark</small>');
+</script>
+</body>
+</html>

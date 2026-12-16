@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lexie: cards (preview)</title>
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/svg+xml" href="../icons/favicon.svg?v=2">
+<style>
+  :root { --card: #fffdf8; --ink: #23201b; --muted: #6d665b; --line: #e2dccf; --accent: #7a4b1e; --soft: #f1e6d6; --faint: #f8f1e7;
+    --greek: #1f4e79; --term: #563d84; --term-soft: #f0eaf8;
+    --serif: "Palatino Linotype", "Book Antiqua", Palatino, "Noto Serif", serif; --sans: "Segoe UI", system-ui, sans-serif; }
+  body { margin: 0; padding: 1.2rem; background: #e9e6df; font-family: var(--sans); color: var(--ink); }
+  h1 { font-size: 1.2rem; margin: 0 0 .3rem; }
+  .intro { color: #5d564b; max-width: 95ch; margin: .2rem 0 1rem; font-size: .92rem; }
+  .intro li { margin: .15rem 0; }
+  .label { font-weight: 700; margin: 0 0 .35rem; } .label small { font-weight: 400; color: #5d564b; }
+  .row { display: flex; flex-wrap: wrap; gap: 1.2rem; align-items: flex-start; margin-bottom: 1.4rem; }
+  .pop { width: 22rem; background: var(--card); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.16);
+    padding: .7rem .85rem; font-size: .9rem; line-height: 1.45; }
+  .pw { font-family: var(--serif); font-size: 1.5rem; color: var(--greek); }
+  .lbl { margin-top: .5rem; font-size: .68rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+  dl { display: grid; grid-template-columns: max-content 1fr; gap: .1rem .6rem; margin: .25rem 0; } dt { color: var(--muted); } dd { margin: 0; }
+  .small { font-size: .82rem; } .note { color: var(--muted); font-size: .78rem; }
+  .term { color: var(--term); background: var(--term-soft); border-radius: 4px; padding: 0 .2em; }
+  .ex { margin: .25rem 0 .1rem; padding: .35rem .55rem; background: var(--faint); border-radius: 8px; font-family: var(--serif); }
+  .meaning { font-family: var(--serif); font-size: 1.05rem; } .meaning small { font-family: var(--sans); font-size: .72rem; color: var(--muted); }
+  a, .link { color: var(--accent); font-weight: 600; text-decoration: none; }
+  .ttl { font-weight: 700; } .short { font-weight: 600; color: var(--term); }
+
+  /* ---------- Proposed ---------- */
+  .top { display: flex; align-items: baseline; gap: .5rem; }
+  .top .open { margin-left: auto; font-size: .78rem; }
+  .say { display: flex; flex-wrap: wrap; align-items: baseline; gap: .15rem .45rem; margin: .15rem 0 .1rem; }
+  .say i { font-family: var(--serif); font-size: 1.02rem; }
+  .say b { font-weight: 600; } .say .k { font-size: .72rem; color: var(--muted); }
+  .auto { font-size: .66rem; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 0 .4em; cursor: help; }
+  details.more > summary { list-style: none; cursor: pointer; font-size: .78rem; color: var(--accent); font-weight: 600; margin-top: .45rem; }
+  details.more > summary::-webkit-details-marker { display: none; }
+  details.more > summary::before { content: "▸ "; } details.more[open] > summary::before { content: "▾ "; }
+  .credit { color: var(--muted); font-size: .72rem; margin: .45rem 0 0; border-top: 1px solid var(--line); padding-top: .35rem; }
+  /* phone sheet */
+  .sheet { width: 22rem; border-radius: 16px 16px 0 0; box-shadow: 0 -6px 24px rgba(0,0,0,.18); padding-top: .4rem; }
+  .grab { width: 2.6rem; height: .3rem; border-radius: 999px; background: #d6cdbd; margin: 0 auto .5rem; }
+  .x { float: right; border: 1px solid var(--line); border-radius: 999px; width: 1.7rem; height: 1.7rem; text-align: center; line-height: 1.6rem; color: var(--muted); }
+  .closebig { margin-top: .6rem; text-align: center; background: var(--soft); border-radius: 8px; padding: .45rem; font-weight: 600; }
+</style>
+</head>
+<body>
+<h1>Cards: today vs tidier</h1>
+<div class="intro">Proposed changes:
+  <ul>
+    <li><b>Word card:</b> the meaning stays first. <b>Open τελέω →</b> moves up beside the word. Transliteration and both pronunciations share one compact line with a small <b>auto</b> tag (hover or tap for "made by rules from the letters"), replacing the long sentence. If both pronunciations are the same, it says so once. The source credit becomes one small line at the bottom.</li>
+    <li><b>Grammar card:</b> the short meaning and the plain English show straight away. <b>Example</b> stays visible. <b>Sources</b> fold into "Sources (3) ▸", so the card is about half as tall.</li>
+    <li><b>Phone sheet:</b> a grab handle at the top (swipe down to close) and a small ✕, instead of the big Close button.</li>
+    <li>The verse card and the editions note stay as they are.</li>
+  </ul>
+</div>
+
+<p class="label">Word card <small>· ἐτέλεσεν, a form of a word you've saved</small></p>
+<div class="row">
+  <div><p class="label"><small>Today</small></p><div class="pop">
+    <div class="pw">ἐτέλεσεν</div>
+    <div class="meaning">to bring to a close, to finish, to end <small>· your meaning for τελέω</small> <span class="link" style="font-family:var(--sans);font-size:.78rem">Open τελέω →</span></div>
+    <dl><dt>Transliteration</dt><dd><i>etelesen</i></dd><dt>Say it (Erasmian)</dt><dd><b>eh-TEH-leh-sen</b></dd><dt>Say it (modern Greek)</dt><dd><b>eh-TEH-leh-sen</b></dd></dl>
+    <p class="note">Made by rules from the letters (auto). Capitals mark the stressed syllable.</p>
+    <div class="lbl">Form</div>
+    <p style="margin:.2rem 0;font-weight:600"><span class="term">verb</span>, <span class="term">aorist</span>, active, indicative, <span class="term">3rd person singular</span></p>
+    <p class="small" style="margin:.1rem 0">an <b>action</b> that happened - by a person or thing being discussed</p>
+    <div class="ex">Like: “<u>he/she/it taught</u>”</div>
+    <p class="note">Meaning, form and example from STEP Bible (Tyndale House), CC BY 4.0.</p>
+  </div></div>
+  <div><p class="label"><small>Proposed</small></p><div class="pop">
+    <div class="top"><span class="pw">ἐτέλεσεν</span><span class="open link">Open τελέω →</span></div>
+    <div class="meaning">to bring to a close, to finish, to end <small>· your meaning for τελέω</small></div>
+    <div class="say"><i>etelesen</i><span class="k">·</span><b>eh-TEH-leh-sen</b><span class="k">Erasmian &amp; modern alike</span><span class="auto" title="Made by rules from the letters. Capitals mark the stressed syllable.">auto</span></div>
+    <div class="lbl">Form</div>
+    <p style="margin:.2rem 0;font-weight:600"><span class="term">verb</span>, <span class="term">aorist</span>, active, indicative, <span class="term">3rd person singular</span></p>
+    <p class="small" style="margin:.1rem 0">an <b>action</b> that happened - by a person or thing being discussed</p>
+    <div class="ex">Like: “<u>he/she/it taught</u>”</div>
+    <p class="credit">From STEP Bible (Tyndale House), CC BY 4.0</p>
+  </div></div>
+</div>
+
+<p class="label">Grammar card <small>· “1 aorist”</small></p>
+<div class="row">
+  <div><p class="label"><small>Today</small></p><div class="pop">
+    <div class="ttl">1 aorist</div><p class="short" style="margin:.2rem 0">first aorist (also called the “weak” or “σ-aorist”)</p>
+    <div class="lbl">In plain English</div>
+    <p style="margin:.2rem 0">A past-tense form made the “regular” way: the verb adds -σα, much like English adds -ed. The “1” names the pattern, not the person. …</p>
+    <div class="lbl">Example</div>
+    <p style="margin:.2rem 0"><span style="font-family:var(--serif);color:var(--greek)">ἐτέλεσεν</span> <i>etelesen</i> “he finished”</p>
+    <p class="small" style="margin:.1rem 0">ἐ- (past marker) + τελε (stem) + σεν …</p>
+    <p class="small" style="margin:.1rem 0"><span class="link">Matthew 7:28</span> ὅτε ἐτέλεσεν ὁ Ἰησοῦς τοὺς λόγους τούτους “when Jesus had finished these sayings”</p>
+    <div class="lbl">Source</div>
+    <ul class="small" style="margin:.2rem 0;padding-left:1.1rem"><li><span class="link">unfoldingWord Greek Grammar, Tense aorist</span></li><li><span class="link">H. W. Smyth, Greek Grammar (1920), §542</span></li><li><span class="link">UGG, Paradigms, tables 6 and 7</span></li><li>Greek of the example: SBL Greek New Testament</li></ul>
+  </div></div>
+  <div><p class="label"><small>Proposed</small></p><div class="pop">
+    <div class="ttl">1 aorist</div><p class="short" style="margin:.2rem 0">first aorist (also called the “weak” or “σ-aorist”)</p>
+    <p style="margin:.3rem 0">A past-tense form made the “regular” way: the verb adds -σα, much like English adds -ed. The “1” names the pattern, not the person. …</p>
+    <div class="ex"><span style="color:var(--greek)">ἐτέλεσεν</span> <i style="font-size:.9rem">etelesen</i> “he finished” · <span class="link" style="font-family:var(--sans);font-size:.78rem">Matthew 7:28</span></div>
+    <details class="more"><summary>Sources (3)</summary><ul class="small" style="margin:.2rem 0;padding-left:1.1rem"><li><span class="link">unfoldingWord Greek Grammar, Tense aorist</span></li><li><span class="link">H. W. Smyth, Greek Grammar (1920), §542</span></li><li><span class="link">UGG, Paradigms, tables 6 and 7</span></li></ul></details>
+  </div></div>
+</div>
+
+<p class="label">Phone sheet <small>· bottom of the screen</small></p>
+<div class="row">
+  <div><p class="label"><small>Today</small></p><div class="pop sheet" style="padding-top:.7rem">
+    <div class="pw">λόγους</div><div class="meaning">word <small>· from λόγος, STEP Bible short gloss</small></div>
+    <p class="note">… card content …</p><div class="closebig">Close</div></div></div>
+  <div><p class="label"><small>Proposed</small></p><div class="pop sheet">
+    <div class="grab"></div><span class="x">✕</span>
+    <div class="pw">λόγους</div><div class="meaning">word <small>· from λόγος, STEP Bible short gloss</small></div>
+    <p class="note">… card content … (swipe down to close)</p></div></div>
+</div>
+</body>
+</html>

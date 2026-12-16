@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lexie: parchment and ink (preview)</title>
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/svg+xml" href="../icons/favicon.svg?v=2">
+<style>
+  body { margin: 0; padding: 1.2rem; background: #d9d4ca; font-family: "Segoe UI", system-ui, sans-serif; color: #23201b; }
+  h1.page { font-size: 1.2rem; margin: 0 0 .3rem; }
+  .intro { color: #4d473e; max-width: 95ch; margin: .2rem 0 1rem; font-size: .92rem; }
+  .intro li { margin: .15rem 0; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(470px, 1fr)); gap: 1.2rem; max-width: 100rem; }
+  @media (max-width: 520px) { .grid { grid-template-columns: 1fr; } body { padding: .6rem; } }
+  .label { font-weight: 700; margin: 0 0 .35rem; } .label small { font-weight: 400; color: #4d473e; }
+
+  /* ---------- Paper textures, all drawn in code (SVG noise as a data URL; no image files) ---------- */
+  /* fine grain: tiny speckles of paper fibre */
+  :root {
+    --grain: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .42  0 0 0 0 .32  0 0 0 0 .18  0 0 0 .07 0'/></filter><rect width='100%' height='100%' filter='url(%23g)'/></svg>");
+    /* soft clouds: the uneven tone of real skin or rag paper */
+    --clouds: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='900' height='900'><filter id='c'><feTurbulence type='fractalNoise' baseFrequency='.006' numOctaves='4' seed='7' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .55  0 0 0 0 .40  0 0 0 0 .18  0 0 0 .55 -.18'/></filter><rect width='100%' height='100%' filter='url(%23c)'/></svg>");
+    /* long fibres, like the grain of vellum */
+    --fibres: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='600' height='600'><filter id='f'><feTurbulence type='fractalNoise' baseFrequency='.002 .09' numOctaves='2' seed='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .45  0 0 0 0 .33  0 0 0 0 .16  0 0 0 .5 -.25'/></filter><rect width='100%' height='100%' filter='url(%23f)'/></svg>");
+  }
+
+  .app { border-radius: 14px; overflow: hidden; border: 1px solid rgba(0,0,0,.18); line-height: 1.5; }
+  .bar { display: flex; align-items: center; gap: .5rem; padding: .6rem 1rem; }
+  .bar b { font-size: 1.3rem; } .bar span { font-size: .85em; }
+  .page-in { padding: .9rem 1rem 1.2rem; }
+  .card { border-radius: 10px; padding: .7rem .85rem; margin-top: .8rem; }
+  .card-title { margin: 0 0 .4rem; }
+  .headword { font-size: 2.4rem; line-height: 1.05; }
+  .sub { font-size: .9rem; margin: .2rem 0 0; }
+  .sense { padding-left: .8rem; margin: .5rem 0; }
+  .band { display: flex; gap: .5rem; align-items: baseline; margin-left: -.8rem; padding: .35rem .6rem .35rem .8rem; }
+  .num { min-width: 1.6rem; text-align: center; }
+  ul { list-style: none; margin: .3rem 0 0; padding: 0; line-height: 1.65; }
+  li { padding: .28rem 0; }
+  .gk { text-decoration: underline dotted; text-underline-offset: .22em; }
+  .term { border-radius: 4px; padding: 0 .2em; }
+  .chip { font-size: .8em; border-radius: 999px; padding: .03em .5em; white-space: nowrap; }
+  .glance li { display: flex; gap: .5rem; padding: .1rem 0; }
+
+  /* ---------- Parchment (default light): a quiet paper grain, nothing more ---------- */
+  .parchment { background: #f6f1e4 var(--grain); color: #23201b;
+    --serif: "Palatino Linotype", "Book Antiqua", Palatino, "Noto Serif", serif; font-family: "Segoe UI", system-ui, sans-serif; }
+  .parchment .bar { border-bottom: 1px solid #e2d8c3; }
+  .parchment .bar b { font-family: var(--serif); color: #7a4b1e; } .parchment .bar span { color: #6d665b; }
+  .parchment .card { background: rgba(255, 253, 247, .82); border: 1px solid #e2dccf; }
+  .parchment .card-title { font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; color: #6d665b; font-weight: 700; }
+  .parchment .headword { font-family: var(--serif); color: #23201b; }
+  .parchment .sub { color: #6d665b; }
+  .parchment .sense { border-left: 3px solid #7a4b1e; }
+  .parchment .band { background: #f1e6d6; border-radius: 0 8px 8px 0; font-family: var(--serif); font-weight: 700; }
+  .parchment .num { color: #7a4b1e; font-size: .85rem; background: #fffdf8; border-radius: 6px; font-family: "Segoe UI", sans-serif; }
+  .parchment ul, .parchment .glance { font-family: var(--serif); }
+  .parchment .gk { color: #1f4e79; text-decoration-color: #9bb7d4; }
+  .parchment .term { color: #563d84; background: #f0eaf8; }
+  .parchment .chip { color: #7a4b1e; background: #f1e6d6; font-family: "Segoe UI", sans-serif; }
+  .parchment li + li { border-top: 1px dashed #e2dccf; }
+
+  /* ---------- Codex: real parchment, headings in iron-gall ink, red rubrics ---------- */
+  .codex { position: relative; color: #2a1d12; background-color: #ecdcb8;
+    background-image: radial-gradient(ellipse at 50% 40%, rgba(255,247,226,.55), rgba(255,247,226,0) 60%),
+      radial-gradient(ellipse at center, rgba(0,0,0,0) 55%, rgba(110,70,25,.28) 100%),
+      var(--fibres), var(--clouds), var(--grain);
+    background-size: 100% 100%, 100% 100%, 600px 600px, 900px 900px, 220px 220px;
+    --serif: "Palatino Linotype", "Book Antiqua", Palatino, "Noto Serif", serif; font-family: var(--serif); }
+  .codex .bar { border-bottom: 1px solid rgba(110,70,25,.28); }
+  .codex .bar b { color: #a3271c; }
+  .codex .bar span { color: #6b5232; font-style: italic; }
+  /* ink: deep brown-black, a touch of bleed, and slightly uneven edges (SVG filter) */
+  .codex .ink { color: #2a1a0e; filter: url(#ink); text-shadow: 0 0 .6px rgba(42,26,14,.55), 0 0 1.4px rgba(42,26,14,.18); }
+  .codex .card { background: rgba(250, 240, 214, .35); border: 1px solid rgba(110,70,25,.22); box-shadow: inset 0 0 18px rgba(120,80,30,.10); }
+  .codex .card-title { font-variant: small-caps; letter-spacing: .05em; font-size: 1.05rem; color: #a3271c; font-weight: 600; }
+  .codex .headword { font-weight: 500; }
+  .codex .sub { color: #6b5232; font-style: italic; }
+  .codex .sense { border-left: 1px solid rgba(110,70,25,.3); }
+  .codex .band { border-bottom: 1px solid rgba(110,70,25,.25); font-weight: 600; font-size: 1.06rem; }
+  .codex .num { color: #a3271c; font-size: 1.2rem; font-weight: 700; }
+  .codex .gk { color: #1d1510; text-decoration-color: rgba(163,39,28,.6); }
+  .codex .term { color: #a3271c; text-decoration: underline; text-underline-offset: .2em; }
+  .codex .chip { font-style: italic; color: #6b4a26; padding: 0; font-size: .92em; }
+  .codex li + li { border-top: 1px dotted rgba(110,70,25,.3); }
+  .codex .drop { float: left; font-size: 3.1rem; line-height: .8; margin: .25rem .35rem 0 0; color: #a3271c; }
+</style>
+</head>
+<body>
+<!-- The ink filter: a little roughness on letter edges, as ink spreads into parchment -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <filter id="ink" x="-5%" y="-20%" width="110%" height="140%">
+    <feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="4" result="n"/>
+    <feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" xChannelSelector="R" yChannelSelector="G"/>
+  </filter>
+</svg>
+
+<h1 class="page">Parchment and ink</h1>
+<div class="intro">
+  <ul>
+    <li><b>Parchment (default light theme):</b> a quiet paper grain behind everything, and cards slightly see-through so the paper shows. Otherwise as today.</li>
+    <li><b>Codex (the "written in ink" theme):</b> real-looking parchment with soft cloudy tone, fine fibres and darker edges. Headings, the headword and the meaning titles are in dark iron-gall ink with slightly soft, uneven edges. Rubric red for meaning numbers, section titles and the Lexie name. Verse references in italic, the way old books print them.</li>
+    <li>All of it is drawn in code: no image or font files, so it works offline and stays sharp. The serif is Palatino, already on most devices. A true hand-lettered font would be a later option (an openly licensed one, with your OK to download).</li>
+  </ul>
+</div>
+
+<div class="grid" id="grid"></div>
+
+<template id="mock">
+  <div class="app">
+    <div class="bar"><img src="../icons/favicon.svg?v=2" width="22" height="22" alt=""><b class="ink">Lexie</b><span>Greek lexicon companion</span></div>
+    <div class="page-in">
+      <div class="headword ink">τελέω</div>
+      <p class="sub">teleō · say teh-LEH-oh · G5055</p>
+      <div class="card glance">
+        <p class="card-title ink">At a glance</p>
+        <ul class="glance"><li><span class="num ink">1</span><span class="ink">to finish, to bring to an end</span></li>
+          <li><span class="num ink">2</span><span class="ink">to carry out, to fulfil</span></li>
+          <li><span class="num ink">3</span><span class="ink">to pay</span></li></ul>
+      </div>
+      <div class="card">
+        <p class="card-title ink">Meanings</p>
+        <div class="sense">
+          <div class="band"><span class="num ink">1</span><span class="ink">to finish, to bring to an end</span></div>
+          <ul>
+            <li><span class="gk">ἔτη</span>, <span class="term">passive</span>, of years run out, <span class="chip">Revelation 20:3</span></li>
+            <li><span class="gk">τὸν</span> <span class="gk">δρόμον</span>, the course run to its end, <span class="chip">2 Timothy 4:7</span></li>
+            <li><span class="gk">τοὺς</span> <span class="gk">λόγους</span>, when the sayings were ended, <span class="chip">Matthew 7:28</span></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+<script>
+  const grid = document.getElementById('grid');
+  for (const [cls, name, note] of [['parchment', 'Parchment', 'default light: quiet paper grain'], ['codex', 'Codex', 'parchment and ink']]) {
+    const w = document.createElement('section');
+    w.innerHTML = `<p class="label">${name} <small>· ${note}</small></p>`;
+    const app = document.getElementById('mock').content.firstElementChild.cloneNode(true);
+    app.classList.add(cls);
+    w.append(app);
+    grid.append(w);
+  }
+</script>
+</body>
+</html>

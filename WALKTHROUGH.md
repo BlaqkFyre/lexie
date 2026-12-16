@@ -1,16 +1,16 @@
 # Lexie walk-through with Luke
 
-Started 16 Dec 2026; paused after part 3 (continue with part 4). **Nothing from parts 1–3 is built yet.** We go area by area; each decision is recorded here as it's made, so the walk-through can stop and pick up again at any point. The numbers in brackets (A1, B12 …) refer to `DESIGN-REVIEW.md`.
+Started 16 Dec 2026; all seven parts decided on 16 Dec. **Nothing from the walk-through is built yet.** We go area by area; each decision is recorded here as it's made, so the walk-through can stop and pick up again at any point. The numbers in brackets (A1, B12 …) refer to `DESIGN-REVIEW.md`.
 
 | # | Area | Status |
 |---|---|---|
 | 1 | Start screen | decided, to build |
 | 2 | Reading header and At a glance | decided, to build |
 | 3 | Forms table | decided, to build |
-| 4 | Meanings: rows, pills, chips, folds | next (paused here 16 Dec) |
-| 5 | Cards: word, grammar, verse, editions | to do |
-| 6 | Themes and Settings | to do |
-| 7 | Install, About, anything else | to do |
+| 4 | Meanings: rows, pills, chips, folds | decided, to build |
+| 5 | Cards: word, grammar, verse, editions | decided, to build |
+| 6 | Themes and Settings | decided, to build |
+| 7 | Install, About, anything else | decided, to build |
 
 ## Decisions
 
@@ -55,4 +55,53 @@ Preview: `design/forms-table.html`.
 - **Fold pills** ("grammar ref", and "outside the NT" in the meanings) behave like the other pills in the table: the **same font, size and shape as the grammar pills**, in neutral grey, with no ▸ arrow.
 
 ### 4. Meanings: rows, pills, chips, folds
-_(being discussed)_
+Preview: `design/meanings.html` (today vs proposed, PC and phone, light and dark).
+Luke: yes to all four (16 Dec).
+- **Stray punctuation hidden** in meaning rows too, as in the forms table: row-end `;`, `( )` around a lone chip, and the `:` after each meaning's title.
+- **Calmer Greek words (A3):** blue text with a dotted underline, filling in on hover or tap.
+- **✎ on the band (A5):** replaces "Add your own summary" under every meaning. Written notes still show under the band.
+- **Fold pills** look like grammar pills (same font and size, grey, no arrow), as already decided in part 3.
+- **Fold label:** "outside NT" (not "outside the NT").
+
+### 5. Cards: word, grammar, verse, editions
+Preview: `design/cards.html`. Luke: yes, keep (16 Dec).
+- **Word card:**
+  - the meaning first, with **Open τελέω →** beside the word;
+  - the transliteration and pronunciation on one compact line with a small **auto** tag (hover or tap for the explanation); when Erasmian and modern Greek sound the same, the card says so once;
+  - the credit as one small line at the bottom.
+- **Grammar card:** short meaning, plain English and the example visible; **Sources** folded ("Sources (3) ▸").
+- **Phone sheet:** a grab handle (swipe down to close) and a small ✕ instead of the big Close button.
+- **Verse card and editions note:** unchanged.
+- **"Open τελέω →"** opens your saved Lexie entry for the word's dictionary form (only shown when that word is saved). Inside that same entry it would just reopen the page you're on, so there it's hidden (to confirm).
+
+### 6. Themes and Settings
+- **Themes (Luke, 16 Dec):** Parchment, Lamplight, Codex and High contrast. Clear is dropped. (Automatic: Parchment by day, Lamplight in dark mode.)
+- Luke wants a theme where the page looks like parchment and the headings look written in ink, and the default page to have a texture that fits and doesn't look cheap. Preview `design/parchment.html`:
+  - **Parchment (default):** a quiet paper grain; cards slightly see-through so the paper shows.
+  - **Codex = the parchment-and-ink theme:**
+    - parchment with a soft cloudy tone, fine fibres and darker edges;
+    - headings, the headword and meaning titles in dark iron-gall ink with slightly uneven edges;
+    - rubric red for numbers, section titles and the Lexie name;
+    - verse references in italic.
+  - All drawn in code (SVG noise, gradients): no image or font files. A hand-lettered font could come later (openly licensed, download only with Luke's OK).
+  - Luke: yes, both look right (16 Dec).
+- **Settings (⚙, top right; each choice remembered on the device).** Luke's changes (16 Dec): add a font choice; remove words one at a time (not all at once); tags/folders/filter belong here too.
+  - **Look:**
+    - Theme: Automatic (Parchment by day, Lamplight in dark mode), Parchment, Lamplight, Codex, High contrast.
+    - Font: Book (Palatino, today's), Times, Clean (the device's plain sans-serif). Every choice must show polytonic Greek properly (Georgia can't, so it's not offered). Gentium Plus (SIL Open Font Licence, made for Greek) or a hand-lettered font could come later, downloaded only with Luke's OK.
+    - Text size: Small, Normal, Large, Larger.
+  - **Reading:**
+    - Pronunciation: Erasmian, modern Greek, or both.
+    - Bible for verse cards: NET or KJV (the starting choice; the card's toggle still works).
+    - Forms table on phones: folded or open to start.
+  - **Your words:**
+    - Export, Import.
+    - **Library** (the separate page from part 1): tags/folders, filter by tag and saved date, and remove a word, one at a time, with a warning and a confirm.
+  - About stays at the bottom of each page.
+
+### 7. Install, About, anything else
+Luke chose all four (16 Dec):
+- **Install in Settings:** the "Install app" button moves from the top bar into Settings (shown only where the browser offers it); the install tips stay in About. The top bar keeps just the theme and ⚙ buttons.
+- **Update notice:** when a new version is live, an installed copy shows a small "Lexie was updated · Reload" note.
+- **Version and What's new:** About shows the version (e.g. v22) and a short list of recent changes.
+- **"Reads wrongly" flag:** mark an entry that Lexie read wrongly. It's saved on the device; a list (in the Library) shows the flagged entries to add to `samples/` for parser fixes. Nothing is sent anywhere.
