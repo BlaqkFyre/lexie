@@ -50,8 +50,14 @@
       status.textContent = '⚠ Some of the pasted text may be missing or out of order. Check the Original view.';
       console.warn('Lexie fidelity check', { fid, sameAsPaste });
     }
-    if (saved) status.append(' Saved on this device.');
+    if (saved) status.append(savedTick(saved));
     else if (saveError) status.append(' (Couldn’t save: this device’s storage is full.)');
+
+    // The entry's "Source and copyright" sits at the bottom, beside About (the fidelity check above has already read it).
+    const foot = $('#footSource');
+    foot.replaceChildren();
+    const source = art.querySelector(':scope > .source');
+    if (source) foot.append(source);
 
     currentId = saved ? saved.id : null;
     if (saved) Store.setLast(saved.id);
@@ -61,6 +67,28 @@
     result.hidden = false;
     document.title = (entry.lemma ? entry.lemma + ' · ' : '') + 'Lexie';
     window.scrollTo(0, 0);
+  }
+
+  /** A small ✓ after the status line: this entry is saved on the device. Hover or tap for the date. */
+  function savedTick(rec) {
+    const when = 'Saved ' + LexieStore.shortDate(rec.updatedAt);
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'saved-tick';
+    b.title = when + ' on this device';
+    b.setAttribute('aria-label', when + ' on this device');
+    b.setAttribute('aria-expanded', 'false');
+    b.textContent = '✓';
+    const date = document.createElement('span');
+    date.className = 'saved-when';
+    date.textContent = when;
+    date.hidden = true;
+    b.append(date);
+    b.addEventListener('click', () => {
+      date.hidden = !date.hidden;
+      b.setAttribute('aria-expanded', String(!date.hidden));
+    });
+    return b;
   }
 
   /** Show pasted text: save it, then open it (with a history step). */
@@ -93,6 +121,7 @@
   /* ---------- Start screen ---------- */
   function showStart(push) {
     LexiePop.hide();
+    $('#footSource').replaceChildren();
     result.hidden = true;
     start.hidden = false;
     currentId = null;
@@ -102,9 +131,7 @@
     window.scrollTo(0, 0);
   }
 
-  function fmtDate(t) {
-    return new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
-  }
+  const fmtDate = t => LexieStore.shortDate(t);
 
   const bare = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
   function matches(e, q) {
@@ -286,6 +313,18 @@
     msg.className = 'status ok';
     msg.textContent = `Exported ${n} saved word${n === 1 ? '' : 's'}. On another device, use Open file to bring them in.`;
   });
+
+  /* ---------- Theme and Settings buttons: placeholders until they're built ---------- */
+  let soonTimer = 0;
+  const soon = (text) => {
+    const m = $('#soonMsg');
+    m.textContent = text;
+    m.hidden = false;
+    clearTimeout(soonTimer);
+    soonTimer = setTimeout(() => { m.hidden = true; }, 2200);
+  };
+  $('#themeBtn').addEventListener('click', () => soon('Themes are coming soon'));
+  $('#settingsBtn').addEventListener('click', () => soon('Settings are coming soon'));
 
   /* ---------- Buttons, keys, history ---------- */
   $('#showBtn').addEventListener('click', () => showPasted(paste.value));

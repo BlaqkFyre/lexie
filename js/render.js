@@ -635,11 +635,14 @@
       h.append(b);
     } else h.textContent = 'Lexicon entry';
     title.append(h);
+    if (entry.strongs) title.append(src('span', 'badge', entry.strongs));
     if (entry.lemma) {
       const g = G.info(entry.lemma);
-      title.append(src('span', 'lemma-say', `${g.translit} · say ${g.erasmian}`));
+      const say = document.createElement('p');
+      say.className = 'lemma-say';
+      say.append(ui('i', '', g.translit), ui('span', 'say-label', ' · say'), ui('b', '', g.erasmian));
+      title.append(say);
     }
-    if (entry.strongs) title.append(src('span', 'badge', entry.strongs));
 
     // One line of facts: how many meanings and verses, and where to read more.
     const facts = document.createElement('p');

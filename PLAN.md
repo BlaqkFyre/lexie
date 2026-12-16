@@ -223,7 +223,7 @@ The fidelity rule holds throughout: hidden punctuation stays in the page (so `ch
       - column headings (Type · Greek form · Notes & verses), the transliteration beside the form, tighter rows, and slim Active / Passive / Origin & history dividers;
       - "Origin & history" has two rows: **Comes from**, and **In use** ("from Homer down");
       - folded by default on phones.
-11. **Start screen, top bar and entry top** (parts 1 and 2, without the Library). Files: `index.html`, `js/app.js`, `js/render.js`.
+11. ✓ Done 16 Dec 2026. **Start screen, top bar and entry top** (parts 1 and 2, without the Library). Files: `index.html`, `js/app.js`, `js/render.js`.
     - **Top bar:**
       - pinned to the top while scrolling;
       - "Lexie" without a link underline;

@@ -34,11 +34,12 @@
   [hidden] { display: none !important; }
   button { font: inherit; cursor: pointer; }
 
-  .bar { border-bottom: 1px solid var(--line); }
+  /* The top bar stays pinned while you scroll */
+  html { scroll-padding-top: 4.2rem; }
+  .bar { position: sticky; top: 0; z-index: 15; background: var(--bg); border-bottom: 1px solid var(--line); }
   /* Same width and side padding as main, so the logo lines up with the page content */
   .bar-inner { display: flex; align-items: center; gap: .6rem; max-width: 1040px; margin: 0 auto; padding: .7rem 1rem; }
   .brand { display: inline-flex; align-items: baseline; gap: .6rem; color: inherit; text-decoration: none; border-radius: 8px; }
-  .brand:hover h1 { text-decoration: underline; text-underline-offset: .15em; }
   .brand:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
   .bar h1 { margin: 0; font-family: var(--serif); font-size: 1.4rem; color: var(--accent); }
   .bar .tag { color: var(--muted); font-size: .9rem; }
@@ -71,14 +72,14 @@
   main[data-view="original"] #original { display: block; }
   @media (min-width: 1000px) {
     main[data-view="both"] .views { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; align-items: start; }
-    main[data-view="both"] #original { display: block; position: sticky; top: .5rem; max-height: calc(100vh - 1rem); overflow: auto; }
+    main[data-view="both"] #original { display: block; position: sticky; top: 4rem; max-height: calc(100vh - 4.5rem); overflow: auto; }
   }
   .original-text { margin: 0; padding: 1rem; background: var(--card); border: 1px solid var(--line); border-radius: 10px;
     white-space: pre-wrap; word-wrap: break-word; font-family: var(--serif); font-size: 1rem; line-height: 1.6; }
 
   /* Entry */
   .entry-title { display: flex; align-items: baseline; gap: .7rem; flex-wrap: wrap; margin-bottom: .2rem; }
-  .lemma { margin: 0; font-family: var(--serif); font-size: 2rem; font-weight: 600; }
+  .lemma { margin: 0; font-family: var(--serif); font-size: 2.5rem; line-height: 1.05; }
   .badge { font-size: .8rem; padding: .1rem .5rem; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-weight: 600; }
   .strongs-line { margin: 0 0 .6rem; color: var(--muted); font-size: .8rem; }
 
@@ -89,7 +90,6 @@
 
   .entry { max-width: none; }
   .uses > li, .note, .forms-notes { max-width: 100ch; }
-  .lemma-say { color: var(--muted); font-size: .95rem; }
 
   .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
@@ -110,6 +110,7 @@
   .continue-meaning::after { content: "  →"; color: var(--accent); }
   .start-grid { display: grid; grid-template-columns: 1fr; gap: 1.4rem; }
   @media (min-width: 900px) { .start-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; } }
+  @media (max-width: 899px) { .start-grid .add { order: -1; } }
   .add h2 { margin: 0 0 .5rem; font-size: 1rem; }
   .drop-hint { position: fixed; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center;
     background: rgba(0,0,0,.45); }
@@ -185,17 +186,45 @@
 
   /* Top bar and About */
   .bar-icon { align-self: center; }
-  .bar .install { margin-left: auto; align-self: center; }
-  .about { margin-top: 1.6rem; }
-  .about > summary { cursor: pointer; }
-  .about[open] > summary { margin-bottom: .5rem; }
+  .bar-tools { margin-left: auto; display: inline-flex; align-items: center; gap: .4rem; position: relative; }
+  .icon-btn { width: 2rem; height: 2rem; display: inline-flex; align-items: center; justify-content: center; padding: 0;
+    border: 1px solid var(--line); border-radius: 999px; background: var(--card); color: var(--muted); font-size: 1.15rem; line-height: 1; }
+  .icon-btn:hover { color: var(--accent); border-color: var(--accent); }
+  .icon-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .soon { position: absolute; top: 2.5rem; right: 0; white-space: nowrap; background: var(--card); color: var(--ink); border: 1px solid var(--line);
+    border-radius: 8px; padding: .3rem .6rem; font-size: .8rem; box-shadow: 0 6px 18px rgba(0,0,0,.15); }
+  @media (max-width: 520px) { .bar .tag { display: none; } }
+  /* Bottom of every page: About (and, in an entry, Source and copyright) as compact pills, side by side on wide screens */
+  .foot { display: grid; grid-template-columns: 1fr; gap: .45rem 1.4rem; margin-top: 1.4rem; align-items: start; }
+  @media (min-width: 900px) { .foot { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+  .foot details { margin: 0; padding: 0; border-radius: 10px; }
+  .foot details > summary { display: flex; align-items: center; min-height: 2.6rem; margin: 0; padding: .45rem .9rem; cursor: pointer;
+    list-style: none; line-height: 1.2; }
+  .foot details > summary::-webkit-details-marker { display: none; }
+  .foot details > summary::before { content: "▸"; margin-right: .5rem; font-size: .8rem; }
+  .foot details[open] > summary::before { content: "▾"; }
+  .foot details[open] > summary { border-bottom: 1px solid var(--line); }
+  .foot details > :not(summary) { margin: 0; padding: .6rem .9rem .8rem; }
+  .foot .about { order: 2; }
+  #footSource { display: contents; } /* the entry's Source card sits in the grid beside About */
   .about-body { font-size: .9rem; max-width: 90ch; }
   .about-body h4 { margin: .9rem 0 .2rem; font-size: .9rem; }
   .about-body p, .about-body li { margin: .25rem 0; }
   .about-body a { color: var(--accent); }
 
-  /* Header */
-  .lemma-gk { font-size: inherit; padding: 0 .15em; }
+  /* Saved tick in the status line: hover or tap for the date */
+  .saved-tick { display: inline-flex; align-items: center; gap: .3rem; margin-left: .45rem; padding: 0 .45rem; border: 1px solid var(--line);
+    border-radius: 999px; background: var(--card); color: var(--ok); font: inherit; font-size: .78rem; line-height: 1.5; cursor: pointer; vertical-align: .05em; }
+  .saved-tick:hover { border-color: var(--ok); }
+  .saved-when { color: var(--muted); }
+  /* Header: the headword in large plain type, like a dictionary; tap it for its word card */
+  .lemma { font-weight: 500; }
+  .entry-title .lemma-gk { font-size: inherit; padding: 0; color: var(--ink); text-decoration-color: transparent; }
+  .entry-title .lemma-gk:hover, .entry-title .lemma-gk[aria-expanded="true"] { background: none; text-decoration-color: var(--greek-line); }
+  .lemma-say { flex-basis: 100%; margin: 0; color: var(--ink); }
+  .lemma-say i { font-family: var(--serif); font-size: 1.06rem; }
+  .lemma-say .say-label { color: var(--muted); margin: 0 .25rem 0 .1rem; }
+  .lemma-say b { font-weight: 600; letter-spacing: .02em; }
   .entry-facts { flex-basis: 100%; margin: .1rem 0 0; color: var(--muted); font-size: .88rem; }
   .entry-facts a { color: var(--accent); font-weight: 600; }
 
@@ -344,8 +373,6 @@
   .forms-meaning .forms-notes { font-weight: 700; }
   .glance-level-4 { padding-left: 4.8rem; }
 
-  .source > summary { cursor: pointer; margin: 0; }
-  .source[open] > summary { margin-bottom: .5rem; }
   .source .plain { font-family: var(--sans); font-size: .85rem; color: var(--muted); }
 
   .index-title { margin: 0 0 .4rem; color: var(--muted); font-size: .85rem; }
@@ -357,7 +384,7 @@
     main { padding: .7rem; }
     .bar-inner { padding: .6rem .7rem; }
     .card { padding: .7rem; }
-    .lemma { font-size: 1.7rem; }
+    .lemma { font-size: 2.1rem; }
     .index dl { grid-template-columns: 1fr; }
     .index dd { margin-bottom: .3rem; }
   }
@@ -371,7 +398,12 @@
       <h1>Lexie</h1>
       <span class="tag">Greek lexicon companion</span>
     </a>
-    <button id="installBtn" class="btn small install" type="button" hidden>Install app</button>
+    <span class="bar-tools">
+      <button id="installBtn" class="btn small install" type="button" hidden>Install app</button>
+      <button id="themeBtn" class="icon-btn" type="button" title="Theme" aria-label="Theme">◐</button>
+      <button id="settingsBtn" class="icon-btn" type="button" title="Settings" aria-label="Settings">⚙</button>
+      <span id="soonMsg" class="soon" role="status" hidden></span>
+    </span>
   </div>
 </header>
 
@@ -445,6 +477,8 @@
     </div>
   </section>
 
+  <div class="foot">
+  <div id="footSource"></div>
   <details id="about" class="card about">
     <summary class="card-title">About Lexie, credits and notices</summary>
     <div class="about-body">
@@ -467,19 +501,20 @@
       </ul>
     </div>
   </details>
+  </div>
 </main>
 
-<script src="js/parse.js?v=25"></script>
-<script src="js/greek.js?v=25"></script>
-<script src="js/glossary.js?v=25"></script>
-<script src="js/tokens.js?v=25"></script>
-<script src="js/layout.js?v=25"></script>
-<script src="js/forms.js?v=25"></script>
-<script src="js/meaning.js?v=25"></script>
-<script src="js/verses.js?v=25"></script>
-<script src="js/pop.js?v=25"></script>
-<script src="js/render.js?v=25"></script>
-<script src="js/store.js?v=25"></script>
-<script src="js/app.js?v=25"></script>
+<script src="js/parse.js?v=26"></script>
+<script src="js/greek.js?v=26"></script>
+<script src="js/glossary.js?v=26"></script>
+<script src="js/tokens.js?v=26"></script>
+<script src="js/layout.js?v=26"></script>
+<script src="js/forms.js?v=26"></script>
+<script src="js/meaning.js?v=26"></script>
+<script src="js/verses.js?v=26"></script>
+<script src="js/pop.js?v=26"></script>
+<script src="js/render.js?v=26"></script>
+<script src="js/store.js?v=26"></script>
+<script src="js/app.js?v=26"></script>
 </body>
 </html>

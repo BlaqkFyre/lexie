@@ -193,5 +193,13 @@
 
   let store = null;
   try { store = create(global.localStorage); } catch (_) { store = null; }
-  global.LexieStore = Object.assign(store || {}, { create });
+  /** A date in Australian short form, day/month/year: 15/12/26. */
+  function shortDate(t) {
+    const d = new Date(t);
+    if (isNaN(d)) return '';
+    const two = n => String(n).padStart(2, '0');
+    return `${two(d.getDate())}/${two(d.getMonth() + 1)}/${two(d.getFullYear() % 100)}`;
+  }
+
+  global.LexieStore = Object.assign(store || {}, { create, shortDate });
 })(window);

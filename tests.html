@@ -20,17 +20,17 @@
 <ul id="list"></ul>
 <div id="sandbox"></div>
 
-<script src="js/parse.js?v=25"></script>
-<script src="js/greek.js?v=25"></script>
-<script src="js/glossary.js?v=25"></script>
-<script src="js/tokens.js?v=25"></script>
-<script src="js/layout.js?v=25"></script>
-<script src="js/forms.js?v=25"></script>
-<script src="js/meaning.js?v=25"></script>
-<script src="js/verses.js?v=25"></script>
-<script src="js/pop.js?v=25"></script>
-<script src="js/render.js?v=25"></script>
-<script src="js/store.js?v=25"></script>
+<script src="js/parse.js?v=26"></script>
+<script src="js/greek.js?v=26"></script>
+<script src="js/glossary.js?v=26"></script>
+<script src="js/tokens.js?v=26"></script>
+<script src="js/layout.js?v=26"></script>
+<script src="js/forms.js?v=26"></script>
+<script src="js/meaning.js?v=26"></script>
+<script src="js/verses.js?v=26"></script>
+<script src="js/pop.js?v=26"></script>
+<script src="js/render.js?v=26"></script>
+<script src="js/store.js?v=26"></script>
 <script>
 (async function () {
   'use strict';
@@ -285,6 +285,21 @@
     ok(o.startsWith('Comes from') && o.includes('λυτός') && o.endsWith('loosed') && !/[();]/.test(o), 'origin row: ' + o);
     kept(box, head);
   });
+  /* ---------- Walk-through step 11: dates and the entry's header ---------- */
+  test('dates: Australian short form, day/month/year', () => {
+    eq(LexieStore.shortDate(new Date(2026, 11, 15).getTime()), '15/12/26', '15 Dec 2026');
+    eq(LexieStore.shortDate(new Date(2027, 0, 5).getTime()), '05/01/27', '5 Jan 2027');
+    eq(LexieStore.shortDate('not a date'), '', 'bad input');
+  });
+  test('header: headword, then G-number, then the transliteration and pronunciation on their own line', () => {
+    const art = renderEntry(parseEntry(BASIC));
+    const kids = [...art.querySelector('.entry-title').children].map(c => c.className);
+    eq(kids.slice(0, 3), ['lemma', 'badge', 'lemma-say'], 'order');
+    const say = art.querySelector('.lemma-say');
+    ok(say.querySelector('i').textContent === LexieGreek.transliterate('λόγος') && say.querySelector('b').textContent, 'transliteration and respelling');
+    ok(checkFidelity(art, parseEntry(BASIC).raw).ok, 'fidelity');
+  });
+
   test('forms: the card folds, with a count of forms', () => {
     const art = renderEntry(parseEntry(BASIC));
     const d = art.querySelector('details.head');
