@@ -10,7 +10,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lexie</title>
 <meta name="description" content="Lexie: a reading companion for old Greek lexicon entries.">
-<script src="js/prefs.js?v=28"></script>
+<script src="js/prefs.js?v=29"></script>
 <style>
   /* ---------- Themes ----------
    * <html data-theme> is set by js/prefs.js before the page is drawn. Automatic = Parchment by day,
@@ -29,7 +29,7 @@
     --greek: #1f4e79; --greek-soft: #e8f0f8; --greek-strong: #cfe0f1; --greek-line: #9bb7d4;
     --term: #563d84; --term-soft: #f0eaf8; --term-strong: #e0d4f2;
     --fold: #5d564b; --fold-soft: #ece7dd; --fold-strong: #ddd5c6;
-    --page-image: var(--grain); --card-bg: rgba(255, 253, 247, .84);
+    --page-image: var(--grain); --card-bg: rgba(255, 253, 247, .84); --icon: #7a4b1e; --icon-red: #a3271c;
   }
   /* Lamplight: warm dark */
   [data-theme="lamplight"] {
@@ -38,7 +38,7 @@
     --greek: #a9cdf0; --greek-soft: #23303d; --greek-strong: #2f4357; --greek-line: #4d6a86;
     --term: #cdb8f0; --term-soft: #2e2838; --term-strong: #3e3452;
     --fold: #c9c0b1; --fold-soft: #34302a; --fold-strong: #443e35;
-    --page-image: none; --card-bg: var(--card);
+    --page-image: none; --card-bg: var(--card); --icon: #e0a96a; --icon-red: #ef8a78;
   }
   /* Codex: real-looking parchment, headings in iron-gall ink, rubric red */
   [data-theme="codex"] {
@@ -49,7 +49,7 @@
     --fold: #6b5232; --fold-soft: rgba(110, 70, 25, .12); --fold-strong: rgba(110, 70, 25, .2);
     --page-image: radial-gradient(ellipse at 50% 30%, rgba(255,247,226,.5), rgba(255,247,226,0) 60%),
       radial-gradient(ellipse at center, rgba(0,0,0,0) 55%, rgba(110,70,25,.26) 100%), var(--fibres), var(--clouds), var(--grain);
-    --card-bg: rgba(250, 240, 214, .38);
+    --card-bg: rgba(250, 240, 214, .38); --icon: #8a5a24; --icon-red: #a3271c;
   }
   /* High contrast: black on white, strong lines, nothing faint */
   [data-theme="contrast"] {
@@ -58,7 +58,7 @@
     --greek: #0033a0; --greek-soft: #dfe8ff; --greek-strong: #c8d8ff; --greek-line: #0033a0;
     --term: #5a0080; --term-soft: transparent; --term-strong: #efe0f7;
     --fold: #000000; --fold-soft: #e6e6e6; --fold-strong: #cccccc;
-    --page-image: none; --card-bg: var(--card);
+    --page-image: none; --card-bg: var(--card); --icon: #000000; --icon-red: #8a0000;
   }
   /* Fonts for reading (all show Greek with its accents and breathings) */
   [data-font="times"] { --serif: "Times New Roman", Times, "Noto Serif", serif; }
@@ -69,8 +69,12 @@
   [data-size="xl"] { font-size: 118.75%; }
   * { box-sizing: border-box; }
   body { margin: 0; background-color: var(--bg); background-image: var(--page-image); color: var(--ink); font-family: var(--sans); line-height: 1.5; }
-  [data-theme="codex"] body { background-size: 100% 100vh, 100% 100vh, 600px 600px, 900px 900px, 220px 220px;
-    background-attachment: fixed, fixed, scroll, scroll, scroll; }
+  /* Codex: the parchment sits on its own fixed layer, painted once; the page scrolls over it like paper on a desk.
+     (A "background-attachment: fixed" page background made the browser repaint everything on every scroll step.) */
+  [data-theme="codex"] body { background-image: none; }
+  [data-theme="codex"] body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; will-change: transform;
+    background-color: var(--bg); background-image: var(--page-image);
+    background-size: 100% 100%, 100% 100%, 600px 600px, 900px 900px, 220px 220px; }
   [hidden] { display: none !important; }
   button { font: inherit; cursor: pointer; }
 
@@ -227,9 +231,16 @@
   /* Top bar and About */
   .bar-icon { align-self: center; }
   .bar-tools { margin-left: auto; display: inline-flex; align-items: center; gap: .4rem; position: relative; }
-  .icon-btn { width: 2rem; height: 2rem; display: inline-flex; align-items: center; justify-content: center; padding: 0;
-    border: 1px solid var(--line); border-radius: 999px; background: var(--card); color: var(--muted); font-size: 1.15rem; line-height: 1; }
-  .icon-btn:hover { color: var(--accent); border-color: var(--accent); }
+  /* Top-bar icons: drawn with the logo's pen (thick and thin strokes, red-ink knobs), a 40px tap area */
+  .icon-btn { width: 40px; height: 40px; display: inline-flex; align-items: center; justify-content: center; padding: 0;
+    border: 0; border-radius: 999px; background: none; color: var(--icon); font-size: 1.05rem; line-height: 1; }
+  .icon-btn:hover, .icon-btn[aria-expanded="true"] { background: var(--accent-soft); }
+  .icon-btn svg { display: block; width: 24px; height: 24px; }
+  .ink-line { fill: none; stroke: var(--icon); }
+  .ink-fill { fill: var(--icon); }
+  .ink-knob { fill: var(--icon-red); stroke: var(--bg); stroke-width: 1.6; }
+  [data-theme="codex"] .ink-knob { stroke: #e8d7b2; }
+  .bar-tools { gap: .15rem; }
   .icon-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   @media (max-width: 520px) { .bar .tag { display: none; } }
   /* Bottom of every page: About (and, in an entry, Source and copyright) as compact pills, side by side on wide screens */
@@ -443,11 +454,14 @@
   .index dd { margin: 0; font-variant-numeric: tabular-nums; }
 
   /* ---------- Codex: headings in ink, rubric red, verse references in italic ---------- */
+  /* Ink: every heading gets the soft ink edge; only the few big ones also get the uneven-edge filter
+     (SVG filters are drawn by the processor, so they're kept off long lists). */
   [data-theme="codex"] .lemma, [data-theme="codex"] .gloss, [data-theme="codex"] .card-title, [data-theme="codex"] .bar h1,
   [data-theme="codex"] .continue-word, [data-theme="codex"] .saved-lemma, [data-theme="codex"] .welcome h2,
   [data-theme="codex"] .glance-list a, [data-theme="codex"] .marker {
-    filter: url(#ink); text-shadow: 0 0 .6px rgba(42, 26, 14, .55), 0 0 1.4px rgba(42, 26, 14, .18); }
-  [data-theme="codex"] .bar { background: rgba(236, 220, 184, .9); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+    text-shadow: 0 0 .6px rgba(42, 26, 14, .55), 0 0 1.4px rgba(42, 26, 14, .18); }
+  [data-theme="codex"] .lemma, [data-theme="codex"] .card-title, [data-theme="codex"] .bar h1, [data-theme="codex"] .welcome h2 { filter: url(#ink); }
+  [data-theme="codex"] .bar { background: #e8d7b2; }
   [data-theme="codex"] .bar .tag { font-family: var(--serif); font-style: italic; }
   [data-theme="codex"] .card-title { font-family: var(--serif); text-transform: none; font-variant: small-caps; letter-spacing: .05em;
     font-size: 1.05rem; color: var(--accent); font-weight: 600; }
@@ -468,7 +482,7 @@
   [data-theme="contrast"] :focus-visible { outline: 3px solid #0033a0 !important; outline-offset: 2px; }
 
   /* ---------- Theme menu (◐) and Settings (⚙) ---------- */
-  .menu { position: absolute; top: 2.6rem; right: 2.4rem; z-index: 25; min-width: 14.5rem; background: var(--card); color: var(--ink);
+  .menu { position: absolute; top: 2.8rem; right: 2.7rem; z-index: 25; min-width: 14.5rem; background: var(--card); color: var(--ink);
     border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.18); padding: .3rem; }
   .menu button { display: flex; align-items: center; gap: .5rem; width: 100%; border: 0; background: none; color: var(--ink); font: inherit;
     font-size: .9rem; text-align: left; padding: .4rem .55rem; border-radius: 6px; cursor: pointer; }
@@ -515,8 +529,12 @@
       <span class="tag">Greek lexicon companion</span>
     </a>
     <span class="bar-tools">
-      <button id="themeBtn" class="icon-btn" type="button" title="Theme" aria-label="Theme" aria-haspopup="menu" aria-expanded="false">◐</button>
-      <button id="settingsBtn" class="icon-btn" type="button" title="Settings" aria-label="Settings" aria-haspopup="dialog">⚙</button>
+      <button id="themeBtn" class="icon-btn" type="button" title="Theme" aria-label="Theme" aria-haspopup="menu" aria-expanded="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="ink-line" d="M12 3.2 A8.8 8.8 0 0 0 12 20.8" stroke-width="2.6"/><path class="ink-line" d="M12 3.2 A8.8 8.8 0 0 1 12 20.8" stroke-width="1.1"/><path class="ink-fill" d="M12 6.4 A5.6 5.6 0 0 1 12 17.6 Z"/></svg>
+      </button>
+      <button id="settingsBtn" class="icon-btn" type="button" title="Settings" aria-label="Settings" aria-haspopup="dialog">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="ink-line" d="M3.5 7 H20.5 M3.5 12 H20.5 M3.5 17 H20.5" stroke-width="1.3" stroke-linecap="round"/><circle class="ink-knob" cx="8.5" cy="7" r="2.6"/><circle class="ink-knob" cx="15.5" cy="12" r="2.6"/><circle class="ink-knob" cx="10.5" cy="17" r="2.6"/></svg>
+      </button>
       <div id="themeMenu" class="menu" role="menu" aria-label="Theme" hidden></div>
     </span>
   </div>
@@ -533,7 +551,9 @@
 <dialog id="settings" class="settings" aria-labelledby="settingsTitle">
   <div class="settings-head">
     <h2 id="settingsTitle">Settings</h2>
-    <button id="settingsClose" class="icon-btn" type="button" aria-label="Close settings">✕</button>
+    <button id="settingsClose" class="icon-btn" type="button" aria-label="Close settings" title="Close">
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="ink-line" d="M6.5 6.5 L17.5 17.5" stroke-width="2.4" stroke-linecap="round"/><path class="ink-line" d="M17.5 6.5 L6.5 17.5" stroke-width="1.2" stroke-linecap="round"/></svg>
+    </button>
   </div>
   <div class="settings-body">
     <h3>Look</h3>
@@ -650,17 +670,17 @@
   </div>
 </main>
 
-<script src="js/parse.js?v=28"></script>
-<script src="js/greek.js?v=28"></script>
-<script src="js/glossary.js?v=28"></script>
-<script src="js/tokens.js?v=28"></script>
-<script src="js/layout.js?v=28"></script>
-<script src="js/forms.js?v=28"></script>
-<script src="js/meaning.js?v=28"></script>
-<script src="js/verses.js?v=28"></script>
-<script src="js/pop.js?v=28"></script>
-<script src="js/render.js?v=28"></script>
-<script src="js/store.js?v=28"></script>
-<script src="js/app.js?v=28"></script>
+<script src="js/parse.js?v=29"></script>
+<script src="js/greek.js?v=29"></script>
+<script src="js/glossary.js?v=29"></script>
+<script src="js/tokens.js?v=29"></script>
+<script src="js/layout.js?v=29"></script>
+<script src="js/forms.js?v=29"></script>
+<script src="js/meaning.js?v=29"></script>
+<script src="js/verses.js?v=29"></script>
+<script src="js/pop.js?v=29"></script>
+<script src="js/render.js?v=29"></script>
+<script src="js/store.js?v=29"></script>
+<script src="js/app.js?v=29"></script>
 </body>
 </html>

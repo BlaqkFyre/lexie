@@ -254,6 +254,30 @@ The fidelity rule holds throughout: hidden punctuation stays in the page (so `ch
       - **Your words:** Export, Import, Library (step 14), Install app (only where the browser offers it).
     - **Moving things:** Export and Import move out of the start screen, and the Install button out of the top bar.
     - **Tests:** prefs are saved and read back, a bad value falls back to the default, and the chosen theme applies on load.
+13b. ✓ Done 16 Dec 2026. **Codex speed and top-bar icons** (Luke, 16 Dec 2026: icons dull and off-style; Codex sluggish). Luke chose icon style **B, Ink**, and all three speed fixes. After the fix, Codex scrolls at a steady 16.7 ms a frame (three runs), like the other themes; switching to Codex draws its textures once in the first second.
+    - **Measured** in the browser pane at PC size (time per frame while scrolling an entry; 16.7 ms = smooth 60 frames a second):
+
+      | Setup | Median | Slowest |
+      |---|---|---|
+      | Parchment | 16.7 ms | 17 ms |
+      | Codex today | 65 ms (about 15 a second) | 83 ms |
+      | Codex, background not `fixed` | 16.7 ms | 17 ms |
+      | Codex, no ink filter | 58 ms | 102 ms |
+      | Codex, no bar blur | 66 ms | 83 ms |
+      | Codex with the fix below (tried live) | 16.6 ms | 24 ms |
+
+    - **Cause:** the parchment's glow and dark edges use `background-attachment: fixed`, which makes the browser repaint the whole page, with all five texture layers, on every scroll step.
+    - **Fix 1:** put the parchment on its own fixed layer (`body::before`, `position: fixed`) that the browser paints once and keeps. Same look; the page scrolls over it like paper on a desk.
+    - **Fix 2:** drop the blur behind the Codex top bar (no gain on PC, and a known cost on phones); use a near-solid parchment bar.
+    - **Fix 3:** keep the uneven-ink filter only on the few big headings (headword, section titles). Lists (At a glance lines, meaning numbers and titles, saved words) keep the ink colour and soft ink edge (text-shadow) without the filter. SVG filters are drawn by the processor rather than the graphics chip, so phones pay most.
+    - **Icons** (preview `design/icons.html`): today's ◐ and ⚙ are font characters, so they look different on every device, sit off-centre, look grey and disabled next to the inked logo, and are 32px (below the 40–44px touch size). Three drawn options, each with a 40px tap area and following the theme:
+      - **A, Badge:** a tiny copy of the logo's badge;
+      - **B, Ink (recommended):** the logo's thick-and-thin pen strokes in the theme's ink, slider knobs in red ink, a parchment circle on hover;
+      - **C, Quiet line:** the common even-stroke style.
+
+      Settings becomes three sliders; Theme stays a half-shaded circle.
+    - Later, the same drawn style could replace the other font-character buttons (✎, ✕, ☆).
+
 14. **Library** (parts 1, 6 and 7). Files: `js/store.js`, `js/app.js`, `index.html`; the Library opens at `#library`, so Back works.
     - **Tags:** each saved word can have tags; a word can have several, and a "folder" is just one tag. Tags are added and removed on the word's line in the Library.
     - **Tag pills** show on each word in Saved words.

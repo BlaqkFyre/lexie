@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lexie: top-bar icons (preview)</title>
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/svg+xml" href="../icons/favicon.svg?v=2">
+<style>
+  body { margin: 0; padding: 1.2rem; background: #e9e6df; font-family: "Segoe UI", system-ui, sans-serif; color: #23201b; }
+  h1 { font-size: 1.2rem; margin: 0 0 .3rem; }
+  .intro { color: #4d473e; max-width: 95ch; margin: .2rem 0 1rem; font-size: .92rem; }
+  .intro li { margin: .2rem 0; }
+  h2 { font-size: 1rem; margin: 1.4rem 0 .2rem; }
+  h2 small { font-weight: 400; color: #5d564b; }
+  .why { margin: 0 0 .5rem; font-size: .85rem; color: #4d473e; max-width: 95ch; }
+  .grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .8rem; max-width: 92rem; }
+  @media (max-width: 1000px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .cap { font-size: .75rem; color: #5d564b; margin: 0 0 .25rem; }
+
+  /* the four themes, only what the bar needs */
+  .t-parchment { --bg: #f6f1e4; --line: #e2dccf; --ink: #23201b; --muted: #6d665b; --accent: #7a4b1e; --red: #a3271c; --hover: #f1e6d6; }
+  .t-lamplight { --bg: #1b1916; --line: #3a352e; --ink: #ece6da; --muted: #a59d8f; --accent: #e0a96a; --red: #ef8a78; --hover: #3a2f22; }
+  .t-codex { --bg: #e6d4ad; --line: rgba(110,70,25,.3); --ink: #2a1d12; --muted: #6b5232; --accent: #8a5a24; --red: #a3271c; --hover: rgba(163,39,28,.1); }
+  .t-contrast { --bg: #fff; --line: #595959; --ink: #000; --muted: #2b2b2b; --accent: #000; --red: #8a0000; --hover: #e6e6e6; }
+
+  .bar { display: flex; align-items: center; gap: .55rem; padding: .55rem .8rem; background: var(--bg); border: 1px solid var(--line);
+    border-radius: 10px; }
+  .bar .logo { width: 26px; height: 26px; }
+  .bar b { font-family: "Palatino Linotype", "Book Antiqua", Palatino, serif; font-size: 1.35rem; color: var(--accent); }
+  .t-codex .bar b, .t-parchment .bar b { color: #7a4b1e; }
+  .t-codex .bar b { color: #a3271c; }
+  .bar .tag { font-size: .8rem; color: var(--muted); }
+  .tools { margin-left: auto; display: inline-flex; gap: .3rem; }
+  .btn { width: 40px; height: 40px; display: inline-flex; align-items: center; justify-content: center; border: 0; padding: 0;
+    background: none; border-radius: 999px; cursor: pointer; color: var(--accent); }
+  .btn svg { display: block; }
+  .btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+  /* Today: Unicode glyphs in thin circles */
+  .now .btn { width: 32px; height: 32px; border: 1px solid var(--line); background: #fffdf8; color: var(--muted); font-size: 1.05rem; }
+  .t-lamplight .now .btn { background: #24211d; }
+
+  /* A: Badge. Each icon is a small version of the logo's badge: parchment disc, brown rim, red ink */
+  .a .btn:hover .rim { stroke: #5e3c14; } .a .btn:hover .disc { fill: #fff6e2; }
+
+  /* B: Ink. The logo's ink strokes (thick and thin), no disc; a soft parchment circle on hover */
+  .b .btn:hover { background: var(--hover); }
+  .b .thick { stroke: var(--accent); } .b .thin { stroke: var(--accent); } .b .dot { fill: var(--red); } .b .fill { fill: var(--accent); }
+  .b .knob-ring { stroke: var(--bg); }
+
+  /* C: Quiet line icons, one stroke weight, the usual modern style */
+  .c .btn { color: var(--muted); } .c .btn:hover { background: var(--hover); color: var(--accent); }
+  .big { display: flex; gap: 2.2rem; align-items: center; margin: .6rem 0 0; }
+  .big .btn { width: 72px; height: 72px; }
+  .big svg { width: 48px; height: 48px; }
+  .hoverdemo .btn { background: var(--hover); }
+</style>
+</head>
+<body>
+<h1>Top-bar icons: today and three options</h1>
+<div class="intro">What's wrong with today's ◐ and ⚙:
+  <ul>
+    <li>They're <b>font characters</b>, so each device draws them differently (thin and faint on Windows, emoji-like on some phones), and they don't sit centred in their circles.</li>
+    <li>They're <b>grey on white</b> in thin outlines, so they look disabled next to a warm, inked logo.</li>
+    <li>At 32px they're <b>below the usual 40–44px touch size</b> on a phone.</li>
+  </ul>
+  All three options are drawn as shapes (like the logo), so they look the same everywhere, sit in a 40px tap area, and follow each theme. <b>Settings</b> becomes three sliders (clearer than a gear at this size, and it says "adjust"); <b>Theme</b> stays a half-shaded circle (the usual sign for light and dark). Hover over them in each row.
+</div>
+
+<template id="logo">
+  <svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><defs><radialGradient id="pg" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#fbf0d9"/><stop offset="1" stop-color="#ead1a2"/></radialGradient></defs>
+    <circle cx="32" cy="32" r="29.5" fill="url(#pg)" stroke="#8a5a24" stroke-width="3"/><circle cx="32" cy="32" r="25" fill="none" stroke="#8a5a24" stroke-opacity=".28" stroke-width="1.2"/>
+    <g fill="none" stroke="#a3271c" stroke-linejoin="round"><path d="M20.8 19.2 C23.6 15.6 27.4 15.8 29.2 19.6 L42.8 45.2" stroke-width="5.4"/><path d="M33.2 30.8 L22.6 45.6" stroke-width="2.4"/><path d="M38.6 46.2 H47.6 M19.2 46.2 H26" stroke-width="1.9" stroke-linecap="round"/></g></svg>
+</template>
+
+<!-- A: badge icons (a tiny logo badge with the glyph in red ink) -->
+<template id="a-theme">
+  <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true">
+    <circle class="disc" cx="16" cy="16" r="14.6" fill="#f6e6c4" /><circle class="rim" cx="16" cy="16" r="14.6" fill="none" stroke="#8a5a24" stroke-width="1.6"/>
+    <circle cx="16" cy="16" r="12.2" fill="none" stroke="#8a5a24" stroke-opacity=".28" stroke-width=".8"/>
+    <path d="M16 8.6 A7.4 7.4 0 0 0 16 23.4" fill="none" stroke="#a3271c" stroke-width="2.2"/>
+    <path d="M16 8.6 A7.4 7.4 0 0 1 16 23.4 Z" fill="#a3271c"/>
+  </svg>
+</template>
+<template id="a-settings">
+  <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true">
+    <circle class="disc" cx="16" cy="16" r="14.6" fill="#f6e6c4"/><circle class="rim" cx="16" cy="16" r="14.6" fill="none" stroke="#8a5a24" stroke-width="1.6"/>
+    <circle cx="16" cy="16" r="12.2" fill="none" stroke="#8a5a24" stroke-opacity=".28" stroke-width=".8"/>
+    <g stroke="#a3271c" stroke-linecap="round"><path d="M9.5 12 H22.5 M9.5 16.5 H22.5 M9.5 21 H22.5" stroke-width="1.1"/></g>
+    <g fill="#a3271c" stroke="#f6e6c4" stroke-width="1"><circle cx="13" cy="12" r="2.1"/><circle cx="19.2" cy="16.5" r="2.1"/><circle cx="14.6" cy="21" r="2.1"/></g>
+  </svg>
+</template>
+
+<!-- B: ink icons (thick-and-thin strokes like the λ, brown ink with red-ink knobs) -->
+<template id="b-theme">
+  <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+    <path class="thick" d="M12 3.2 A8.8 8.8 0 0 0 12 20.8" fill="none" stroke-width="2.6"/>
+    <path class="thin" d="M12 3.2 A8.8 8.8 0 0 1 12 20.8" fill="none" stroke-width="1.1"/>
+    <path class="fill" d="M12 6.4 A5.6 5.6 0 0 1 12 17.6 Z"/>
+  </svg>
+</template>
+<template id="b-settings">
+  <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+    <path class="thin" d="M3.5 7 H20.5 M3.5 12 H20.5 M3.5 17 H20.5" stroke-width="1.3" stroke-linecap="round" fill="none"/>
+    <g class="knob-ring" stroke-width="1.6"><circle class="dot" cx="8.5" cy="7" r="2.6"/><circle class="dot" cx="15.5" cy="12" r="2.6"/><circle class="dot" cx="10.5" cy="17" r="2.6"/></g>
+  </svg>
+</template>
+
+<!-- C: quiet line icons (one even stroke) -->
+<template id="c-theme">
+  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+    <circle cx="12" cy="12" r="8.5"/><path d="M12 3.5 A8.5 8.5 0 0 1 12 20.5 Z" fill="currentColor" stroke="none"/>
+  </svg>
+</template>
+<template id="c-settings">
+  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+    <path d="M4 7 H20 M4 12 H20 M4 17 H20"/><circle cx="9" cy="7" r="2.2" fill="var(--bg)"/><circle cx="15" cy="12" r="2.2" fill="var(--bg)"/><circle cx="10" cy="17" r="2.2" fill="var(--bg)"/>
+  </svg>
+</template>
+
+<div id="rows"></div>
+
+<script>
+  const T = id => document.getElementById(id).content.firstElementChild.cloneNode(true);
+  const themes = [['t-parchment', 'Parchment'], ['t-lamplight', 'Lamplight'], ['t-codex', 'Codex'], ['t-contrast', 'High contrast']];
+  const options = [
+    ['now', 'Today', 'Font characters ◐ and ⚙ in thin grey circles.', () => [text('◐'), text('⚙')]],
+    ['a', 'A · Badge', 'Each icon is a small copy of the logo\'s badge: parchment disc, brown rim, faint inner ring, glyph in red ink. The strongest family match with the logo; the same in every theme, like the logo itself.', () => [T('a-theme'), T('a-settings')]],
+    ['b', 'B · Ink (recommended)', 'Drawn with the logo\'s pen: thick-and-thin strokes in the theme\'s ink colour, slider knobs in red ink, no disc. Matches the λ without repeating the badge, stays light next to the logo, and follows each theme. A soft parchment circle appears on hover.', () => [T('b-theme'), T('b-settings')]],
+    ['c', 'C · Quiet line', 'One even stroke, the common modern style (like most apps). Tidy and neutral, but it doesn\'t borrow anything from the logo.', () => [T('c-theme'), T('c-settings')]]
+  ];
+  function text(t) { const s = document.createElement('span'); s.textContent = t; return s; }
+  function bar(opt, theme) {
+    const wrap = document.createElement('div');
+    wrap.className = theme + ' ' + opt[0];
+    const b = document.createElement('div');
+    b.className = 'bar';
+    b.append(T('logo'));
+    const name = document.createElement('b'); name.textContent = 'Lexie';
+    const tag = document.createElement('span'); tag.className = 'tag'; tag.textContent = 'Greek lexicon companion';
+    const tools = document.createElement('span'); tools.className = 'tools';
+    for (const [i, icon] of opt[3]().entries()) {
+      const btn = document.createElement('button');
+      btn.className = 'btn'; btn.type = 'button'; btn.title = i ? 'Settings' : 'Theme';
+      btn.append(icon); tools.append(btn);
+    }
+    b.append(name, tag, tools);
+    wrap.append(b);
+    return wrap;
+  }
+  const rows = document.getElementById('rows');
+  for (const opt of options) {
+    const h = document.createElement('h2'); h.innerHTML = opt[1];
+    const p = document.createElement('p'); p.className = 'why'; p.textContent = opt[2];
+    const grid = document.createElement('div'); grid.className = 'grid';
+    for (const [cls, label] of themes) {
+      const cell = document.createElement('div');
+      const cap = document.createElement('p'); cap.className = 'cap'; cap.textContent = label;
+      cell.append(cap, bar(opt, cls));
+      grid.append(cell);
+    }
+    rows.append(h, p, grid);
+    if (opt[0] !== 'now') {
+      // the same icons, large, at rest and hovered, so the drawing can be judged
+      const big = document.createElement('div'); big.className = 'big t-parchment ' + opt[0];
+      for (const hov of [false, true]) for (const icon of opt[3]()) {
+        const btn = document.createElement('span'); btn.className = 'btn' + (hov ? ' hoverdemo' : '');
+        const wrap = document.createElement('span'); wrap.className = hov ? 'hoverdemo' : ''; wrap.style.display = 'contents';
+        btn.append(icon);
+        if (hov) { btn.style.background = 'var(--hover)'; }
+        big.append(btn);
+      }
+      const note = document.createElement('span'); note.className = 'cap'; note.textContent = 'Large: at rest, then hovered';
+      big.append(note);
+      rows.append(big);
+    }
+  }
+</script>
+</body>
+</html>
