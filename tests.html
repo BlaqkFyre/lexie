@@ -20,18 +20,18 @@
 <ul id="list"></ul>
 <div id="sandbox"></div>
 
-<script src="js/prefs.js?v=29"></script>
-<script src="js/parse.js?v=29"></script>
-<script src="js/greek.js?v=29"></script>
-<script src="js/glossary.js?v=29"></script>
-<script src="js/tokens.js?v=29"></script>
-<script src="js/layout.js?v=29"></script>
-<script src="js/forms.js?v=29"></script>
-<script src="js/meaning.js?v=29"></script>
-<script src="js/verses.js?v=29"></script>
-<script src="js/pop.js?v=29"></script>
-<script src="js/render.js?v=29"></script>
-<script src="js/store.js?v=29"></script>
+<script src="js/prefs.js?v=30"></script>
+<script src="js/parse.js?v=30"></script>
+<script src="js/greek.js?v=30"></script>
+<script src="js/glossary.js?v=30"></script>
+<script src="js/tokens.js?v=30"></script>
+<script src="js/layout.js?v=30"></script>
+<script src="js/forms.js?v=30"></script>
+<script src="js/meaning.js?v=30"></script>
+<script src="js/verses.js?v=30"></script>
+<script src="js/pop.js?v=30"></script>
+<script src="js/render.js?v=30"></script>
+<script src="js/store.js?v=30"></script>
 <script>
 (async function () {
   'use strict';
@@ -244,7 +244,7 @@
   test('punctuation: useful commas stay; "(Compare …)" keeps its brackets', () => {
     const t = 'ἔτη, Revelation 20:3, 5, 7; (Compare: ἄρχω, Luke 3:16)';
     const ul = LexieRender.renderRows(t);
-    ok(shown(ul).includes('ἔτη, Revelation 20:3, 5, 7'), 'commas: ' + shown(ul));
+    ok(shown(ul).includes('ἔτη, Revelation 20:3, 20:5, 20:7'), 'commas: ' + shown(ul));
     ok(shown(ul).includes('(Compare'), 'Compare keeps its bracket');
     kept(ul, t);
   });
@@ -253,6 +253,13 @@
     const ul = LexieRender.renderRows(t);
     ok(ul.querySelector('.fold'), 'grammar ref folded');
     ok(!shown(ul).includes(';'), 'no ; shows: ' + shown(ul));
+    kept(ul, t);
+  });
+  test('verse chips: a verse-only chip shows its chapter (Revelation 20:3, 20:5, 20:7)', () => {
+    const t = 'of years run out, Revelation 20:3, 5, 7;';
+    const ul = LexieRender.renderRows(t);
+    eq([...ul.querySelectorAll('.ref')].map(c => c.textContent), ['Revelation 20:3', '20:5', '20:7'], 'chips');
+    ok(ul.querySelectorAll('.ref-ch[data-ui]').length === 2, 'the added chapter is Lexie\'s own label');
     kept(ul, t);
   });
   test('folds: "outside NT" label', () => {

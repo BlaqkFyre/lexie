@@ -10,7 +10,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lexie</title>
 <meta name="description" content="Lexie: a reading companion for old Greek lexicon entries.">
-<script src="js/prefs.js?v=29"></script>
+<script src="js/prefs.js?v=30"></script>
 <style>
   /* ---------- Themes ----------
    * <html data-theme> is set by js/prefs.js before the page is drawn. Automatic = Parchment by day,
@@ -82,13 +82,13 @@
   html { scroll-padding-top: 4.2rem; }
   .bar { position: sticky; top: 0; z-index: 15; background: var(--bg); border-bottom: 1px solid var(--line); }
   /* Same width and side padding as main, so the logo lines up with the page content */
-  .bar-inner { display: flex; align-items: center; gap: .6rem; max-width: 1040px; margin: 0 auto; padding: .7rem 1rem; }
+  .bar-inner { display: flex; align-items: center; gap: .6rem; max-width: 1000px; margin: 0 auto; padding: .7rem 1rem; }
   .brand { display: inline-flex; align-items: baseline; gap: .6rem; color: inherit; text-decoration: none; border-radius: 8px; }
   .brand:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
   .bar h1 { margin: 0; font-family: var(--serif); font-size: 1.4rem; color: var(--accent); }
   .bar .tag { color: var(--muted); font-size: .9rem; }
 
-  main { max-width: 1040px; margin: 0 auto; padding: 1rem; }
+  main { max-width: 1000px; margin: 0 auto; padding: 1rem; }
   main[data-view="both"] { max-width: 1500px; }
 
   .panel label { display: block; font-weight: 600; margin-bottom: .4rem; }
@@ -468,7 +468,11 @@
   [data-theme="codex"] .sense { border-left: 1px solid var(--line); }
   [data-theme="codex"] .sense > summary { background: none; border-bottom: 1px solid var(--line); border-radius: 0; }
   [data-theme="codex"] .marker { background: none; color: var(--accent); font-family: var(--serif); font-size: 1.15rem; }
-  [data-theme="codex"] .ref { background: none; padding: 0; font-family: var(--serif); font-style: italic; font-size: .92em; color: #6b4a26; }
+  /* Verse references as sealing wax: a deep wax-red pill, gently domed (light top edge, darker bottom), parchment lettering */
+  [data-theme="codex"] .ref { font-family: var(--serif); font-style: italic; font-size: .84em; line-height: 1.5; color: #fbeedd;
+    padding: 0 .55em; border-radius: 999px; background: radial-gradient(120% 140% at 35% 20%, #b8352a 0%, #9a2318 55%, #7e1a12 100%);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.22), inset 0 -1px 1px rgba(0,0,0,.25), 0 0 0 1px rgba(110,20,12,.35), 0 1px 1.5px rgba(60,25,10,.25); }
+  [data-theme="codex"] a.ref:hover, [data-theme="codex"] .ref[aria-expanded="true"] { text-decoration: none; filter: brightness(1.1); }
   [data-theme="codex"] .term { text-decoration: underline; text-underline-offset: .2em; }
   [data-theme="codex"] .badge { background: none; border: 1px solid var(--line); }
   [data-theme="codex"] .continue { background: var(--card-bg); border-left: 4px solid var(--accent); }
@@ -670,17 +674,17 @@
   </div>
 </main>
 
-<script src="js/parse.js?v=29"></script>
-<script src="js/greek.js?v=29"></script>
-<script src="js/glossary.js?v=29"></script>
-<script src="js/tokens.js?v=29"></script>
-<script src="js/layout.js?v=29"></script>
-<script src="js/forms.js?v=29"></script>
-<script src="js/meaning.js?v=29"></script>
-<script src="js/verses.js?v=29"></script>
-<script src="js/pop.js?v=29"></script>
-<script src="js/render.js?v=29"></script>
-<script src="js/store.js?v=29"></script>
-<script src="js/app.js?v=29"></script>
+<script src="js/parse.js?v=30"></script>
+<script src="js/greek.js?v=30"></script>
+<script src="js/glossary.js?v=30"></script>
+<script src="js/tokens.js?v=30"></script>
+<script src="js/layout.js?v=30"></script>
+<script src="js/forms.js?v=30"></script>
+<script src="js/meaning.js?v=30"></script>
+<script src="js/verses.js?v=30"></script>
+<script src="js/pop.js?v=30"></script>
+<script src="js/render.js?v=30"></script>
+<script src="js/store.js?v=30"></script>
+<script src="js/app.js?v=30"></script>
 </body>
 </html>

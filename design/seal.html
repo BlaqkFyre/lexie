@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lexie: Codex verse references as sealing wax (preview)</title>
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/svg+xml" href="../icons/favicon.svg?v=2">
+<style>
+  :root {
+    --grain: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .42  0 0 0 0 .32  0 0 0 0 .18  0 0 0 .07 0'/></filter><rect width='100%' height='100%' filter='url(%23g)'/></svg>");
+    --clouds: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='900' height='900'><filter id='c'><feTurbulence type='fractalNoise' baseFrequency='.006' numOctaves='4' seed='7' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .55  0 0 0 0 .40  0 0 0 0 .18  0 0 0 .55 -.18'/></filter><rect width='100%' height='100%' filter='url(%23c)'/></svg>");
+    --serif: "Palatino Linotype", "Book Antiqua", Palatino, "Noto Serif", serif;
+    --ink: #2a1d12; --muted: #6b5232; --line: rgba(110, 70, 25, .3); --red: #a3271c;
+  }
+  body { margin: 0; padding: 1.2rem; font-family: "Segoe UI", system-ui, sans-serif; color: #23201b; background: #e9e6df; }
+  h1 { font-size: 1.2rem; margin: 0 0 .3rem; }
+  .intro { color: #4d473e; max-width: 95ch; margin: .2rem 0 1rem; font-size: .92rem; }
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; max-width: 80rem; }
+  @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+  .label { font-weight: 700; margin: 0 0 .3rem; } .label small { font-weight: 400; color: #5d564b; }
+  .why { font-size: .82rem; color: #4d473e; margin: 0 0 .4rem; }
+
+  /* a Codex page, only what the rows need */
+  .page { padding: .8rem 1rem; border-radius: 12px; border: 1px solid rgba(0,0,0,.15); color: var(--ink);
+    background: #ecdcb8 var(--clouds); background-image: var(--clouds), var(--grain); font-family: var(--serif); line-height: 1.7; }
+  .band { display: flex; gap: .5rem; align-items: baseline; border-bottom: 1px solid var(--line); padding: .2rem 0 .3rem; font-weight: 600;
+    text-shadow: 0 0 .6px rgba(42,26,14,.55); }
+  .num { color: var(--red); font-size: 1.15rem; font-weight: 700; }
+  ul { list-style: none; margin: .3rem 0 0; padding: 0; }
+  li { padding: .3rem 0; border-top: 1px dotted var(--line); }
+  li:first-child { border-top: 0; }
+  .gk { text-decoration: underline dotted rgba(163,39,28,.6); text-underline-offset: .22em; }
+  .term { color: var(--red); text-decoration: underline; text-underline-offset: .2em; }
+  .fold { background: rgba(110,70,25,.12); color: var(--muted); border-radius: 4px; padding: 0 .2em; }
+  .fn { display: inline-block; width: 1em; height: 1em; vertical-align: -.15em; border-radius: 50%; background: #a3271c; color: #fbf0d9;
+    font-size: .85em; text-align: center; line-height: 1.05em; }
+
+  /* Today: italic brown reference, no background */
+  .now .ref { font-style: italic; font-size: .92em; color: #6b4a26; }
+
+  /* A: wax pill. A deep wax-red pill, slightly domed (light top edge, darker bottom), with parchment lettering.
+     Pressed: a faint inner ring like the rim a seal leaves. */
+  .a .ref { display: inline-block; font-family: var(--serif); font-style: italic; font-size: .84em; line-height: 1.5; color: #fbeedd;
+    padding: 0 .55em; border-radius: 999px; white-space: nowrap;
+    background: radial-gradient(120% 140% at 35% 20%, #b8352a 0%, #9a2318 55%, #7e1a12 100%);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.22), inset 0 -1px 1px rgba(0,0,0,.25), 0 0 0 1px rgba(110,20,12,.35), 0 1px 1.5px rgba(60,25,10,.25); }
+  .a .ref:hover { filter: brightness(1.08); }
+
+  /* B: wax drop. The reference stays as text; a small pressed-wax disc sits in front of it, like a seal on a ribbon */
+  .b .ref { font-style: italic; font-size: .92em; color: #7a1d14; white-space: nowrap; }
+  .b .ref::before { content: ""; display: inline-block; width: .62em; height: .62em; margin: 0 .3em .05em 0; vertical-align: middle; border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #c4443a 0%, #9a2318 60%, #761810 100%);
+    box-shadow: inset 0 0 0 1.5px rgba(255,220,200,.18), 0 .5px 1px rgba(60,25,10,.35); }
+
+  /* C: pressed into the page. A soft wax-red wash, as if stamped lightly; no shine, the flattest of the three */
+  .c .ref { font-style: italic; font-size: .9em; color: #7a1d14; white-space: nowrap; padding: 0 .45em; border-radius: 4px;
+    background: rgba(163, 39, 28, .1); box-shadow: inset 0 0 0 1px rgba(163, 39, 28, .28); }
+
+  .note { font-size: .8rem; color: #4d473e; margin: .4rem 0 0; }
+</style>
+</head>
+<body>
+<h1>Codex: verse references as sealing wax</h1>
+<p class="intro">Three takes, kept small and quiet so a row with five references doesn't turn into a row of buttons. <b>A</b> is the sealing-wax look you asked for: each reference a deep wax-red pill, gently domed, with parchment lettering. <b>B</b> keeps the reference as italic text with a tiny wax drop in front. <b>C</b> is a faint wax-red stamp, the flattest. All are drawn in code (gradients and shadows), so they cost nothing to scroll. The wording is mine, written for the preview; the Greek and references follow τελέω.</p>
+
+<template id="rows">
+  <div class="band"><span class="num">1</span><span>to bring to a close, to finish, to end</span></div>
+  <ul>
+    <li><span class="gk">ἔτη</span>, <span class="term">passive</span>, of years run out, <span class="ref">Revelation 20:3</span>, <span class="ref">5</span>, <span class="ref">7</span> <span class="fold">outside NT</span></li>
+    <li><span class="gk">τὸν</span> <span class="gk">δρόμον</span>, the course run to its end, <span class="ref">2 Timothy 4:7</span></li>
+    <li><span class="gk">τοὺς</span> <span class="gk">λόγους</span>, when the sayings were ended, <span class="ref">Matthew 7:28</span> <span class="fn">λ</span> <span class="ref">Matt. 19:1</span> <span class="ref">26:1</span></li>
+  </ul>
+</template>
+
+<div class="grid" id="grid"></div>
+
+<script>
+  const tpl = document.getElementById('rows');
+  const opts = [
+    ['now', 'Today', 'Italic brown text, no background.'],
+    ['a', 'A · Wax pill', 'Deep wax red, a light top edge and darker bottom so it reads as a raised blob of wax, parchment italic lettering.'],
+    ['b', 'B · Wax drop', 'The reference stays text (in a darker wax red); a small pressed-wax disc marks it. The lightest touch.'],
+    ['c', 'C · Wax stamp', 'A faint wax-red wash with a thin rim, as if lightly stamped. Flat, no shine.']
+  ];
+  for (const [cls, name, why] of opts) {
+    const cell = document.createElement('section');
+    cell.innerHTML = `<p class="label">${name}</p><p class="why">${why}</p>`;
+    const page = document.createElement('div');
+    page.className = 'page ' + cls;
+    page.append(tpl.content.cloneNode(true));
+    cell.append(page);
+    document.getElementById('grid').append(cell);
+  }
+</script>
+</body>
+</html>

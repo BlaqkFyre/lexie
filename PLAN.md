@@ -278,6 +278,16 @@ The fidelity rule holds throughout: hidden punctuation stays in the page (so `ch
       Settings becomes three sliders; Theme stays a half-shaded circle.
     - Later, the same drawn style could replace the other font-character buttons (✎, ✕, ☆).
 
+13c. **Next session (Luke, 16 Dec 2026):**
+    - **Grammar and punctuation review** of `:` `)` `;` `(` first: go through both samples, list every place a mark still looks stray or doubled, and decide the rules with Luke before changing the parser or `hideStray`.
+    - **Codex verse references as sealing wax:** preview `design/seal.html`, with three options:
+      - A, wax pill: deep red, gently domed, parchment lettering;
+      - B, wax drop before the italic reference;
+      - C, faint wax stamp.
+
+      Done 16 Dec 2026: Luke chose **A, wax pill**.
+    - Done 16 Dec 2026: the PC page width went from 1040px to 1000px.
+
 14. **Library** (parts 1, 6 and 7). Files: `js/store.js`, `js/app.js`, `index.html`; the Library opens at `#library`, so Back works.
     - **Tags:** each saved word can have tags; a word can have several, and a "folder" is just one tag. Tags are added and removed on the word's line in the Library.
     - **Tag pills** show on each word in Saved words.

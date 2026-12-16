@@ -46,6 +46,9 @@
   function verseChip(text, ref) {
     const url = T.verseUrl(ref);
     const a = src(url ? 'a' : 'span', 'ref', text);
+    // "Revelation 20:3, 5, 7": a chip that is only a verse number shows its chapter too (20:5).
+    // The "20:" is Lexie's own label, so the paste and the fidelity check are unchanged.
+    if (ref && ref.chapter && /^\s*\d{1,3}(?:\s*[–-]\s*\d{1,3})?\s*$/.test(text)) a.prepend(ui('span', 'ref-ch', ref.chapter + ':'));
     if (url) {
       a.href = url;
       a.target = '_blank';
