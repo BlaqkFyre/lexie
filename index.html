@@ -325,8 +325,16 @@
   .pop { position: absolute; z-index: 20; width: min(24rem, calc(100vw - 16px)); background: var(--card); color: var(--ink);
     border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.18); padding: .7rem .85rem;
     font-family: var(--sans); font-size: .9rem; line-height: 1.45; max-height: min(32rem, 75vh); overflow: auto; }
-  .pop.sheet { position: fixed; left: 0; right: 0; bottom: 0; top: auto; width: auto; border-radius: 14px 14px 0 0;
-    padding: .9rem 1rem 1rem; }
+  .pop.sheet { position: fixed; left: 0; right: 0; bottom: 0; top: auto; width: auto; border-radius: 16px 16px 0 0;
+    padding: 0 1rem 1rem; box-shadow: 0 -6px 24px rgba(0,0,0,.2); transition: transform .15s ease-out; }
+  /* Phone sheet: a grab handle (swipe down to close) and a small ✕, pinned at the top while the sheet scrolls */
+  .pop-sheet-top { position: sticky; top: 0; z-index: 1; display: flex; justify-content: center; align-items: center; height: 1.9rem;
+    margin: 0 -1rem .2rem; background: var(--card); }
+  .pop-grab { width: 2.6rem; height: .3rem; border-radius: 999px; background: var(--line); }
+  .pop-x { position: absolute; right: .55rem; top: .3rem; width: 1.75rem; height: 1.75rem; display: inline-flex; align-items: center;
+    justify-content: center; padding: 0; border: 1px solid var(--line); border-radius: 999px; background: var(--card); color: var(--muted);
+    font: inherit; font-size: .85rem; line-height: 1; cursor: pointer; }
+  .pop-x:hover { color: var(--accent); border-color: var(--accent); }
   .pop-word { font-family: var(--serif); font-size: 1.5rem; color: var(--greek); margin-bottom: .3rem; }
   .pop-title { font-weight: 700; margin-bottom: .3rem; }
   .pop p { margin: .3rem 0; }
@@ -353,8 +361,26 @@
   .pop-verse-text { font-family: var(--serif); font-size: 1rem; line-height: 1.5; margin: .2rem 0 .4rem; }
   .pop-links a { color: var(--accent); font-weight: 600; }
   .pop-note a { color: var(--accent); }
-  .pop-close { margin-top: .6rem; width: 100%; padding: .5rem; border: 1px solid var(--line); border-radius: 8px;
-    background: var(--accent-soft); color: var(--ink); font: inherit; font-weight: 600; }
+  /* Word card: the word with Open beside it, one line for saying it, the credit at the bottom */
+  .pop-top { display: flex; align-items: baseline; gap: .5rem; }
+  .pop-top .pop-word { margin-bottom: 0; }
+  .pop-open-slot { margin-left: auto; white-space: nowrap; }
+  .pop-say-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: .1rem .4rem; margin: .1rem 0 .15rem; }
+  .pop-say-line .pop-translit { font-family: var(--serif); font-size: 1.02rem; }
+  .pop-k { color: var(--muted); font-size: .74rem; }
+  .pop-auto { font: inherit; font-size: .64rem; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); background: none;
+    border: 1px solid var(--line); border-radius: 999px; padding: 0 .4em; cursor: help; line-height: 1.5; }
+  .pop-auto:hover, .pop-auto[aria-expanded="true"] { color: var(--accent); border-color: var(--accent); }
+  .pop-auto-note { margin: .1rem 0 .2rem; }
+  .pop-credit { color: var(--muted); font-size: .72rem; margin: .5rem 0 0 !important; padding-top: .35rem; border-top: 1px solid var(--line); }
+  /* Grammar card: the example in a soft box, Sources folded */
+  .pop-ex-box { margin: .35rem 0 .1rem; padding: .3rem .6rem; background: var(--accent-faint); border-radius: 8px; }
+  .pop-ex-box p { margin: .2rem 0; }
+  .pop-more { margin-top: .45rem; }
+  .pop-more > summary { cursor: pointer; font-size: .78rem; font-weight: 600; color: var(--accent); list-style: none; }
+  .pop-more > summary::-webkit-details-marker { display: none; }
+  .pop-more > summary::before { content: "▸ "; }
+  .pop-more[open] > summary::before { content: "▾ "; }
 
   .sense { border-left: 3px solid var(--accent); padding: .1rem 0 .1rem .8rem; margin: .7rem 0; }
   .sense > summary { cursor: pointer; list-style: none; display: flex; gap: .5rem; align-items: baseline; }
@@ -504,17 +530,17 @@
   </div>
 </main>
 
-<script src="js/parse.js?v=26"></script>
-<script src="js/greek.js?v=26"></script>
-<script src="js/glossary.js?v=26"></script>
-<script src="js/tokens.js?v=26"></script>
-<script src="js/layout.js?v=26"></script>
-<script src="js/forms.js?v=26"></script>
-<script src="js/meaning.js?v=26"></script>
-<script src="js/verses.js?v=26"></script>
-<script src="js/pop.js?v=26"></script>
-<script src="js/render.js?v=26"></script>
-<script src="js/store.js?v=26"></script>
-<script src="js/app.js?v=26"></script>
+<script src="js/parse.js?v=27"></script>
+<script src="js/greek.js?v=27"></script>
+<script src="js/glossary.js?v=27"></script>
+<script src="js/tokens.js?v=27"></script>
+<script src="js/layout.js?v=27"></script>
+<script src="js/forms.js?v=27"></script>
+<script src="js/meaning.js?v=27"></script>
+<script src="js/verses.js?v=27"></script>
+<script src="js/pop.js?v=27"></script>
+<script src="js/render.js?v=27"></script>
+<script src="js/store.js?v=27"></script>
+<script src="js/app.js?v=27"></script>
 </body>
 </html>

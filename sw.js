@@ -8,7 +8,7 @@
  *   by the app itself.
  * Bump CACHE together with ?v=N in index.html so old copies are cleared.
  */
-const CACHE = 'lexie-v26';
+const CACHE = 'lexie-v27';
 const DATA = ['data/forms.json?v=2', 'data/morph.json?v=2', 'data/lemmas.json?v=1', 'manifest.webmanifest'];
 
 self.addEventListener('install', event => {

@@ -236,7 +236,7 @@ The fidelity rule holds throughout: hidden punctuation stays in the page (so `ch
     - **Dates:** Australian short form everywhere (15/12/26).
     - **Status line:** "✓ Every word of the paste is shown." stays; "Saved on this device." becomes a tick, and hover or tap shows "Saved 15/12/26".
     - **Headword:** large plain type, no box; the transliteration and pronunciation on the line beneath.
-12. **Cards** (part 5). Files: `js/render.js`, `js/pop.js`, `index.html`.
+12. ✓ Done 16 Dec 2026. **Cards** (part 5). Files: `js/render.js`, `js/pop.js`, `index.html`.
     - **Word card:**
       - Open τελέω → beside the word (hidden inside τελέω's own entry);
       - one compact line for the transliteration and pronunciation, with an **auto** tag; "Erasmian & modern alike" when they're the same;

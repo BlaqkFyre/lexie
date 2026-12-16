@@ -614,7 +614,10 @@
   }
 
   /** opts.notes / opts.onNote turn on your own notes (only for entries saved on the device). */
+  let shownStrongs = null; // the entry on screen: its own forms don't offer "Open …" to the same page
+
   function renderEntry(entry, opts) {
+    shownStrongs = entry.strongs || null;
     noteCtx = opts && opts.onNote ? {
       rec: Object.assign({ notes: {} }, opts.record || {}, { notes: Object.assign({}, opts.notes || (opts.record && opts.record.notes)) }),
       notes: Object.assign({}, opts.notes || (opts.record && opts.record.notes)),
@@ -698,13 +701,6 @@
   });
 
   /* ---------- Pop-up cards ---------- */
-  function row(dl, label, value, cls) {
-    dl.append(ui('dt', '', label));
-    const dd = ui('dd', cls || '', value);
-    dl.append(dd);
-    return dd;
-  }
-
   /** "verb, aorist, active, …" with each grammar word Lexie can explain as a tappable pill. */
   function formPhrase(phrase) {
     const p = document.createElement('p');
@@ -744,24 +740,50 @@
     return p;
   }
 
+  /** "etelesen · eh-TEH-leh-sen  Erasmian & modern alike  auto": one line for how to say a word. */
+  function sayLine(g) {
+    const box = document.createElement('div');
+    box.setAttribute('data-ui', '');
+    const line = ui('div', 'pop-say-line', '');
+    line.append(ui('i', 'pop-translit', g.translit));
+    if (g.erasmian && g.modern && g.erasmian !== g.modern) {
+      line.append(ui('span', 'pop-k', '·'), ui('b', 'pop-say', g.erasmian), ui('span', 'pop-k', 'Erasmian'),
+        ui('span', 'pop-k', '·'), ui('b', 'pop-say', g.modern), ui('span', 'pop-k', 'modern'));
+    } else if (g.erasmian || g.modern) {
+      line.append(ui('span', 'pop-k', '·'), ui('b', 'pop-say', g.erasmian || g.modern), ui('span', 'pop-k', 'Erasmian & modern alike'));
+    }
+    const why = g.hasAccent
+      ? 'Made by rules from the letters. Capitals mark the stressed syllable.'
+      : 'Made by rules from the letters. This word has no accent mark here, so no stressed syllable is shown.';
+    const auto = ui('button', 'pop-auto', 'auto');
+    auto.type = 'button';
+    auto.title = why;
+    auto.setAttribute('aria-expanded', 'false');
+    const note = ui('p', 'pop-note pop-auto-note', why);
+    note.hidden = true;
+    auto.addEventListener('click', () => {
+      note.hidden = !note.hidden;
+      auto.setAttribute('aria-expanded', String(!note.hidden));
+      LexiePop.place();
+    });
+    line.append(auto);
+    box.append(line, note);
+    return box;
+  }
+
   LexiePop.register('greek', el => {
     const word = el.textContent;
     const g = G.info(word);
     const f = document.createDocumentFragment();
-    f.append(ui('div', 'pop-word', g.word));
+    // The word, with "Open τελέω →" beside it when that word is saved in Lexie (filled in below).
+    const top = ui('div', 'pop-top', '');
+    top.append(ui('span', 'pop-word', g.word));
+    const openSlot = ui('span', 'pop-open-slot', '');
+    top.append(openSlot);
+    f.append(top);
     // The word's short meaning: yours if you've saved this word in Lexie, else STEP Bible's short gloss.
     const meaning = ui('div', 'pop-meaning', '');
-    f.append(meaning);
-    const dl = document.createElement('dl');
-    dl.className = 'pop-facts';
-    row(dl, 'Transliteration', g.translit, 'pop-translit');
-    if (g.erasmian) row(dl, 'Say it (Erasmian)', g.erasmian, 'pop-say');
-    if (g.modern) row(dl, 'Say it (modern Greek)', g.modern, 'pop-say');
-    f.append(dl);
-    const note = g.hasAccent
-      ? 'Made by rules from the letters (auto). Capitals mark the stressed syllable.'
-      : 'Made by rules from the letters (auto). This word has no accent mark here, so no stressed syllable is shown.';
-    f.append(ui('p', 'pop-note', note));
+    f.append(meaning, sayLine(g));
 
     // Form in plain words (STEPBible), loaded the first time it's needed.
     const form = document.createElement('div');
@@ -771,7 +793,7 @@
     f.append(form);
     LexieForms.lookup(word).then(res => {
       if (LexiePop.current() !== el) return;
-      fillMeaning(meaning, res.readings);
+      fillMeaning(meaning, res.readings, openSlot);
       form.replaceChildren(ui('div', 'pop-label', 'Form'));
       if (!res.readings.length) {
         form.append(ui('p', 'pop-small', 'Not a New Testament form, so no grammar details.'));
@@ -784,7 +806,7 @@
         }
         if (res.more) form.append(ui('p', 'pop-small', `…and ${res.more} more.`));
         if (res.loose) form.append(ui('p', 'pop-note', 'Matched without accent marks, since the paste has none or different ones.'));
-        form.append(ui('p', 'pop-note', 'Meaning, form and example from STEP Bible (Tyndale House), CC BY 4.0.'));
+        form.append(ui('p', 'pop-credit', 'From STEP Bible (Tyndale House), CC BY 4.0'));
       }
       LexiePop.place();
     }).catch(() => {
@@ -794,9 +816,10 @@
     return f;
   });
 
-  /** The meaning line at the top of a word card. */
-  function fillMeaning(box, readings) {
+  /** The meaning line at the top of a word card, and "Open τελέω →" (in openSlot) for a word you've saved. */
+  function fillMeaning(box, readings, openSlot) {
     box.replaceChildren();
+    if (openSlot) openSlot.replaceChildren();
     const r0 = readings.find(r => r.strongs);
     if (!r0) return;
     const saved = global.LexieStore && LexieStore.byStrongs ? LexieStore.byStrongs(r0.strongs) : null;
@@ -804,13 +827,16 @@
       const eff = LexieMeaning.effective(saved);
       box.append(ui('span', 'pop-meaning-text', eff.text || r0.gloss || ''));
       box.append(ui('small', 'pop-meaning-src', ` · your meaning for ${saved.lemma || r0.lemma}`));
-      const open = ui('button', 'pop-open', `Open ${saved.lemma || r0.lemma} →`);
-      open.type = 'button';
-      open.addEventListener('click', () => {
-        LexiePop.hide();
-        document.dispatchEvent(new CustomEvent('lexie-open', { detail: { id: saved.id } }));
-      });
-      box.append(' ', open);
+      // Inside that word's own entry, Open would only reload the page you're on.
+      if (openSlot && saved.strongs !== shownStrongs) {
+        const open = ui('button', 'pop-open', `Open ${saved.lemma || r0.lemma} →`);
+        open.type = 'button';
+        open.addEventListener('click', () => {
+          LexiePop.hide();
+          document.dispatchEvent(new CustomEvent('lexie-open', { detail: { id: saved.id } }));
+        });
+        openSlot.append(open);
+      }
     } else if (r0.gloss) {
       box.append(ui('span', 'pop-meaning-text', r0.gloss));
       box.append(ui('small', 'pop-meaning-src', ` · ${r0.lemma ? 'from ' + r0.lemma + ', ' : ''}STEP Bible short gloss`));
@@ -891,20 +917,19 @@
     f.append(head);
     const short = typeof t.short === 'function' ? t.short(el.textContent) : t.short;
     f.append(ui('p', 'pop-short', short));
-    if (t.plain) {
-      f.append(ui('div', 'pop-label', 'In plain English'));
-      f.append(ui('p', '', t.plain));
-    }
+    if (t.plain) f.append(ui('p', 'pop-plain', t.plain));
     const ex = t.example;
     if (ex) {
-      f.append(ui('div', 'pop-label', 'Example'));
+      const box = ui('div', 'pop-ex-box', '');
+      f.append(box);
+      const add = (...n) => box.append(...n);
       const p = document.createElement('p');
       p.className = 'pop-example';
       p.setAttribute('data-ui', '');
       const g = G.info(ex.greek);
       p.append(ui('span', 'pop-greek', ex.greek), ' ', ui('i', '', g.translit), ` “${ex.english}”`);
-      f.append(p);
-      if (ex.breakdown) f.append(ui('p', 'pop-small', ex.breakdown));
+      add(p);
+      if (ex.breakdown) add(ui('p', 'pop-small', ex.breakdown));
       if (ex.quote) {
         const q = document.createElement('p');
         q.className = 'pop-small';
@@ -913,11 +938,16 @@
         const r = ui(url ? 'a' : 'span', 'ref', `${ex.ref.book} ${ex.ref.chapter}:${ex.ref.verse}`);
         if (url) { r.href = url; r.target = '_blank'; r.rel = 'noopener'; }
         q.append(r, ' ', ui('span', 'pop-greek', ex.quote), ` “${ex.quoteEnglish}”`);
-        f.append(q);
+        add(q);
       }
-      if (ex.note) f.append(ui('p', 'pop-small', ex.note));
+      if (ex.note) add(ui('p', 'pop-small', ex.note));
     }
-    f.append(ui('div', 'pop-label', 'Source'));
+    const more = document.createElement('details');
+    more.className = 'pop-more';
+    more.setAttribute('data-ui', '');
+    const sum = ui('summary', '', '');
+    more.append(sum);
+    more.addEventListener('toggle', () => LexiePop.place());
     const ul = document.createElement('ul');
     ul.className = 'pop-list pop-sources';
     for (const s of t.sources) {
@@ -932,7 +962,9 @@
       li.append(ui('span', '', 'Greek of the example: SBL Greek New Testament'));
       ul.append(li);
     }
-    f.append(ul);
+    sum.textContent = `Sources (${ul.children.length})`;
+    more.append(ul);
+    f.append(more);
     return f;
   });
 

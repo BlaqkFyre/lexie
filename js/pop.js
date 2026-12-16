@@ -1,7 +1,7 @@
 /* Lexie pop-up card: one shared card for pills.
  * Hover shows it (on devices with a mouse); click or tap pins it; Escape, a click
  * elsewhere, or a second click on the same pill closes it. On narrow screens it
- * shows as a sheet along the bottom.
+ * shows as a sheet along the bottom, with a grab handle (swipe down to close) and a small ✕.
  * Elements opt in with data-pop="<kind>"; LexiePop.register(kind, build) supplies
  * the card content. The card is Lexie's own UI (data-ui), never pasted text.
  */
@@ -46,13 +46,42 @@
       card.prepend(back);
     }
     if (narrow()) {
+      const top = document.createElement('div');
+      top.className = 'pop-sheet-top';
+      const grab = document.createElement('span');
+      grab.className = 'pop-grab';
+      grab.setAttribute('aria-hidden', 'true');
       const close = document.createElement('button');
-      close.className = 'pop-close';
+      close.className = 'pop-x';
       close.type = 'button';
-      close.textContent = 'Close';
+      close.textContent = '✕';
+      close.setAttribute('aria-label', 'Close');
       close.addEventListener('click', hide);
-      card.append(close);
+      top.append(grab, close);
+      card.prepend(top);
     }
+  }
+
+  /* Swipe the sheet down to close it (only when it's scrolled to its top). */
+  let dragY = null, dragDy = 0;
+  function dragStart(e) {
+    if (!card.classList.contains('sheet') || card.scrollTop > 0 || e.touches.length !== 1) { dragY = null; return; }
+    dragY = e.touches[0].clientY;
+    dragDy = 0;
+  }
+  function dragMove(e) {
+    if (dragY == null) return;
+    dragDy = e.touches[0].clientY - dragY;
+    if (dragDy > 0) {
+      e.preventDefault(); // the sheet follows the finger instead of the page scrolling
+      card.style.transform = `translateY(${dragDy}px)`;
+    } else card.style.transform = '';
+  }
+  function dragEnd() {
+    if (dragY == null) return;
+    dragY = null;
+    card.style.transform = '';
+    if (dragDy > 70) hide();
   }
 
   function show(el, pin) {
@@ -98,6 +127,10 @@
 
   function init() {
     document.body.append(card);
+    card.addEventListener('touchstart', dragStart, { passive: true });
+    card.addEventListener('touchmove', dragMove, { passive: false });
+    card.addEventListener('touchend', dragEnd);
+    card.addEventListener('touchcancel', dragEnd);
     document.addEventListener('mouseover', e => {
       if (!canHover()) return;
       const el = e.target.closest('[data-pop]');

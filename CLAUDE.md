@@ -50,9 +50,13 @@ Lexie makes old Greek lexicon entries (Thayer's, as read on Blue Letter Bible) e
   - dates as dd/mm/yy (`LexieStore.shortDate`);
   - "Saved on this device." became a ✓ (hover or tap for "Saved 16/12/26");
   - plain large headword, with the transliteration and pronunciation on the line beneath.
+- **Step 12 done** (16 Dec 2026):
+  - word card: Open τελέω → beside the word (hidden inside that word's own entry, via `shownStrongs` in `render.js`), one line for saying it with an **auto** tag (tap for the explanation; "Erasmian & modern alike" when they match), one credit line at the bottom;
+  - grammar card: plain English and the example in a soft box, Sources folded ("Sources (4) ▸");
+  - phone sheet: grab handle and small ✕ pinned at its top, swipe down (more than 70px, from the sheet's top) closes it.
 - **Design review (16 Dec 2026, while Luke was away):** `DESIGN-REVIEW.md` (UX and visual suggestions, ranked A/B/C, plus a theme system) and `design/themes.html` (5 theme options as mock previews: Parchment, Lamplight, Codex, Clear, High contrast). Nothing in the app was changed for it. Go through it with Luke in the walk-through.
 - STEPBible data (TAGNT, TEGMC) was downloaded with Luke's OK on 15 Dec 2026 into `tools/stepbible-src/` (gitignored). Only the lists built from it (`data/*.json`) are committed, never the files themselves (their header asks that). Rebuild: `python -I tools/build_forms.py` from the repo root. Credit: STEPBible.org, based on work at Tyndale House Cambridge, CC BY 4.0, link STEPBible.github.io/STEPBible-Data.
-- `samples/G5055.txt` (τελέω) is the test entry. Tests: open `/tests.html` on the local server (86 pass as of 16 Dec 2026).
+- `samples/G5055.txt` (τελέω) is the test entry. Tests: open `/tests.html` on the local server (88 pass as of 16 Dec 2026).
 
 ## Rule sources: what is checked and what is still open
 - **Checked:** Thayer's edition sigla (L, T, Tr, WH, R/Rec, G/Grsb, KC) from the "Explanations and Abbreviations" in the 1889 lexicon (archive.org OCR). Modern Greek letter values from Wikipedia "Romanization of Greek" (Modern Greek IPA column). SBL transliteration η = ē, ω = ō, υ = u or y, and that iota subscript isn't transliterated. BLB verse URLs `https://www.blueletterbible.org/kjv/<key>/<ch>/<v>/` (opened for jhn, phl and jde; eph, 3jo and rev seen in BLB's own links).
@@ -90,25 +94,27 @@ Lexie makes old Greek lexicon entries (Thayer's, as read on Blue Letter Bible) e
 - A `<textarea>` turns CRLF into LF, so a paste never has `\r`. Files read with `fetch` keep their CRLF.
 - BLB's footer says the text is Biblesoft's licensed electronic edition of Thayer, which is another reason BLB text is never committed.
 - Sense markers only count at the start of a line and in sequence (1, 2, 3…; a/α, b/β…), so "i. e." at the start of a line isn't read as a sense.
-- Scripts load with `?v=N` (now 26). **Bump `CACHE` in `sw.js` to match** (`lexie-v26`), so installed copies drop old files. The HTML pages can be cached too; add `?fresh=N` to the page address when testing. Bump N on every tag in `index.html` and `tests.html` whenever `js/` changes. The browser does cache them, even on the local server.
+- Scripts load with `?v=N` (now 27). **Bump `CACHE` in `sw.js` to match** (`lexie-v27`), so installed copies drop old files. The HTML pages can be cached too; add `?fresh=N` to the page address when testing. Bump N on every tag in `index.html` and `tests.html` whenever `js/` changes. The browser does cache them, even on the local server.
 - Thayer's head lists principal parts that may never occur in the NT (e.g. ἐτέλεσα), so those word cards honestly say "Not a New Testament form".
 - The pop-up's outside-click check uses `composedPath()`, because buttons inside a card (NET/KJV) redraw themselves before the click reaches the document.
 - Sense ids contain Greek letters (`sense-2-α`); link hashes come back URL-encoded, so decode them before `getElementById`.
 - Grammar words need to see the Greek after them, so `renderSpans(text, after)` / `tokenize(text, after)` take the following text as look-ahead (used by forms-table labels).
 - Thayer's head lists active forms, then "passive, …" and the passive forms; the forms table groups them that way.
+- Card tests that open the pop-up must wait for the page to load (`pageReady()` in tests.html), since the card joins the page on DOMContentLoaded.
 - BLB lexicon page: `https://www.blueletterbible.org/lexicon/g5055/kjv/tr/0-1/` (opened and confirmed).
 - Rendered sections carry `data-sec` (their place in the paste), so they can be shown in another order (Source last) while `checkFidelity()` still reads them in paste order.
 - Pop-up cards place themselves within `documentElement.clientWidth` (not `innerWidth`), so they never slide under the scrollbar.
 - Offline was tested by stopping the local server and reloading: the saved word opened and word forms loaded from the offline copy.
 - The Claude app's browser pane can't register service workers on external sites (bridging-terms fails the same way, "An unknown error occurred when fetching the script"), so the live install/offline check has to be done in a real browser (Chrome/Edge/phone). On localhost it registers fine.
 - The lemma is the first Greek word of the head, whatever follows it: G2097 starts `εὐαγγελίζω: 1 aorist …` (a colon), which showed as "Untitled entry" until 16 Dec. Saved entries without a lemma get one worked out again when listed.
-- Scripts and `CACHE` in `sw.js` are now v26; data files forms/morph v2, lemmas v1. The Lexie logo/name in the top bar is a home link, lined up with the page content.
+- Scripts and `CACHE` in `sw.js` are now v27; data files forms/morph v2, lemmas v1. The Lexie logo/name in the top bar is a home link, lined up with the page content.
 - **Sense levels** (since 16 Dec, from G2097): A. B. › I. II. (Roman) › 1. 2. › a. b. › α. β. › aa. bb. A marker nests under the nearest open higher level and must continue its siblings' sequence; a new top-level sequence can't start after other top-level meanings (so "A. V. …" at a line start stays text). Senses can start with A., I. or 1.
 - **Short meaning**: a plain "to …" definition in the head (`entry.definition`, e.g. G2097 "to bring good news, to announce glad tidings") wins over the first meaning's gloss; the forms table labels that row **Meaning**. "word: first form" in the head is split into two forms rows.
 - `samples/G2097.txt` (εὐαγγελίζω) is the second test entry.
 - Unbalanced brackets in a paste make the rest of that sense one row. No text is lost; it's just less split.
 
 ## Change log
+- 16 Dec 2026: build step 12: compact word card (Open beside the word, one say line, auto tag), grammar Sources folded, phone sheet with grab handle, swipe and ✕.
 - 16 Dec 2026: build step 11: pinned top bar with theme/settings placeholders, Add first on phones, compact About beside Source, dd/mm/yy dates, saved tick, plain headword.
 - 16 Dec 2026: build step 10: stray punctuation hidden, calmer Greek words, ✎ on the band, grey "outside NT" pills, forms table with headings and Origin & history, folded on phones.
 - 14 Dec 2026: project set up, plan written, glossary pill design with checked sources (Smyth §542, UGG, SBLGNT Matt 7:28).

@@ -20,17 +20,17 @@
 <ul id="list"></ul>
 <div id="sandbox"></div>
 
-<script src="js/parse.js?v=26"></script>
-<script src="js/greek.js?v=26"></script>
-<script src="js/glossary.js?v=26"></script>
-<script src="js/tokens.js?v=26"></script>
-<script src="js/layout.js?v=26"></script>
-<script src="js/forms.js?v=26"></script>
-<script src="js/meaning.js?v=26"></script>
-<script src="js/verses.js?v=26"></script>
-<script src="js/pop.js?v=26"></script>
-<script src="js/render.js?v=26"></script>
-<script src="js/store.js?v=26"></script>
+<script src="js/parse.js?v=27"></script>
+<script src="js/greek.js?v=27"></script>
+<script src="js/glossary.js?v=27"></script>
+<script src="js/tokens.js?v=27"></script>
+<script src="js/layout.js?v=27"></script>
+<script src="js/forms.js?v=27"></script>
+<script src="js/meaning.js?v=27"></script>
+<script src="js/verses.js?v=27"></script>
+<script src="js/pop.js?v=27"></script>
+<script src="js/render.js?v=27"></script>
+<script src="js/store.js?v=27"></script>
 <script>
 (async function () {
   'use strict';
@@ -285,6 +285,35 @@
     ok(o.startsWith('Comes from') && o.includes('λυτός') && o.endsWith('loosed') && !/[();]/.test(o), 'origin row: ' + o);
     kept(box, head);
   });
+  /* ---------- Walk-through step 12: cards ---------- */
+  // The pop-up card joins the page once it has loaded.
+  const pageReady = () => new Promise(r => (document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', r) : r()));
+  const openCard = el => { document.getElementById('sandbox').replaceChildren(el); el.click(); return document.getElementById('pop'); };
+  await atest('grammar card: plain English and example show, Sources are folded', async () => {
+    await pageReady();
+    const b = [...LexieRender.renderSpans('1 aorist').childNodes].find(n => n.dataset && n.dataset.pop === 'term');
+    const pop = openCard(b);
+    ok(!pop.hidden, 'card open');
+    ok(pop.querySelector('.pop-plain') && pop.querySelector('.pop-ex-box'), 'plain English and example');
+    const more = pop.querySelector('details.pop-more');
+    ok(more && !more.open && /^Sources \(\d+\)$/.test(more.querySelector('summary').textContent), 'Sources folded: ' + (more && more.textContent.slice(0, 20)));
+    LexiePop.hide();
+  });
+  await atest('word card: the word, then one line for saying it, with an "auto" tag', async () => {
+    await pageReady();
+    const b = [...LexieRender.renderSpans('ἐτέλεσεν').childNodes].find(n => n.dataset && n.dataset.pop === 'greek');
+    const pop = openCard(b);
+    ok(pop.querySelector('.pop-top .pop-word').textContent === 'ἐτέλεσεν', 'word at the top');
+    const line = pop.querySelector('.pop-say-line');
+    ok(line && line.querySelector('.pop-translit').textContent === 'etelesen', 'transliteration on the say line');
+    const auto = line.querySelector('.pop-auto');
+    ok(auto && auto.title.startsWith('Made by rules'), 'auto tag explains itself');
+    auto.click();
+    ok(!pop.querySelector('.pop-auto-note').hidden, 'tapping auto shows the explanation');
+    ok(!pop.querySelector('.pop-facts'), 'no old three-row table');
+    LexiePop.hide();
+  });
+
   /* ---------- Walk-through step 11: dates and the entry's header ---------- */
   test('dates: Australian short form, day/month/year', () => {
     eq(LexieStore.shortDate(new Date(2026, 11, 15).getTime()), '15/12/26', '15 Dec 2026');
