@@ -10,7 +10,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lexie</title>
 <meta name="description" content="Lexie: a reading companion for old Greek lexicon entries.">
-<script src="js/prefs.js?v=30"></script>
+<script src="js/prefs.js?v=31"></script>
 <style>
   /* ---------- Themes ----------
    * <html data-theme> is set by js/prefs.js before the page is drawn. Automatic = Parchment by day,
@@ -321,6 +321,9 @@
   .uses > li::before { content: ""; position: absolute; left: 0; top: .95rem; width: .35rem; height: .35rem;
     border-radius: 50%; background: var(--line); }
   .head .uses > li::before { background: var(--accent-soft); }
+  /* A meaning's own text that only leads into its sub-meanings ("(so that …), i. e."): a plain line, not a use */
+  .sense-lead { margin: .4rem 0 0; padding-left: .9rem; max-width: 100ch; font-family: var(--serif); font-size: 1.04rem;
+    line-height: 1.65; color: var(--muted); }
 
   /* Greek words: soft pills */
   /* Greek words: blue with a dotted underline, so a row reads as text; filled in on hover or tap */
@@ -438,6 +441,8 @@
   .marker { flex: none; min-width: 1.9rem; text-align: center; padding: 0 .35rem; border-radius: 6px;
     background: var(--accent-soft); color: var(--accent); font-weight: 700; font-size: .9rem; }
   .gloss { font-family: var(--serif); font-weight: 700; font-size: 1.08rem; }
+  /* A bracketed aside on the band ("In the active [outside NT]"): a normal-weight pill */
+  .gloss .fold { font-weight: 400; font-size: .92rem; }
   .sense:not([open]) > summary .gloss::after { content: " …"; color: var(--muted); font-weight: 400; }
   .sense-body { margin: .35rem 0 0; font-family: var(--serif); white-space: pre-wrap; }
   .sense-children { margin-left: .3rem; }
@@ -674,17 +679,17 @@
   </div>
 </main>
 
-<script src="js/parse.js?v=30"></script>
-<script src="js/greek.js?v=30"></script>
-<script src="js/glossary.js?v=30"></script>
-<script src="js/tokens.js?v=30"></script>
-<script src="js/layout.js?v=30"></script>
-<script src="js/forms.js?v=30"></script>
-<script src="js/meaning.js?v=30"></script>
-<script src="js/verses.js?v=30"></script>
-<script src="js/pop.js?v=30"></script>
-<script src="js/render.js?v=30"></script>
-<script src="js/store.js?v=30"></script>
-<script src="js/app.js?v=30"></script>
+<script src="js/parse.js?v=31"></script>
+<script src="js/greek.js?v=31"></script>
+<script src="js/glossary.js?v=31"></script>
+<script src="js/tokens.js?v=31"></script>
+<script src="js/layout.js?v=31"></script>
+<script src="js/forms.js?v=31"></script>
+<script src="js/meaning.js?v=31"></script>
+<script src="js/verses.js?v=31"></script>
+<script src="js/pop.js?v=31"></script>
+<script src="js/render.js?v=31"></script>
+<script src="js/store.js?v=31"></script>
+<script src="js/app.js?v=31"></script>
 </body>
 </html>

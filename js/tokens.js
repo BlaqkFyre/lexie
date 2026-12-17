@@ -46,7 +46,12 @@
   const RE_MORE_VERSE = /^(\s*,\s*)(\d{1,3})(?:[–-]\d{1,3})?(?![\d:])/;
   const RE_MORE_CHAP = /^(\s*;\s*)(\d{1,3}):(\d{1,3})(?:[–-]\d{1,3})?/;
   const SIGLA = ['L', 'T', 'Tr', 'WH', 'Rec', 'R', 'G', 'Grsb', 'Lchm', 'Tdf', 'Treg', 'KC'];
-  const RE_SIGLA = new RegExp('^(\\s+)((?:' + SIGLA.join('|') + ')(?:\\s+(?:' + SIGLA.join('|') + '))*)(?![A-Za-z])');
+  // "Rec." keeps its dot inside the edition note, so no lone "." is left behind ("Revelation 10:7 Rec.;").
+  const SIG = SIGLA.map(x => x === 'Rec' ? 'Rec\\.?' : x).join('|');
+  const RE_SIGLA = new RegExp('^(\\s+)((?:' + SIG + ')(?:\\s+(?:' + SIG + '))*)(?![A-Za-z])');
+  // Edition letters after "ibid." (the verse just named): "ibid. G L T Tr WH".
+  const RE_IBID = new RegExp('\\bibid\\.(\\s+)((?:' + SIG + ')(?:\\s+(?:' + SIG + '))*)(?![A-Za-z])', 'g');
+  const siglaList = t => t.split(/\s+/).map(x => x.replace(/\.$/, ''));
   const RE_GREEK = /[ΆΈ-Ͽἀ-῾](?:[ΆΈ-Ͽἀ-῝-ͯ])*/g;
 
   // Thayer's own list of abbreviations ("Explanations and Abbreviations", 1889).
@@ -94,13 +99,28 @@
     return out;
   }
 
+  /** Text between references: Greek words and terms, plus edition letters after "ibid.". */
+  function gapSpans(text, after) {
+    const out = [];
+    let last = 0, m;
+    RE_IBID.lastIndex = 0;
+    while ((m = RE_IBID.exec(text))) {
+      const s = m.index + 'ibid.'.length;
+      out.push(...greekSpans(text.slice(last, s)));
+      out.push({ type: 'text', text: m[1] }, { type: 'sigla', text: m[2], sigla: siglaList(m[2]) });
+      last = m.index + m[0].length;
+    }
+    if (last < text.length || !out.length) out.push(...greekSpans(text.slice(last), after));
+    return out;
+  }
+
   function tokenize(text, after) {
     const out = [];
     let last = 0;
     RE_BOOKREF.lastIndex = 0;
     let m;
     while ((m = RE_BOOKREF.exec(text))) {
-      if (m.index > last) out.push(...greekSpans(text.slice(last, m.index)));
+      if (m.index > last) out.push(...gapSpans(text.slice(last, m.index)));
       const book = bookInfo(m[1]);
       out.push({ type: 'ref', text: m[0], ref: { key: book.key, book: book.name, chapter: +m[2], verse: +m[3] } });
       let pos = m.index + m[0].length;
@@ -120,14 +140,14 @@
           pos += n[0].length;
         } else if ((n = RE_SIGLA.exec(rest))) {
           out.push({ type: 'text', text: n[1] });
-          out.push({ type: 'sigla', text: n[2], sigla: n[2].split(/\s+/) });
+          out.push({ type: 'sigla', text: n[2], sigla: siglaList(n[2]) });
           pos += n[0].length;
         } else break;
       }
       last = pos;
       RE_BOOKREF.lastIndex = pos;
     }
-    if (last < text.length) out.push(...greekSpans(text.slice(last), after));
+    if (last < text.length) out.push(...gapSpans(text.slice(last), after));
     return out;
   }
 

@@ -20,18 +20,18 @@
 <ul id="list"></ul>
 <div id="sandbox"></div>
 
-<script src="js/prefs.js?v=30"></script>
-<script src="js/parse.js?v=30"></script>
-<script src="js/greek.js?v=30"></script>
-<script src="js/glossary.js?v=30"></script>
-<script src="js/tokens.js?v=30"></script>
-<script src="js/layout.js?v=30"></script>
-<script src="js/forms.js?v=30"></script>
-<script src="js/meaning.js?v=30"></script>
-<script src="js/verses.js?v=30"></script>
-<script src="js/pop.js?v=30"></script>
-<script src="js/render.js?v=30"></script>
-<script src="js/store.js?v=30"></script>
+<script src="js/prefs.js?v=31"></script>
+<script src="js/parse.js?v=31"></script>
+<script src="js/greek.js?v=31"></script>
+<script src="js/glossary.js?v=31"></script>
+<script src="js/tokens.js?v=31"></script>
+<script src="js/layout.js?v=31"></script>
+<script src="js/forms.js?v=31"></script>
+<script src="js/meaning.js?v=31"></script>
+<script src="js/verses.js?v=31"></script>
+<script src="js/pop.js?v=31"></script>
+<script src="js/render.js?v=31"></script>
+<script src="js/store.js?v=31"></script>
 <script>
 (async function () {
   'use strict';
@@ -241,10 +241,10 @@
     ok(b.includes('(see ἄρχω)'), 'brackets around words stay: ' + b);
     kept(ul, t);
   });
-  test('punctuation: useful commas stay; "(Compare …)" keeps its brackets', () => {
+  test('punctuation: a comma after a word stays, commas between chips hide; "(Compare …)" keeps its brackets', () => {
     const t = 'ἔτη, Revelation 20:3, 5, 7; (Compare: ἄρχω, Luke 3:16)';
     const ul = LexieRender.renderRows(t);
-    ok(shown(ul).includes('ἔτη, Revelation 20:3, 20:5, 20:7'), 'commas: ' + shown(ul));
+    ok(shown(ul).includes('ἔτη, Revelation 20:3 20:5 20:7'), 'commas: ' + shown(ul));
     ok(shown(ul).includes('(Compare'), 'Compare keeps its bracket');
     kept(ul, t);
   });
@@ -270,6 +270,121 @@
     const art = renderEntry(parseEntry(BASIC));
     const p = [...art.querySelectorAll('.gloss-punct')];
     ok(p.length && p.every(x => x.classList.contains('punct-hide')), 'gloss punctuation hidden');
+  });
+  /* ---------- Step 13d: punctuation and row fixes ---------- */
+  // What shows with folds left closed (their text is in the page, but not on screen).
+  const shownClosed = el => { const c = el.cloneNode(true); c.querySelectorAll('.fold-body').forEach(f => f.remove()); return shown(c); };
+  test('13d-1: a row-end "." after a verse chip or fold hides; after a word it stays', () => {
+    const t = 'τὸν λόγον, Luke 3:16.\n';
+    const ul = LexieRender.renderRows(t);
+    ok(!shown(ul).endsWith('.'), 'no . after the chip: ' + shown(ul));
+    kept(ul, t);
+    const u2 = LexieRender.renderRows('φόρους, (Plato, Alc. 1).');
+    ok(!shownClosed(u2).endsWith('.'), 'no . after the fold: ' + shownClosed(u2));
+    ok(shown(LexieRender.renderRows('see ἄρχω, 2 c.')).endsWith('2 c.'), 'an abbreviation keeps its dot');
+  });
+  test('13d-2: the dot of "Rec." goes into the edition note', () => {
+    const sp = LexieTokens.tokenize('Luke 3:16 Rec.;').find(x => x.type === 'sigla');
+    eq([sp.text, sp.sigla], ['Rec.', ['Rec']], 'sigla');
+    const t = 'with the dative, Luke 3:16 Rec.; with more';
+    const ul = LexieRender.renderRows(t);
+    ok(!/\./.test(shown(ul)), 'no lone dot: ' + shown(ul));
+    kept(ul, t);
+  });
+  test('13d-3: a "." after a verse starts a new row; "Matt. 1:1" does not', () => {
+    const rows = LexieLayout.splitRows('τὸν λόγον, John 1:1. with the dative, Luke 3:16; τὸν νόμον, Matt. 1:1; 2:3;');
+    eq(rows.length, 3, 'rows: ' + JSON.stringify(rows.map(r => r.text)));
+    ok(rows[1].text.trim().startsWith('with the dative'), 'second row');
+    const ul = LexieRender.renderRows(rows.map(r => r.text).join(''));
+    ok(!shown(ul.children[0]).endsWith('.'), 'the dot hides: ' + shown(ul.children[0]));
+  });
+  test('13d-4: a ":" before verses stays', () => {
+    ok(shown(LexieRender.renderRows('given to him: Luke 3:16; John 1:1;')).includes('him: Luke 3:16'), 'colon kept');
+  });
+  test('13d-5/15: a bracket at the start of a meaning goes on the band', () => {
+    const raw = ['STRONGS G0001:', 'λύω; 1 aorist ἔλυσα;',
+      'I. In the active (rare in Greek authors, Polyaen. 1, 2): with the dative, Luke 3:16.',
+      'II. Passive (cf. Winers Grammar, 1 (2)); of persons, John 1:1.',
+      'III. as middle (in Greek writings from Aristophanes down), to loose, Luke 3:16.', ''].join('\n');
+    const e = parseEntry(raw);
+    const art = renderEntry(e);
+    document.getElementById('sandbox').replaceChildren(art);
+    for (const id of ['sense-I', 'sense-II', 'sense-III']) {
+      const d = art.querySelector('#' + id);
+      ok(d.querySelector(':scope > summary .fold'), id + ': fold on the band');
+      const first = d.querySelector(':scope > .uses > li');
+      ok(first && /^[^:;,(]/.test(shownClosed(first)), id + ': first row starts cleanly: ' + (first && shownClosed(first)));
+    }
+    eq(art.querySelector('#sense-I > summary .fold').classList.contains('fold-classical'), true, 'I. is outside NT');
+    const t = art.querySelector('#sense-II > summary .fold-toggle');
+    t.click();
+    ok(art.querySelector('#sense-II').open && t.parentElement.classList.contains('open'), 'the band pill opens the aside, not the meaning');
+    ok(checkFidelity(art, e.raw).ok, 'fidelity');
+  });
+  test('13d-6: brackets stay around another numbering of the same verse', () => {
+    const t = 'of kindness, Psalm 39:10 (Psalms 40:10); τὸν δρόμον (Luke 3:16);';
+    const ul = LexieRender.renderRows(t);
+    ok(shown(ul.children[0]).includes('(Psalms 40:10)'), 'kept: ' + shown(ul.children[0]));
+    ok(!/[()]/.test(shown(ul.children[1])), 'hidden: ' + shown(ul.children[1]));
+    kept(ul, t);
+  });
+  test('13d-7: verses then grammar citations in one bracket', () => {
+    const head = 'λύω: 1 aorist ἔλυσα (Luke 3:16; John 1:1; Winers Grammar, 71 (69); (Buttmann, 35 (30))); perfect λέλυκα;';
+    const box = LexieRender.renderForms(head);
+    const notes = box.querySelectorAll('.forms-notes')[1];
+    ok(notes.querySelector('.fold-grammar'), 'grammar part folded');
+    eq(notes.querySelectorAll('.ref').length, 2, 'two chips');
+    ok(!/[();]/.test(shownClosed(notes)), 'no brackets or ; show: ' + shownClosed(notes));
+    kept(box, head);
+  });
+  test('13d-8: "Compare: …" inside a whole-row bracket gets its own row', () => {
+    const t = "(εἰς τὰ ἔξω, Luke 3:16 (cf. Winer's Grammar, 1 (2), and II. above). Compare: ἀπολύω.)";
+    const rows = LexieLayout.splitRows(t);
+    eq(rows.length, 2, 'rows');
+    ok(rows[1].text.trim().startsWith('Compare'), 'Compare row');
+    const ul = LexieRender.renderRows(t);
+    ok(ul.children[0].querySelector('.fold-grammar'), 'the cf. is folded');
+    ok(!/[()]/.test(shownClosed(ul.children[0])) && !shownClosed(ul.children[0]).endsWith('.'), 'first row: ' + shownClosed(ul.children[0]));
+    eq(shown(ul.children[1]), 'Compare: ἀπολύω.', 'second row');
+    kept(ul, t);
+  });
+  test('13d-9: ";" between a closing bracket and a verse hides', () => {
+    const t = 'Acts 1:1 (where it is omitted); John 1:1;';
+    const ul = LexieRender.renderRows(t);
+    eq(ul.children.length, 1, 'one row');
+    ok(!shown(ul).includes(';'), 'no ; shows: ' + shown(ul));
+    kept(ul, t);
+  });
+  test('13d-10/18: forms table: no leading comma; a phrase keeps its spacing', () => {
+    const head = 'λύω; τὸ σωτήριον Θεοῦ, Luke 3:16;';
+    const box = LexieRender.renderForms(head);
+    const row = box.querySelectorAll('.forms-row:not(.forms-head)')[1];
+    ok(!shown(row.querySelector('.forms-notes')).startsWith(','), 'no leading comma: ' + shown(row.querySelector('.forms-notes')));
+    eq(row.querySelector('.forms-translit').textContent, 'to sōtērion Theou', 'translit');
+    eq(box.querySelector('.forms-lemma .forms-translit').textContent, 'lyō', 'one word');
+    kept(box, head);
+  });
+  test('13d-11/12: "," between a chip and a fold hides, with the end "."', () => {
+    const t = 'φόρους, Luke 3:16, (τὸν φόρον, Plato, Alc. 1).';
+    const ul = LexieRender.renderRows(t);
+    eq(shownClosed(ul), 'φόρους, Luke 3:16 outside NT', 'shown');
+    kept(ul, t);
+  });
+  test('13d-13: a meaning\'s lead-in before its sub-meanings is a plain line', () => {
+    const art = renderEntry(parseEntry(BASIC));
+    const d = art.querySelector('#sense-2');
+    ok(d.querySelector(':scope > .sense-lead'), 'lead-in line');
+    ok(!d.querySelector(':scope > .uses'), 'no use rows');
+    ok(art.querySelector('#sense-1 > .uses'), 'a meaning without sub-meanings keeps its rows');
+  });
+  test('13d-14: "Isaiah 61:1, etc.;" joins the row before', () => {
+    const rows = LexieLayout.splitRows('of blessings: Isaiah 40:9; Isaiah 61:1, etc.; in the N. T. used');
+    eq(rows.length, 2, 'rows: ' + JSON.stringify(rows.map(r => r.text)));
+  });
+  test('13d-17: edition letters after "ibid." are a note', () => {
+    const sp = LexieTokens.tokenize('made, ibid. G L T, Luke 3:16').filter(x => x.type === 'sigla');
+    eq(sp.map(x => x.sigla), [['G', 'L', 'T']], 'sigla');
+    eq(LexieTokens.tokenize('made, ibid. G L T, Luke 3:16').map(x => x.text).join(''), 'made, ibid. G L T, Luke 3:16', 'text kept');
   });
   test('forms: headings, Origin & history, "In use", hidden stray marks', () => {
     const head = 'λύω, λύσω; 1 aorist ἔλυσα (Luke 3:16); perfect λέλυκα; (λυτός); from Homer down;';

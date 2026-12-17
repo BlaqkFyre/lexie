@@ -288,6 +288,37 @@ The fidelity rule holds throughout: hidden punctuation stays in the page (so `ch
       Done 16 Dec 2026: Luke chose **A, wax pill**.
     - Done 16 Dec 2026: the PC page width went from 1040px to 1000px.
 
+13d. ✓ Done 17 Dec 2026. **Punctuation and row fixes** (review 17 Dec 2026; Luke approved all 18 rules the same day). The cases come from both samples (τελέω G5055, εὐαγγελίζω G2097). Hidden marks stay in the page, so the fidelity check and Original are unchanged. Files: `js/layout.js`, `js/tokens.js`, `js/render.js`, `index.html`, `sw.js`, `tests.html`.
+    - **Full stops**
+      1. A row-end `.` after a verse chip, a fold or an ⓘ is hidden ("Matthew 11:1." → "Matthew 11:1"). A `.` after a word or abbreviation (etc., 2 c.) stays. (`render.js`, `hideStray`)
+      2. The dot of "Rec." becomes part of the ⓘ, so "Revelation 10:7 Rec.;" no longer shows a lone "." (`tokens.js`; the ⓘ card ignores the dot).
+      3. A `.` right after a verse chip or an ⓘ, with more text after it, starts a new row, the same as `;` ("John 19:30. equivalent to …" → two rows). Then rule 1 hides it. (`layout.js`, `splitRows`)
+    - **Colons**
+      4. A `:` before verses stays ("proclaimed to him: Matthew 11:5"). No change.
+      5. and 15. **A bracket at the start of a meaning goes on the band.** When a meaning's text starts with a folded aside, the fold pill moves onto the band after the title, and a `:` `;` or `,` right after it is hidden:
+         - I. "In the active (rare in Greek authors …): with the dative …" → band "In the active [outside NT]", row "with the dative …";
+         - II. "Passive (cf. Winer's …);" → band "Passive [grammar ref]";
+         - III. "as deponent middle (in Greek writings …), to proclaim …" → band "as deponent middle [outside NT]", row "to proclaim …".
+         - For I. to fold, the author list gets Polyaen., Dio Cassius and Lob., and "Greek authors" / "later Greek" count as outside the NT. (`render.js`, `renderSense`; `layout.js`)
+         - Clicking the fold pill on the band opens the aside, not the meaning's fold.
+    - **Brackets**
+      6. Brackets around a verse stay when that verse is in the same book as the verse just before it, because they give the other numbering: "Psalm 39:10 (Psalms 40:10)". (`hideStray`)
+      7. A bracket of verses followed by grammar citations ("(Revelation 10:7; …; Winers Grammar, 71 (69); (Buttmann, 35 (30)))"): the verses become chips, the grammar part folds as "grammar ref", and the outer brackets and the `;` between them are hidden. (`layout.js`, `parts`; `hideStray` treats fold pills like chips inside brackets)
+      8. A whole-row bracket that ends with "Compare: …" (εὐαγγελίζω's last row) is split: the "Compare: …" gets its own row, the outer `(` and `)` are hidden, and the "(cf. Winer's …)" inside folds as "grammar ref". (`layout.js`, `splitRows`; `hideStray`)
+      9. A `;` between a closing bracket and a verse chip is hidden ("Acts 17:18 (T Tr WH omit the dative); Ephesians 2:17").
+    - **Commas**
+      10. A `,` at the start of a forms-table note is hidden ("τό σωτήριον Θεοῦ | , Psalm 95:2").
+      11. and 12. A `,` or `;` standing alone between two pills (verse chips or fold pills) is hidden: "Revelation 20:3 20:5 20:7", "Romans 13:6 [outside NT]". A comma after a word stays ("ἔτη, Revelation 20:3").
+    - **Rows**
+      13. A meaning whose own text is one row with no verses, before its sub-meanings (τελέω 2: "(so that the thing done corresponds …), i. e."), shows as a plain lead-in line under the band, not as a use row.
+      14. "Isaiah 61:1, etc.;" counts as verses only, so it joins the row before. (`layout.js`, `refsOnly`)
+    - **Other**
+      16. The lone quote mark in τελέω 2α (`command"`) stays as pasted.
+      17. Edition letters after "ibid." become an ⓘ ("ibid. G L T Tr WH"). (`tokens.js`)
+      18. The transliteration of a Greek phrase keeps the phrase's own spacing: "to sōtērion Theou", not "to, sōtērion, Theou". (`render.js`, `renderForms`)
+    - **Tests:** one per rule in `tests.html`, with short made-up fixtures (no BLB text). The "useful commas stay" test changes for rule 11. Both samples still pass the fidelity check.
+    - **Check:** rerun the case list on both samples in the browser pane, at PC and phone width, light and Codex, with the console clean. Scripts and `CACHE` go to v31.
+
 14. **Library** (parts 1, 6 and 7). Files: `js/store.js`, `js/app.js`, `index.html`; the Library opens at `#library`, so Back works.
     - **Tags:** each saved word can have tags; a word can have several, and a "folder" is just one tag. Tags are added and removed on the word's line in the Library.
     - **Tag pills** show on each word in Saved words.

@@ -134,24 +134,42 @@
     return out;
   }
 
-  /** Hide stray punctuation among the direct children of a row (el). text: the row's pasted text. */
-  function hideStray(el, text) {
-    // "( … )" around nothing but verse chips and edition notes: hide both brackets.
+  const isPill = m => isChip(m) || (m && m.nodeType === 1 && m.classList.contains('fold'));
+
+  /** Hide stray punctuation among the direct children of a row (el). text: the row's pasted text.
+   *  row: the layout row, when its outer brackets were split ("(… . Compare: …)"). */
+  function hideStray(el, text, row) {
+    // "( … )" around nothing but verse chips, edition notes and fold pills: hide both brackets.
+    // Not when the verse inside is in the same book as the one just before: "Psalm 39:10 (Psalms 40:10)"
+    // gives the other numbering, and the brackets say so.
     for (let n = el.firstChild; n; n = n.nextSibling) {
       if (!isText(n) || !/\(\s*$/.test(n.nodeValue)) continue;
-      let m = n.nextSibling, chips = 0;
-      while (m && (isChip(m) || (isText(m) && /^[\s;,]*$/.test(m.nodeValue)))) { if (isChip(m)) chips++; m = m.nextSibling; }
+      let m = n.nextSibling, chips = 0, first = null;
+      while (m && (isPill(m) || (isText(m) && /^[\s;,]*$/.test(m.nodeValue)))) {
+        if (isChip(m)) { chips++; first = first || m; }
+        m = m.nextSibling;
+      }
       if (!chips || !isText(m) || !/^\s*\)/.test(m.nodeValue)) continue;
+      const before = n.previousSibling;
+      if (/^\s*\(\s*$/.test(n.nodeValue) && before && before.classList && before.classList.contains('ref') &&
+          first.classList.contains('ref') && before.dataset.key && before.dataset.key === first.dataset.key) continue;
       const close = m.nodeValue.indexOf(')');
       hideChars(m, close, close + 1);
       const open = n.nodeValue.lastIndexOf('(');
       n = hideChars(n, open, open + 1);
     }
-    // ";" between two verse chips (or a fold pill and a chip): the pills already stand apart.
-    const isPill = m => isChip(m) || (m && m.nodeType === 1 && m.classList.contains('fold'));
+    // A "," or ";" alone between two pills (verse chips, edition notes, fold pills): the pills already stand apart.
     for (let n = el.firstChild; n; n = n.nextSibling) {
-      if (isText(n) && /^\s*;\s*$/.test(n.nodeValue) && isPill(n.previousSibling) && isPill(n.nextSibling)) {
-        const i = n.nodeValue.indexOf(';');
+      if (isText(n) && /^\s*[;,]\s*$/.test(n.nodeValue) && isPill(n.previousSibling) && isPill(n.nextSibling)) {
+        const i = n.nodeValue.search(/[;,]/);
+        n = hideChars(n, i, i + 1);
+      }
+    }
+    // A ";" between a closing bracket and a verse chip: "Acts 17:18 (T Tr WH omit the dative); Ephesians 2:17".
+    for (let n = el.firstChild; n; n = n.nextSibling) {
+      const m = isText(n) && isChip(n.nextSibling) && n.nodeValue.match(/\)\s*(;)\s*$/);
+      if (m) {
+        const i = n.nodeValue.lastIndexOf(';');
         n = hideChars(n, i, i + 1);
       }
     }
@@ -168,11 +186,20 @@
         }
       }
     }
-    // A ";" or ":" at the very end of the row.
+    // A whole-row bracket split before "Compare: …": its outer "(" (first row) and ")" (second row).
+    if (row && row.hideOpen >= 0) {
+      const first = [...el.childNodes].find(n => isText(n) && n.nodeValue.includes('('));
+      if (first) { const o = first.nodeValue.indexOf('('); hideChars(first, o, o + 1); }
+    }
+    if (row && row.closeAt >= 0) {
+      const last = [...el.childNodes].reverse().find(n => isText(n) && n.nodeValue.includes(')'));
+      if (last) { const c = last.nodeValue.lastIndexOf(')'); hideChars(last, c, c + 1); }
+    }
+    // A ";" or ":" at the very end of the row, or a "." right after a pill ("Matthew 11:1.").
     const end = [...el.childNodes].reverse().find(n => !(isText(n) && !n.nodeValue.trim()) && !(n.nodeType === 1 && n.classList.contains(HIDE)));
     if (isText(end)) {
-      const m = end.nodeValue.match(/[;:](\s*)$/);
-      if (m) hideChars(end, end.nodeValue.length - m[0].length, end.nodeValue.length - m[1].length);
+      const m = end.nodeValue.match(/[;:](\s*)$/) || (isPill(end.previousSibling) && end.nodeValue.match(/^\s*\.(\s*)$/));
+      if (m) hideChars(end, end.nodeValue.length - m[0].length + m[0].search(/[;:.]/), end.nodeValue.length - m[1].length);
     }
     return el;
   }
@@ -196,7 +223,7 @@
   }
 
   function renderRow(row) {
-    return hideStray(renderParts(row.parts, document.createElement('li')), row.text);
+    return hideStray(renderParts(row.parts, document.createElement('li')), row.text, row);
   }
 
   /* ---------- Forms table (the head: lemma, principal parts, origin) ---------- */
@@ -301,8 +328,8 @@
       }
       if (r.greek) {
         greek.append(renderSpans(r.greek));
-        const words = r.greek.match(/[Ͱ-Ͽἀ-῿̀-ͯ]+/g) || [];
-        greek.append(ui('span', 'forms-translit', words.map(w => G.transliterate(w)).join(', ')));
+        // Keep the Greek's own separators: "τελέω, τέλω" → "teleō, telō", "τό σωτήριον Θεοῦ" → "to sōtērion Theou".
+        greek.append(ui('span', 'forms-translit', r.greek.replace(/[Ͱ-Ͽἀ-῿̀-ͯ]+/g, w => G.transliterate(w))));
       }
       renderParts(LexieLayout.parts(r.post), notes);
       if (r.kind === 'origin') { // the closing bracket of "(τέλος …)"
@@ -310,6 +337,9 @@
         if (close) { const c = close.nodeValue.lastIndexOf(')'); hideChars(close, c, c + 1); }
       }
       hideStray(notes);
+      // A "," that only follows the Greek form, now in its own column: "τό σωτήριον Θεοῦ | , Psalm 95:2".
+      const lead = r.greek && notes.firstChild;
+      if (isText(lead) && /^\s*,/.test(lead.nodeValue)) { const i = lead.nodeValue.indexOf(','); hideChars(lead, i, i + 1); }
       // Only hidden marks left? Then the cell takes no room on a phone.
       if (!visibleText(notes).trim()) notes.classList.add('is-empty');
       row.append(label, greek, notes);
@@ -505,6 +535,20 @@
     return c;
   }
 
+  /** A meaning's own text that only leads into its sub-meanings ("(so that …), i. e."): one plain line. */
+  function renderLead(text) {
+    const rows = LexieLayout.splitRows(text).filter(r => r.text.trim());
+    if (rows.length !== 1 || T.hasRef(text)) return null;
+    const p = document.createElement('p');
+    p.className = 'sense-lead';
+    const r = LexieLayout.splitRows(text);
+    for (const row of r) {
+      if (!row.text.trim()) p.append(row.text);
+      else p.append(...hideStray(renderParts(row.parts, document.createElement('span')), row.text, row).childNodes);
+    }
+    return p;
+  }
+
   function renderRows(text) {
     const ul = document.createElement('ul');
     ul.className = 'uses';
@@ -537,6 +581,20 @@
         body = s.lead + s.rest.slice(p[0].length) + s.more.join('');
       }
       sum.append(g);
+      // A bracketed aside right after the title goes on the band as its fold pill, and the ":", ";" or ","
+      // after it is hidden: "In the active (rare in Greek authors …): with the dative …".
+      const ws = body.match(/^\s*/)[0].length;
+      const g0 = LexieLayout.topGroups(body)[0];
+      const kind = g0 && g0.start === ws && LexieLayout.classify(body.slice(g0.start, g0.end));
+      if (kind === 'classical' || kind === 'grammar') {
+        renderParts([{ kind: 'text', text: body.slice(0, g0.start) }, { kind, text: body.slice(g0.start, g0.end) }], g);
+        body = body.slice(g0.end);
+        const q = body.match(/^\s*[:;,]/);
+        if (q) {
+          g.append(src('span', 'gloss-punct ' + HIDE, q[0]));
+          body = body.slice(q[0].length);
+        }
+      }
     }
     d.append(sum);
     if (noteCtx) {
@@ -546,7 +604,7 @@
       d.append(noteBox(noteKey(path), pencil));
     }
 
-    if (body.trim()) d.append(renderRows(body));
+    if (body.trim()) d.append((s.children.length && renderLead(body)) || renderRows(body));
     if (s.children.length) {
       const kids = document.createElement('div');
       kids.className = 'sense-children';
@@ -1000,6 +1058,8 @@
   document.addEventListener('click', e => {
     const t = e.target.closest('.fold-toggle');
     if (!t) return;
+    if (t.closest('summary')) e.preventDefault(); // a fold on a meaning's band: don't fold the meaning
+
     const open = t.parentElement.classList.toggle('open');
     t.setAttribute('aria-expanded', String(open));
   });
