@@ -158,6 +158,7 @@ Lexie makes old Greek lexicon entries (Thayer's, as read on Blue Letter Bible) e
 - Unbalanced brackets in a paste make the rest of that sense one row. No text is lost; it's just less split.
 
 ## Change log
+- 17 Dec 2026: headword row centred: the word, Strong's badge and tick share one centre line (CSS only, still v36).
 - 17 Dec 2026: v36: the green tick moved onto the headword row, after the Strong's number.
 - 17 Dec 2026: v34: version and What's new (Settings, About), ↑ Top, Copy all on Original, green status tick.
 - 17 Dec 2026: step 13e: At a glance quick read after a grammar-label title; deponent grammar card with a side-by-side table.

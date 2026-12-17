@@ -122,7 +122,7 @@
     white-space: pre-wrap; word-wrap: break-word; font-family: var(--serif); font-size: 1rem; line-height: 1.6; }
 
   /* Entry */
-  .entry-title { display: flex; align-items: baseline; gap: .7rem; flex-wrap: wrap; margin-bottom: .2rem; }
+  .entry-title { display: flex; align-items: center; gap: .7rem; flex-wrap: wrap; margin-bottom: .2rem; }
   .lemma { margin: 0; font-family: var(--serif); font-size: 2.5rem; line-height: 1.05; }
   .badge { font-size: .8rem; padding: .1rem .5rem; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-weight: 600; }
   .strongs-line { margin: 0 0 .6rem; color: var(--muted); font-size: .8rem; }
@@ -282,7 +282,8 @@
   .status-tick path { stroke: var(--card); }
   .status-tick:hover svg, .status-tick[aria-expanded="true"] svg { transform: scale(1.1); }
   .status-tick:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 999px; }
-  .entry-title .status-tick { align-self: center; }
+  /* Headword row: badge and tick centred on the word, nudged a touch toward the lowercase letters' middle */
+  .entry-title .badge, .entry-title .status-tick { position: relative; top: .12rem; }
   .status-why { flex-basis: 100%; margin: 0; font-family: var(--sans); font-size: .8rem; color: var(--muted); }
   /* Header: the headword in large plain type, like a dictionary; tap it for its word card */
   .lemma { font-weight: 500; }
