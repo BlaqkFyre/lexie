@@ -76,7 +76,7 @@ Lexie makes old Greek lexicon entries (Thayer's, as read on Blue Letter Bible) e
   - **What's new:** the `CHANGES` list at the top of `js/app.js`, shown in About. **Add a line there with every version.**
   - **↑ Top:** a button in an entry, shown once you've scrolled 600px down.
   - **Copy all:** above the Original view. It needs a real click, because a script's click is refused by the clipboard.
-  - **Status:** a small green tick instead of "✓ Every word of the paste is shown". Hover or tap explains it ("Every word of the paste is shown · Saved dd/mm/yy on this device"); a problem still shows the full ⚠ sentence.
+  - **Status:** a small green tick on the headword row, right after the Strong's badge (Luke, v36), instead of "✓ Every word of the paste is shown". Hover explains it; a tap opens "Every word of the paste is shown · Saved dd/mm/yy on this device" on the line underneath. A problem still shows the full ⚠ sentence above the entry.
   - Step 15's update notice is still to build.
 - **Step 13d done** (17 Dec 2026): punctuation and row fixes (the 18 rules are listed in `PLAN.md`):
   - hidden: a row-end `.` after a chip, fold or ⓘ; a `,` or `;` alone between two pills; a `;` between `)` and a chip; a leading `,` in a forms-table note;
@@ -137,7 +137,7 @@ Lexie makes old Greek lexicon entries (Thayer's, as read on Blue Letter Bible) e
 - A `<textarea>` turns CRLF into LF, so a paste never has `\r`. Files read with `fetch` keep their CRLF.
 - BLB's footer says the text is Biblesoft's licensed electronic edition of Thayer, which is another reason BLB text is never committed.
 - Sense markers only count at the start of a line and in sequence (1, 2, 3…; a/α, b/β…), so "i. e." at the start of a line isn't read as a sense.
-- Scripts load with `?v=N` (now 34; `js/prefs.js` is in the `<head>` with the same `?v=`). **Bump `CACHE` in `sw.js` to match** (`lexie-v34`), so installed copies drop old files. The HTML pages can be cached too; add `?fresh=N` to the page address when testing. Bump N on every tag in `index.html` and `tests.html` whenever `js/` changes. The browser does cache them, even on the local server.
+- Scripts load with `?v=N` (now 36; `js/prefs.js` is in the `<head>` with the same `?v=`). **Bump `CACHE` in `sw.js` to match** (`lexie-v36`), so installed copies drop old files. The HTML pages can be cached too; add `?fresh=N` to the page address when testing. Bump N on every tag in `index.html` and `tests.html` whenever `js/` changes. The browser does cache them, even on the local server.
 - Thayer's head lists principal parts that may never occur in the NT (e.g. ἐτέλεσα), so those word cards honestly say "Not a New Testament form".
 - The pop-up's outside-click check uses `composedPath()`, because buttons inside a card (NET/KJV) redraw themselves before the click reaches the document.
 - Sense ids contain Greek letters (`sense-2-α`); link hashes come back URL-encoded, so decode them before `getElementById`.
@@ -151,13 +151,14 @@ Lexie makes old Greek lexicon entries (Thayer's, as read on Blue Letter Bible) e
 - Offline was tested by stopping the local server and reloading: the saved word opened and word forms loaded from the offline copy.
 - The Claude app's browser pane can't register service workers on external sites (bridging-terms fails the same way, "An unknown error occurred when fetching the script"), so the live install/offline check has to be done in a real browser (Chrome/Edge/phone). On localhost it registers fine.
 - The lemma is the first Greek word of the head, whatever follows it: G2097 starts `εὐαγγελίζω: 1 aorist …` (a colon), which showed as "Untitled entry" until 16 Dec. Saved entries without a lemma get one worked out again when listed.
-- Scripts and `CACHE` in `sw.js` are now v34 (a test checks that they match); data files forms/morph v2, lemmas v1. The Lexie logo/name in the top bar is a home link, lined up with the page content.
+- Scripts and `CACHE` in `sw.js` are now v36 (a test checks that they match); data files forms/morph v2, lemmas v1. The Lexie logo/name in the top bar is a home link, lined up with the page content.
 - **Sense levels** (since 16 Dec, from G2097): A. B. › I. II. (Roman) › 1. 2. › a. b. › α. β. › aa. bb. A marker nests under the nearest open higher level and must continue its siblings' sequence; a new top-level sequence can't start after other top-level meanings (so "A. V. …" at a line start stays text). Senses can start with A., I. or 1.
 - **Short meaning**: a plain "to …" definition in the head (`entry.definition`, e.g. G2097 "to bring good news, to announce glad tidings") wins over the first meaning's gloss; the forms table labels that row **Meaning**. "word: first form" in the head is split into two forms rows.
 - `samples/G2097.txt` (εὐαγγελίζω) is the second test entry.
 - Unbalanced brackets in a paste make the rest of that sense one row. No text is lost; it's just less split.
 
 ## Change log
+- 17 Dec 2026: v36: the green tick moved onto the headword row, after the Strong's number.
 - 17 Dec 2026: v34: version and What's new (Settings, About), ↑ Top, Copy all on Original, green status tick.
 - 17 Dec 2026: step 13e: At a glance quick read after a grammar-label title; deponent grammar card with a side-by-side table.
 - 17 Dec 2026: step 13d: punctuation and row fixes (18 rules from both samples), with 14 new tests.

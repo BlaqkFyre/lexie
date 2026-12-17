@@ -25,6 +25,7 @@
   const VERSION = 'v' + (new URL(document.currentScript.src).searchParams.get('v') || '?');
   // Newest first. Short, plain words: what changed for the reader.
   const CHANGES = [
+    ['17/12/26', 'v36', 'The green tick sits on the headword row, after the Strong’s number; tap it for the details underneath.'],
     ['17/12/26', 'v34', 'This version line and list; ↑ Top in long entries; Copy all on the Original view; a small green tick instead of the “every word is shown” sentence.'],
     ['17/12/26', 'v33', 'At a glance adds a quick read when a meaning is titled only by grammar (“Passive”); “deponent” is explained, with a side-by-side card.'],
     ['17/12/26', 'v31', 'Tidier punctuation around verses and folds, better rows, and edition notes after “ibid.” and “Rec.”.'],
@@ -66,17 +67,22 @@
 
     const fid = LexieRender.checkFidelity(art, raw);
     const sameAsPaste = LexieParse.rebuild(entry) === raw;
+    // All well: a small green tick on the headword row, after the Strong's number (hover or tap explains it).
+    // A problem still shows in full above the entry.
+    const ok = fid.ok && sameAsPaste;
     status.replaceChildren();
-    if (fid.ok && sameAsPaste) {
-      status.className = 'status ok';
-      status.append(statusTick(saved));
-    } else {
-      status.className = 'status warn';
+    status.className = 'status warn';
+    if (!ok) {
       status.textContent = '⚠ Some of the pasted text may be missing or out of order. Check the Original view.';
       console.warn('Lexie fidelity check', { fid, sameAsPaste });
-      if (saved) status.append(' ', statusTick(saved, true));
     }
-    if (!saved && saveError) status.append(' (Couldn’t save: this device’s storage is full.)');
+    if (!saved && saveError) status.append((ok ? '' : ' ') + '(Couldn’t save: this device’s storage is full.)');
+    status.hidden = !status.textContent;
+    if (ok || saved) {
+      const head = art.querySelector('.entry-title');
+      const after = head && (head.querySelector(':scope > .badge') || head.querySelector(':scope > .lemma'));
+      if (after) after.after(...statusTick(saved, !ok));
+    }
 
     // The entry's "Source and copyright" sits at the bottom, beside About (the fidelity check above has already read it).
     const foot = $('#footSource');
@@ -98,7 +104,8 @@
   const TICK = '<svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="9"/>' +
     '<path d="M5.6 10.4 L8.6 13.3 L14.6 6.8" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
-  /** The status as a small green tick: hover or tap explains it (every word shown, saved on this device). */
+  /** The status as a small green tick: hover or tap explains it (every word shown, saved on this device).
+   *  Returns [tick, explanation]; the explanation opens on its own line under the headword row. */
   function statusTick(rec, savedOnly) {
     const parts = [];
     if (!savedOnly) parts.push('Every word of the paste is shown');
@@ -107,20 +114,21 @@
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'status-tick';
+    b.setAttribute('data-ui', ''); // Lexie's own, not the paste
     b.title = text;
     b.setAttribute('aria-label', text);
     b.setAttribute('aria-expanded', 'false');
     b.innerHTML = TICK; // Lexie's own fixed SVG
-    const why = document.createElement('span');
+    const why = document.createElement('p');
     why.className = 'status-why';
+    why.setAttribute('data-ui', '');
     why.textContent = text;
     why.hidden = true;
-    b.append(why);
     b.addEventListener('click', () => {
       why.hidden = !why.hidden;
       b.setAttribute('aria-expanded', String(!why.hidden));
     });
-    return b;
+    return [b, why];
   }
 
   /** "Copy all" above the Original view: the whole paste, exactly as it was. */
