@@ -20,18 +20,18 @@
 <ul id="list"></ul>
 <div id="sandbox"></div>
 
-<script src="js/prefs.js?v=36"></script>
-<script src="js/parse.js?v=36"></script>
-<script src="js/greek.js?v=36"></script>
-<script src="js/glossary.js?v=36"></script>
-<script src="js/tokens.js?v=36"></script>
-<script src="js/layout.js?v=36"></script>
-<script src="js/forms.js?v=36"></script>
-<script src="js/meaning.js?v=36"></script>
-<script src="js/verses.js?v=36"></script>
-<script src="js/pop.js?v=36"></script>
-<script src="js/render.js?v=36"></script>
-<script src="js/store.js?v=36"></script>
+<script src="js/prefs.js?v=37"></script>
+<script src="js/parse.js?v=37"></script>
+<script src="js/greek.js?v=37"></script>
+<script src="js/glossary.js?v=37"></script>
+<script src="js/tokens.js?v=37"></script>
+<script src="js/layout.js?v=37"></script>
+<script src="js/forms.js?v=37"></script>
+<script src="js/meaning.js?v=37"></script>
+<script src="js/verses.js?v=37"></script>
+<script src="js/pop.js?v=37"></script>
+<script src="js/render.js?v=37"></script>
+<script src="js/store.js?v=37"></script>
 <script>
 (async function () {
   'use strict';
@@ -779,6 +779,55 @@
     ok(pop.textContent.includes('Luke 9:6') && pop.querySelector('.pop-more-line'), 'verse and the "more" line');
     ok(/^Sources \(4\)$/.test(pop.querySelector('details.pop-more summary').textContent), 'sources: Smyth, BibleGateway, STEP, SBLGNT');
     LexiePop.hide();
+  });
+
+  /* ---------- Step 13f: transliteration, BLB links, notes from At a glance ---------- */
+  const waitFor = async (fn, ms = 4000) => { const t0 = Date.now(); while (!fn()) { if (Date.now() - t0 > ms) return false; await new Promise(r => setTimeout(r, 50)); } return true; };
+  const savedBasic = () => {
+    const st = LexieStore.create(memory()); st.save(BASIC);
+    const art = renderEntry(parseEntry(BASIC), { record: st.get('G0000'), notes: {}, onNote: (k, t) => st.setNote('G0000', k, t).notes, onPick: p => st.setPick('G0000', p) });
+    document.getElementById('sandbox').replaceChildren(art);
+    return art;
+  };
+  test('13f: At a glance heading and the Now line show the transliteration', () => {
+    const art = savedBasic();
+    ok(art.querySelector('.glance .card-title').textContent.includes('· logos'), 'heading: ' + art.querySelector('.glance .card-title').textContent);
+    const now = art.querySelector('.choose-now');
+    ok(now.querySelector('.choose-word').textContent === 'λόγος' && now.querySelector('.choose-translit').textContent === 'logos', 'Now line: ' + now.textContent);
+    ok(checkFidelity(art, BASIC).ok, 'fidelity');
+  });
+  test('13f: BLB lexicon address from STEP\'s Strong\'s numbers', () => {
+    eq(['G0976', 'G2424G', 'G5055', 'H0001', ''].map(LexieRender.blbLexiconUrl), [
+      'https://www.blueletterbible.org/lexicon/g976/kjv/tr/0-1/', 'https://www.blueletterbible.org/lexicon/g2424/kjv/tr/0-1/',
+      'https://www.blueletterbible.org/lexicon/g5055/kjv/tr/0-1/', null, null], 'addresses');
+  });
+  await atest('13f: a word card links to the word\'s BLB entry; a non-NT word has no link', async () => {
+    await pageReady();
+    let pop = openCard([...LexieRender.renderSpans('ἐτέλεσεν').childNodes].find(n => n.dataset && n.dataset.pop === 'greek'));
+    ok(await waitFor(() => pop.querySelector('.pop-blb')), 'link appears');
+    eq(pop.querySelector('.pop-blb').href, 'https://www.blueletterbible.org/lexicon/g5055/kjv/tr/0-1/', 'τελέω');
+    LexiePop.hide();
+    pop = openCard([...LexieRender.renderSpans('βλαβλαξ').childNodes].find(n => n.dataset && n.dataset.pop === 'greek'));
+    ok(await waitFor(() => /Not a New Testament form/.test(pop.textContent)), 'looked up');
+    ok(!pop.querySelector('.pop-blb'), 'no link');
+    LexiePop.hide();
+  });
+  test('13f: a note written in At a glance shows on the band, and the other way round', () => {
+    let art = savedBasic();
+    const li = art.querySelector('.glance-list li');
+    li.querySelector('.glance-pencil').click();
+    const ta = art.querySelector('.glance-list .glance-editor textarea');
+    ok(ta, 'editor opens under the line');
+    ta.value = 'from the outline';
+    art.querySelector('.glance-list .glance-editor .btn.primary').click();
+    eq(art.querySelector('#sense-1 .note-text').textContent, 'from the outline', 'shows on the band');
+    ok(art.querySelector('.glance-list li .glance-note').textContent.includes('from the outline'), 'shows in At a glance');
+    art.querySelector('#sense-2 > summary .note-pencil').click();
+    const ta2 = art.querySelector('#sense-2 .note textarea');
+    ta2.value = 'from the band';
+    art.querySelector('#sense-2 .note .btn.primary').click();
+    ok(art.querySelector('.glance-list li[data-key="2"] .glance-note').textContent.includes('from the band'), 'band note shows in At a glance');
+    ok(checkFidelity(art, BASIC).ok, 'fidelity');
   });
 
   await atest('version: the offline cache matches the scripts\' ?v= (About and Settings show that number)', async () => {

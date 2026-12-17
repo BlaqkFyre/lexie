@@ -348,6 +348,28 @@ The fidelity rule holds throughout: hidden punctuation stays in the page (so `ch
       - both samples still pass the fidelity check.
     - **Check:** both samples in the browser pane at PC and phone width, light and Codex, with the console clean. Scripts and `CACHE` go to v33.
 
+13f. ✓ Done 17 Dec 2026. **Transliteration in the short meaning, BLB links on word cards, notes from At a glance** (Luke, 17 Dec 2026). Files: `js/render.js`, `js/app.js` (What's new), `index.html`, `sw.js`, `tests.html`.
+    - **Transliteration (teleō):**
+      - At a glance's heading becomes "At a glance · *teleō*";
+      - the Now line starts with the word and its transliteration: "Now **τελέω** *teleō* · to bring to a close, to finish, to end · Thayer";
+      - a word card's meaning line for a saved word reads "your meaning for τελέω (*teleō*)".
+      - The transliteration is made by the same rules as everywhere else (`LexieGreek`), so it matches the header and saved-words list.
+    - **Word cards link to BLB:**
+      - every word card for a New Testament word gets "Blue Letter Bible ↗" beside the meaning. It opens BLB's lexicon page for that word's dictionary form (by its Strong's number from STEP's data): `https://www.blueletterbible.org/lexicon/g2097/kjv/tr/0-1/`, the address already used by the entry header (opened and confirmed 15 Dec 2026);
+      - words outside the NT word list have no Strong's number, so they get no link;
+      - when a spelling can belong to two words, the link goes to the first one (the "Can also be a form of …" line stays).
+    - **Notes from At a glance:**
+      - each At a glance line of a saved word gets a ✎ beside ☆ Use;
+      - it opens the same note editor in place, under that line: Save, Cancel and Remove note, Ctrl+Enter and Esc as on the band;
+      - it's the same note as the ✎ on that meaning's band (main meanings and sub-meanings alike), so saving in one place updates the other at once: the band's "My note", the line in At a glance, and the short meaning if it's set to My note;
+      - **code:** the editor in `noteBox` becomes one shared function, and each note's views are refreshed after a save.
+    - **Tests:**
+      - heading and Now line show the transliteration;
+      - a word card for a NT word has the BLB lexicon link with the right G-number, and a non-NT word has none;
+      - a note written from At a glance shows on the band, and one written on the band shows in At a glance;
+      - fidelity is unchanged (all of this is Lexie's own text).
+    - **Check:** both samples at PC and phone width, light and Codex, console clean. Scripts and `CACHE` go to v37, with a What's new line. Also done: note boxes got their own height (4.2rem; the paste box's 12rem rule had made them tall).
+
 14. **Library** (parts 1, 6 and 7). Files: `js/store.js`, `js/app.js`, `index.html`; the Library opens at `#library`, so Back works.
     - **Tags:** each saved word can have tags; a word can have several, and a "folder" is just one tag. Tags are added and removed on the word's line in the Library.
     - **Tag pills** show on each word in Saved words.

@@ -377,11 +377,61 @@
   // Set by renderEntry for saved entries: { rec, notes, onNote(key, text) -> notes, onPick(pick) -> record }.
   let noteCtx = null;
   let glanceSenses = null;
+  let glanceLemma = null; // the entry's dictionary form, for "At a glance · teleō"
+  // Every place a note shows (the band's box), by key, so a save in At a glance updates the band and back.
+  let noteViews = new Map();
+  const refreshNote = key => (noteViews.get(key) || []).forEach(v => v());
+
+  /** BLB's lexicon page for a Strong's number. STEP writes G0976 or G2424G; BLB uses g976 and g2424. */
+  function blbLexiconUrl(strongs) {
+    const m = /^G0*(\d+)/i.exec(strongs || '');
+    return m ? `https://www.blueletterbible.org/lexicon/g${m[1]}/kjv/tr/0-1/` : null;
+  }
 
   /** Redraw At a glance after a note or the chosen meaning changed. */
   function refreshGlance() {
     const old = document.querySelector('.card.glance');
     if (old && glanceSenses) old.replaceWith(renderGlance(glanceSenses));
+  }
+
+  /** The note editor for one meaning, drawn into box. close(): called after Save, Cancel or Remove.
+   *  Saving updates every place the note shows (the band, At a glance, the short meaning). */
+  function noteEditor(box, key, close) {
+    const ctx = noteCtx;
+    box.replaceChildren();
+    const ta = document.createElement('textarea');
+    ta.className = 'note-input';
+    ta.maxLength = 1000;
+    ta.rows = 2;
+    ta.placeholder = 'In your own words: what does this meaning say?';
+    ta.value = ctx.notes[key] || '';
+    const save = ui('button', 'btn small primary', 'Save');
+    const cancel = ui('button', 'btn small', 'Cancel');
+    save.type = cancel.type = 'button';
+    const done = text => {
+      ctx.notes = ctx.onNote(key, text) || ctx.notes;
+      ctx.rec.notes = ctx.notes;
+      close();
+      refreshNote(key);
+      refreshGlance();
+    };
+    save.addEventListener('click', () => done(ta.value));
+    cancel.addEventListener('click', close);
+    ta.addEventListener('keydown', e => {
+      if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) done(ta.value);
+      if (e.key === 'Escape') close();
+    });
+    const row = document.createElement('div');
+    row.className = 'note-actions';
+    row.append(save, cancel);
+    if (ctx.notes[key]) {
+      const del = ui('button', 'btn small', 'Remove note');
+      del.type = 'button';
+      del.addEventListener('click', () => done(''));
+      row.append(del);
+    }
+    box.append(ta, row);
+    ta.focus();
   }
 
   /** Your note for one meaning. pencil: the ✎ button on the meaning's band, which opens the editor. */
@@ -391,6 +441,7 @@
     box.setAttribute('data-ui', '');
     const ctx = noteCtx;
     function view() {
+      if (box.querySelector('textarea')) return; // being edited here: leave it
       const t = ctx.notes[key];
       box.replaceChildren();
       box.classList.toggle('has-note', !!t);
@@ -399,46 +450,14 @@
       pencil.setAttribute('aria-label', tip);
       if (t) box.append(ui('span', 'note-label', 'My note'), ui('span', 'note-text', t));
     }
-    function editor() {
-      box.replaceChildren();
-      const ta = document.createElement('textarea');
-      ta.className = 'note-input';
-      ta.maxLength = 1000;
-      ta.rows = 2;
-      ta.placeholder = 'In your own words: what does this meaning say?';
-      ta.value = ctx.notes[key] || '';
-      const save = ui('button', 'btn small primary', 'Save');
-      const cancel = ui('button', 'btn small', 'Cancel');
-      save.type = cancel.type = 'button';
-      const done = text => {
-        ctx.notes = ctx.onNote(key, text) || ctx.notes;
-        ctx.rec.notes = ctx.notes;
-        view();
-        refreshGlance();
-      };
-      save.addEventListener('click', () => done(ta.value));
-      cancel.addEventListener('click', view);
-      ta.addEventListener('keydown', e => {
-        if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) done(ta.value);
-        if (e.key === 'Escape') view();
-      });
-      const row = document.createElement('div');
-      row.className = 'note-actions';
-      row.append(save, cancel);
-      if (ctx.notes[key]) {
-        const del = ui('button', 'btn small', 'Remove note');
-        del.type = 'button';
-        del.addEventListener('click', () => done(''));
-        row.append(del);
-      }
-      box.append(ta, row);
-      ta.focus();
-    }
+    const close = () => { box.replaceChildren(); view(); };
     pencil.addEventListener('click', e => {
       e.preventDefault(); // a button in the band must not fold the meaning
       e.stopPropagation();
-      if (!box.querySelector('textarea')) editor();
+      if (!box.querySelector('textarea')) noteEditor(box, key, close);
     });
+    if (!noteViews.has(key)) noteViews.set(key, []);
+    noteViews.get(key).push(view);
     view();
     return box;
   }
@@ -482,7 +501,10 @@
       () => set({ type: 'sense', key: ctx.lastSense }));
     box.append(seg);
     const now = ui('span', 'choose-now', '');
-    now.append(ui('b', '', 'Now'), eff.text || 'No short meaning found yet');
+    now.append(ui('b', '', 'Now'));
+    const lemma = rec.lemma || glanceLemma;
+    if (lemma) now.append(ui('span', 'choose-word', lemma), ' ', ui('i', 'choose-translit', G.info(lemma).translit), ui('span', 'choose-sep', ' · '));
+    now.append(eff.text || 'No short meaning found yet');
     if (eff.source) now.append(ui('small', 'choose-src', ' · ' + M.LABELS[eff.source]));
     box.append(now);
     return { box, eff, mode };
@@ -492,6 +514,7 @@
     glanceSenses = senses;
     const c = card('glance', 'At a glance');
     c.setAttribute('data-ui', '');
+    if (glanceLemma) c.querySelector('.card-title').append(ui('span', 'glance-translit', ' · ' + G.info(glanceLemma).translit));
     const ctx = noteCtx;
     const chooser = ctx && ctx.rec.raw ? meaningChooser(ctx) : null; // needs the saved record
     if (chooser) c.append(chooser.box);
@@ -534,6 +557,21 @@
             refreshGlance();
           });
           li.append(use);
+          // ✎ here edits the same note as the ✎ on the meaning's band.
+          const pen = ui('button', 'glance-pencil', '✎');
+          pen.type = 'button';
+          const tip = ctx.notes[key] ? 'Edit your note on this meaning' : 'Add your own note on this meaning';
+          pen.title = tip;
+          pen.setAttribute('aria-label', tip);
+          pen.addEventListener('click', () => {
+            if (li.querySelector('.glance-editor')) return;
+            const ed = ui('div', 'glance-editor', '');
+            const shown = li.querySelector('.glance-note');
+            if (shown) shown.hidden = true;
+            li.append(ed);
+            noteEditor(ed, key, () => { ed.remove(); if (shown) shown.hidden = false; });
+          });
+          li.append(pen);
         }
         const t = noteCtx && noteCtx.notes[noteKey(p)];
         if (t) li.append(ui('span', 'glance-note', '✎ ' + t));
@@ -693,6 +731,8 @@
 
   function renderEntry(entry, opts) {
     shownStrongs = entry.strongs || null;
+    glanceLemma = entry.lemma || null;
+    noteViews = new Map();
     noteCtx = opts && opts.onNote ? {
       rec: Object.assign({ notes: {} }, opts.record || {}, { notes: Object.assign({}, opts.notes || (opts.record && opts.record.notes)) }),
       notes: Object.assign({}, opts.notes || (opts.record && opts.record.notes)),
@@ -907,7 +947,8 @@
     if (saved) {
       const eff = LexieMeaning.effective(saved);
       box.append(ui('span', 'pop-meaning-text', eff.text || r0.gloss || ''));
-      box.append(ui('small', 'pop-meaning-src', ` · your meaning for ${saved.lemma || r0.lemma}`));
+      const lemma = saved.lemma || r0.lemma;
+      box.append(ui('small', 'pop-meaning-src', ` · your meaning for ${lemma}` + (lemma ? ` (${G.info(lemma).translit})` : '')));
       // Inside that word's own entry, Open would only reload the page you're on.
       if (openSlot && saved.strongs !== shownStrongs) {
         const open = ui('button', 'pop-open', `Open ${saved.lemma || r0.lemma} →`);
@@ -921,6 +962,16 @@
     } else if (r0.gloss) {
       box.append(ui('span', 'pop-meaning-text', r0.gloss));
       box.append(ui('small', 'pop-meaning-src', ` · ${r0.lemma ? 'from ' + r0.lemma + ', ' : ''}STEP Bible short gloss`));
+    }
+    // The word's entry on Blue Letter Bible (its dictionary form, by Strong's number).
+    const blb = blbLexiconUrl(r0.strongs);
+    if (blb) {
+      const a = ui('a', 'pop-blb', 'Blue Letter Bible ↗');
+      a.href = blb;
+      a.target = '_blank';
+      a.rel = 'noopener';
+      a.title = 'Open ' + (r0.lemma || 'this word') + ' (' + r0.strongs.replace(/^G0*(\d+).*$/i, 'G$1') + ') on Blue Letter Bible';
+      box.append(' ', a);
     }
     const others = [...new Set(readings.filter(r => r.strongs && r.lemma && r.strongs !== r0.strongs).map(r => r.lemma))];
     if (others.length) box.append(ui('div', 'pop-note', 'Can also be a form of ' + others.join(', ') + '.'));
@@ -1124,5 +1175,5 @@
     return { ok: false, at: i, shown: a.slice(i, i + 40), pasted: b.slice(i, i + 40) };
   }
 
-  global.LexieRender = { renderEntry, renderSpans, checkFidelity, sourceText, formRows, renderRows, renderForms, visibleText };
+  global.LexieRender = { renderEntry, renderSpans, checkFidelity, sourceText, formRows, renderRows, renderForms, visibleText, blbLexiconUrl };
 })(window);

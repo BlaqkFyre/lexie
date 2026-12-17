@@ -25,6 +25,7 @@
   const VERSION = 'v' + (new URL(document.currentScript.src).searchParams.get('v') || '?');
   // Newest first. Short, plain words: what changed for the reader.
   const CHANGES = [
+    ['17/12/26', 'v37', 'The transliteration beside the short meaning and At a glance; word cards link to the word’s Blue Letter Bible entry; write a note straight from At a glance (✎ on each line).'],
     ['17/12/26', 'v36', 'The green tick sits on the headword row, after the Strong’s number; tap it for the details underneath.'],
     ['17/12/26', 'v34', 'This version line and list; ↑ Top in long entries; Copy all on the Original view; a small green tick instead of the “every word is shown” sentence.'],
     ['17/12/26', 'v33', 'At a glance adds a quick read when a meaning is titled only by grammar (“Passive”); “deponent” is explained, with a side-by-side card.'],
