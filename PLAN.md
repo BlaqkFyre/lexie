@@ -331,6 +331,14 @@ The fidelity rule holds throughout: hidden punctuation stays in the page (so `ch
     - **About:** shows the version and a short What's new list (kept in one place in `js/app.js`).
     - **Tested** on localhost by bumping the version with the page open.
 
+## Parked small changes (Luke, 17 Dec 2026)
+
+Add these with the next bigger update, not on their own:
+
+1. **Version and changelog:** show the site version (e.g. v31) in **Settings**, and add a changelog to **About**. This overlaps step 15 (version and What's new in About), so build them together: one version number and one list of changes, shown in both places.
+2. **"To top" button in entries:** a small button that scrolls back to the top of the entry you're reading.
+3. **"Copy all" on the Original view:** a button that copies the whole original paste of an entry.
+
 **Confirmed by Luke (16 Dec 2026):**
 - **A6:** the plain large headword.
 - **Open τελέω →** hidden inside τελέω's own entry.

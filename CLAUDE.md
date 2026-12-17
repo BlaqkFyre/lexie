@@ -70,6 +70,8 @@ Lexie makes old Greek lexicon entries (Thayer's, as read on Blue Letter Bible) e
 - **Next session (Luke, 16 Dec 2026):**
   - start by reviewing the grammar and punctuation problems with `:` `)` `;` `(` (stray or doubled marks still showing in rows, the forms table and glosses); collect the cases from both samples first. **Done 17 Dec 2026:** 18 cases found, and Luke approved a rule for each. Built the same day as step 13d (see below);
   - step 14 (Library) is still on hold.
+- **Remind Luke at the start of the next session (17 Dec 2026):** check the live site at phone width after the step 13d push (v31): both samples' meanings, the band pills, the forms table and the console. In the Claude app's browser pane use the mobile preset; on a real phone, reload twice so the offline copy updates.
+- **Parked small changes** (Luke, 17 Dec 2026; add with the next bigger update): version in Settings plus a changelog in About (build it together with step 15), a "To top" button in entries, and "Copy all" on the Original view. Details are in `PLAN.md` under "Parked small changes".
 - **Step 13d done** (17 Dec 2026): punctuation and row fixes (the 18 rules are listed in `PLAN.md`):
   - hidden: a row-end `.` after a chip, fold or ⓘ; a `,` or `;` alone between two pills; a `;` between `)` and a chip; a leading `,` in a forms-table note;
   - a `.` right after a verse, with more text after it, starts a new row;
