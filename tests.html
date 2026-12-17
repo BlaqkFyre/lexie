@@ -20,18 +20,18 @@
 <ul id="list"></ul>
 <div id="sandbox"></div>
 
-<script src="js/prefs.js?v=31"></script>
-<script src="js/parse.js?v=31"></script>
-<script src="js/greek.js?v=31"></script>
-<script src="js/glossary.js?v=31"></script>
-<script src="js/tokens.js?v=31"></script>
-<script src="js/layout.js?v=31"></script>
-<script src="js/forms.js?v=31"></script>
-<script src="js/meaning.js?v=31"></script>
-<script src="js/verses.js?v=31"></script>
-<script src="js/pop.js?v=31"></script>
-<script src="js/render.js?v=31"></script>
-<script src="js/store.js?v=31"></script>
+<script src="js/prefs.js?v=34"></script>
+<script src="js/parse.js?v=34"></script>
+<script src="js/greek.js?v=34"></script>
+<script src="js/glossary.js?v=34"></script>
+<script src="js/tokens.js?v=34"></script>
+<script src="js/layout.js?v=34"></script>
+<script src="js/forms.js?v=34"></script>
+<script src="js/meaning.js?v=34"></script>
+<script src="js/verses.js?v=34"></script>
+<script src="js/pop.js?v=34"></script>
+<script src="js/render.js?v=34"></script>
+<script src="js/store.js?v=34"></script>
 <script>
 (async function () {
   'use strict';
@@ -736,6 +736,57 @@
     art.querySelectorAll('.glance-list .use')[1].click();
     eq(picked, { type: 'sense', key: '2' }, 'Use picks that meaning');
     ok(checkFidelity(document.querySelector('#sandbox .entry'), BASIC).ok, 'fidelity');
+  });
+
+  /* ---------- Step 13e: At a glance quick reads, the deponent pill ---------- */
+  // Our own fixture: meanings split by voice, like εὐαγγελίζω.
+  const VOICES = ['STRONGS G0002:', 'λύω; 1 aorist ἔλυσα; to loose;',
+    'I. In the active (rare in Greek authors, Polyaen. 1, 2): with the dative of the person, Luke 3:16.',
+    'II. Passive (cf. Winers Grammar, 1 (2)); of persons, things are loosed for one, John 1:1; of things, to be loosed, Luke 3:16.',
+    'III. as deponent middle (in Greek writings from Aristophanes down), to set free; specifically, to release, Luke 3:16.', ''].join('\n');
+  test('13e: a grammar-label title is told apart from a definition', () => {
+    const M = LexieMeaning;
+    eq(['In the active', 'Passive', 'as deponent middle'].map(M.isLabel), [true, true, true], 'labels');
+    eq(['to pay', 'a word', 'first meaning', 'to be passive'].map(M.isLabel), [false, false, false, false], 'definitions');
+  });
+  test('13e: the quick read skips a leading aside and stops at ":" or a verse', () => {
+    const e = parseEntry(VOICES);
+    eq(e.senses.map(s => LexieMeaning.quickRead(s)), ['with the dative of the person', 'of persons, things are loosed for one', 'to set free'], 'quick reads');
+    ok(LexieMeaning.quickRead(e.senses[1], 20).endsWith(' …'), 'long text is cut: ' + LexieMeaning.quickRead(e.senses[1], 20));
+  });
+  test('13e: At a glance shows the quick read on label lines only, and a note replaces it', () => {
+    const art = renderEntry(parseEntry(VOICES), { notes: { II: 'mine' }, onNote: () => null });
+    const lines = [...art.querySelectorAll('.glance-list li')];
+    eq(lines.map(li => !!li.querySelector('.glance-hint')), [true, false, true], 'hints on I and III (II has a note)');
+    ok(lines[2].querySelector('.glance-hint').textContent.startsWith('to set free'), 'III hint');
+    ok(lines[0].querySelector('.glance-hint-src').title.includes('Thayer'), 'the "first use" tag says where it came from');
+    ok(!renderEntry(parseEntry(BASIC)).querySelector('.glance-hint'), 'no hints when titles are definitions');
+    ok(checkFidelity(art, VOICES).ok, 'fidelity');
+  });
+  test('13e: picking a label line gives "title · quick read" as the short meaning', () => {
+    const st = LexieStore.create(memory()); st.save(VOICES);
+    st.setPick('G0002', { type: 'sense', key: 'III' });
+    eq(LexieMeaning.effective(st.get('G0002')).text, 'as deponent middle · to set free', 'picked');
+  });
+  await atest('13e: "deponent middle" is one grammar pill with a side-by-side card', async () => {
+    await pageReady();
+    const hits = LexieGlossary.find('as deponent middle here');
+    eq(hits.map(h => [h.term.key, 'as deponent middle here'.slice(h.start, h.end), !!h.term.pending]), [['deponent', 'deponent middle', false]], 'one pill');
+    const b = [...LexieRender.renderSpans('as deponent middle').childNodes].find(n => n.dataset && n.dataset.pop === 'term');
+    const pop = openCard(b);
+    eq(pop.querySelectorAll('.pop-compare tr').length, 4, 'table: heading and 3 rows');
+    ok(pop.querySelector('.pop-compare tr.mark').textContent.includes('εὐαγγελίζομαι'), 'the deponent row is marked');
+    ok(pop.textContent.includes('Luke 9:6') && pop.querySelector('.pop-more-line'), 'verse and the "more" line');
+    ok(/^Sources \(4\)$/.test(pop.querySelector('details.pop-more summary').textContent), 'sources: Smyth, BibleGateway, STEP, SBLGNT');
+    LexiePop.hide();
+  });
+
+  await atest('version: the offline cache matches the scripts\' ?v= (About and Settings show that number)', async () => {
+    const v = new URL(document.querySelector('script[src*="render.js"]').src).searchParams.get('v');
+    const sw = await fetch('sw.js', { cache: 'no-store' }).then(r => r.text());
+    eq((sw.match(/const CACHE = 'lexie-v(\d+)'/) || [])[1], v, 'sw.js CACHE');
+    const idx = await fetch('index.html', { cache: 'no-store' }).then(r => r.text());
+    eq([...new Set([...idx.matchAll(/src="js\/[a-z]+\.js\?v=(\d+)"/g)].map(m => m[1]))], [v], 'every script in index.html');
   });
 
   // Real BLB sample: only on this PC (samples/ is gitignored).

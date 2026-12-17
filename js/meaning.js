@@ -30,9 +30,48 @@
 
   const tidy = t => (t || '').replace(/\s+/g, ' ').trim().slice(0, 160);
 
-  /** The text a sense stands for: its gloss, else the start of its text. */
+  /* ---------- Quick reads: a meaning whose title is only a grammar label ----------
+   * εὐαγγελίζω's meanings are "In the active", "Passive", "as deponent middle": labels, not definitions.
+   * For those, At a glance adds the start of the meaning's first use, in Thayer's words. */
+  const RE_LABEL = /\b(active|passive|middle|deponent|transitive|intransitive|absolutely|impersonal(?:ly)?|with (?:the )?(?:dative|accusative|genitive|infinitive))\b/i;
+
+  /** Is this title a grammar label rather than a definition? */
+  function isLabel(gloss) {
+    return !!gloss && !/^\s*to [a-z]/.test(gloss) && RE_LABEL.test(gloss);
+  }
+
+  /** The start of a meaning's first use: its own words, without a leading aside, up to the first ":" or verse. */
+  function quickRead(s, max) {
+    max = max || 64;
+    let body = s.rest + s.more.join('');
+    const ws = body.match(/^\s*/)[0].length;
+    const g0 = LexieLayout.topGroups(body)[0];
+    if (g0 && g0.start === ws && /^(classical|grammar)$/.test(LexieLayout.classify(body.slice(g0.start, g0.end)))) body = body.slice(g0.end);
+    body = body.replace(/^\s*[:;,]/, '');
+    const row = LexieLayout.splitRows(body).find(r => r.text.trim());
+    if (!row) return '';
+    let text = '';
+    for (const sp of LexieTokens.tokenize(row.text)) {
+      if (sp.type === 'ref' || sp.type === 'sigla') break;
+      text += sp.text;
+    }
+    text = text.split(':')[0].replace(/\s+/g, ' ').replace(/[\s,;.(]+$/, '').trim();
+    if (text.length <= max) return text;
+    const cut = text.slice(0, max);
+    return cut.slice(0, cut.lastIndexOf(' ')) + ' …';
+  }
+
+  /** The quick read for a sense, only when its title is a label ('' otherwise). */
+  function labelHint(s) {
+    return isLabel(s.gloss) ? quickRead(s) : '';
+  }
+
+  /** The text a sense stands for: its gloss (with the quick read when the gloss is only a label), else the start of its text. */
   function senseText(s) {
-    if (s.gloss && s.gloss.trim()) return tidy(s.gloss);
+    if (s.gloss && s.gloss.trim()) {
+      const h = labelHint(s);
+      return tidy(h ? s.gloss + ' · ' + h : s.gloss);
+    }
     const body = (s.lead + s.rest + s.more.join('')).replace(/^\s*[:;,.]\s*/, '');
     return tidy(body.split(/[;:]/)[0]);
   }
@@ -76,5 +115,5 @@
 
   const LABELS = { picked: '☆ picked', note: '✎ your note', thayer: 'Thayer', step: 'STEP Bible' };
 
-  global.LexieMeaning = { effective, defaultMeaning, firstNote, senseText, outline, LABELS };
+  global.LexieMeaning = { effective, defaultMeaning, firstNote, senseText, outline, LABELS, isLabel, quickRead, labelHint };
 })(window);

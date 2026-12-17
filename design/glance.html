@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lexie: At a glance quick reads (preview)</title>
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/svg+xml" href="../icons/favicon.svg?v=2">
+<style>
+  :root { --bg: #f6f4ef; --card: #fffdf8; --ink: #23201b; --muted: #6d665b; --line: #e2dccf; --accent: #7a4b1e; --soft: #f1e6d6; --faint: #f8f1e7;
+    --greek: #1f4e79; --greek-line: #9bb7d4; --term: #563d84; --term-soft: #f0eaf8; --hint: #8a8274;
+    --serif: "Palatino Linotype", "Book Antiqua", Palatino, "Noto Serif", serif; --sans: "Segoe UI", system-ui, sans-serif; }
+  body { margin: 0; padding: 1.2rem; background: #e9e6df; font-family: var(--sans); color: #23201b; }
+  h1 { font-size: 1.2rem; margin: 0 0 .3rem; }
+  h2 { font-size: 1rem; margin: 1.4rem 0 .2rem; }
+  .intro { color: #5d564b; margin: .2rem 0 .3rem; max-width: 95ch; font-size: .92rem; line-height: 1.5; }
+  .intro li { margin: .15rem 0; }
+  .row { display: flex; flex-wrap: wrap; gap: 1rem; align-items: flex-start; margin-top: .6rem; }
+  .col { flex: 1 1 300px; max-width: 460px; }
+  .label { font-weight: 700; margin: 0 0 .35rem; font-size: .9rem; } .label small { font-weight: 400; color: #5d564b; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: .7rem .85rem; color: var(--ink); }
+  .card-title { font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 700; margin: 0 0 .45rem; }
+
+  /* At a glance, as in the app */
+  .glance-list { list-style: none; margin: 0; padding: 0; font-family: var(--serif); }
+  .glance-list li { margin: .2rem 0; display: flex; gap: .45rem; align-items: baseline; }
+  .glance-list .lv2 { padding-left: 1.6rem; }
+  .marker { flex: none; min-width: 1.9rem; text-align: center; border-radius: 6px; background: var(--soft); color: var(--accent);
+    font-family: var(--sans); font-weight: 700; font-size: .85rem; }
+  .hint { color: var(--hint); }
+  .hint::before { content: "· "; }
+  .hint-src { font-family: var(--sans); font-size: .7rem; color: var(--hint); border: 1px solid var(--line); border-radius: 999px; padding: 0 .4em; margin-left: .2em; white-space: nowrap; }
+  .overall { display: flex; gap: .45rem; align-items: baseline; flex-wrap: wrap; margin: 0 0 .5rem; padding: .35rem .55rem; background: var(--faint); border-radius: 8px; }
+  .overall b { font-size: .66rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  .overall span { font-family: var(--serif); font-weight: 700; }
+
+  /* Band and grammar card */
+  .band { display: flex; align-items: baseline; gap: .5rem; background: var(--soft); padding: .45rem .7rem; border-radius: 0 8px 8px 0;
+    border-left: 3px solid var(--accent); font-family: var(--serif); font-weight: 700; font-size: 1.05rem; color: var(--ink); }
+  .term { color: var(--term); background: var(--term-soft); border-radius: 5px; padding: 0 .2em; font-weight: 400; cursor: pointer; }
+  .fold { font-weight: 400; font-size: .92rem; color: #5d564b; background: #ece7dd; border-radius: 4px; padding: 0 .2em; }
+  .pop { max-width: 380px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 6px 24px rgba(0,0,0,.12);
+    padding: .8rem .9rem; color: var(--ink); font-size: .92rem; line-height: 1.5; }
+  .pop h3 { margin: 0 0 .15rem; font-family: var(--serif); font-size: 1.1rem; }
+  .pop .short { color: var(--muted); margin: 0 0 .5rem; }
+  .pop .box { background: var(--faint); border-radius: 8px; padding: .5rem .65rem; margin: .4rem 0; }
+  .pop .box > b:first-child { font-size: .68rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); display: block; margin-bottom: .15rem; }
+  .pop .gk { color: var(--greek); font-family: var(--serif); text-decoration: underline dotted var(--greek-line); text-underline-offset: .2em; }
+  .pop .ex { font-family: var(--serif); }
+  .pop .bd { font-size: .85rem; color: var(--muted); }
+  .pop details summary { cursor: pointer; font-size: .78rem; font-weight: 600; color: var(--accent); }
+  .pop details li { font-size: .85rem; }
+  .missing { color: #a3271c; }
+  .pop .steps { margin: .3rem 0 .4rem 1.1rem; padding: 0; }
+  .pop .steps li { margin: .15rem 0; }
+  .pop .tip { margin: .45rem 0 0; padding-top: .4rem; border-top: 1px dashed var(--line); }
+  .cmp { border-collapse: collapse; width: 100%; font-size: .88rem; margin-top: .2rem; }
+  .cmp th { text-align: left; font-size: .7rem; color: var(--muted); font-weight: 600; padding: .1rem .3rem; }
+  .cmp td { padding: .2rem .3rem; border-top: 1px solid var(--line); vertical-align: baseline; }
+  .cmp tr.dep td { background: var(--term-soft); }
+</style>
+</head>
+<body>
+<h1>At a glance: always a useful quick read (preview)</h1>
+<div class="intro">
+  Some entries give each meaning a definition as its title (τελέω: "to bring to a close …"). Others split meanings by grammar (εὐαγγελίζω: "In the active", "Passive", "as deponent middle"), so At a glance shows only labels. Idea A keeps Thayer's title as it is and add Thayer's own words beside it, marked as added.
+  <ul>
+    <li><b>A, a quick read after a label:</b> when a title is a grammar label (it doesn't start with "to …" and names active, passive, middle, deponent, a case …), the start of that meaning's first use follows it in grey, cut short with "…". The small <i>first use</i> tag says where it came from. Your ✎ note on that meaning takes its place.</li>
+    <li><b>B is dropped</b> (Luke, 17 Dec 2026): a saved word's At a glance already starts with <i>Now: to bring good news, to announce glad tidings · Thayer</i> (the short-meaning line), so the overall meaning is already there. It's shown at the top of each card below.</li>
+    <li>τελέω shows no change: its titles are already definitions, and its head has no "to …" definition.</li>
+  </ul>
+  This page uses Lexie's real parser on your own samples (<code>samples/</code>, on this PC only), so it only works on the local server.
+</div>
+
+<div id="out"></div>
+
+<h2>Deponent: a grammar pill on the band</h2>
+<div class="intro">"deponent" is underlined today as "not explained yet". With a checked source it becomes a grammar pill like "passive". "deponent middle" is matched as one pill. The wording below is checked against Smyth §356 (a to c), the SBLGNT and KJV text of Luke 9:6 and 2 Corinthians 12:9, and STEP Bible's form for εὐαγγελιζόμενοι. The meanings “I finish” and “I proclaim glad tidings” are Thayer's own (τελέω 1, εὐαγγελίζω III).</div>
+<div class="row">
+  <div class="col">
+    <p class="label">The band of meaning III</p>
+    <div class="band"><span class="marker">III.</span><span>as <span class="term">deponent middle</span> <span class="fold">outside NT</span></span></div>
+  </div>
+  <div class="col">
+    <p class="label">Tap or hover the pill</p>
+    <div class="pop">
+      <h3>deponent middle</h3>
+      <p class="short">deponent: looks middle, means active</p>
+      <div class="box">
+        <b>In plain English</b>
+        A Greek verb's ending usually tells you whether the subject <b>does</b> the action or the action <b>comes back to it</b>:
+        <ul class="steps">
+          <li><span class="gk">τελέω</span> “I finish”: the subject does it (active).</li>
+          <li><span class="gk">τελεῖται</span> “it is made perfect”: it is done to the subject (passive). Middle endings look like this too, and mean “for myself” or “to myself”.</li>
+        </ul>
+        A <b>deponent</b> verb has those “done to me / for myself” endings, but means a plain action: the subject just does it.
+        <span class="gk">εὐαγγελίζομαι</span> means “I proclaim glad tidings”: I'm the one announcing, nothing is done to me.
+        <p class="tip">So when Thayer writes <b>“as deponent middle”</b>, read it as an ordinary active verb. Only the form is middle, not the meaning.</p>
+      </div>
+      <div class="box">
+        <b>Side by side</b>
+        <table class="cmp">
+          <tr><th>Form</th><th>Ending looks</th><th>Means</th></tr>
+          <tr><td><span class="gk">τελέω</span></td><td>active</td><td>I finish</td></tr>
+          <tr><td><span class="gk">τελεῖται</span></td><td>passive</td><td>it is made perfect</td></tr>
+          <tr class="dep"><td><span class="gk">εὐαγγελίζομαι</span></td><td>middle</td><td>I proclaim glad tidings <i>(active!)</i></td></tr>
+        </table>
+      </div>
+      <div class="box">
+        <b>In a verse</b>
+        <span class="ex">διήρχοντο κατὰ τὰς κώμας <span class="gk">εὐαγγελιζόμενοι</span></span> · Luke 9:6<br>
+        <span class="ex" style="font-style:italic">went through the towns, preaching the gospel</span><br>
+        <span class="bd"><span class="gk">εὐαγγελιζόμενοι</span> is a present <b>middle</b> participle (STEP Bible), yet the disciples are the ones preaching.</span>
+      </div>
+      <p style="margin:.4rem 0;font-size:.85rem;color:var(--muted)">More: Smyth sorts deponents by their aorist. A <b>middle deponent</b> has a middle aorist (here <span class="gk">εὐηγγελισάμην</span>, “I proclaimed glad tidings”); a <b>passive deponent</b> has a passive one.</p>
+      <details><summary>Sources (3)</summary><ul>
+        <li>H. W. Smyth, <i>Greek Grammar</i> (1920), §356 c, deponent verbs (<a href="https://www.perseus.tufts.edu/hopper/text?doc=Perseus:text:1999.04.0007:smythp=356">Perseus</a>)</li>
+        <li>Greek text: SBLGNT, Luke 9:6 and 2 Corinthians 12:9; English: KJV</li>
+        <li>Form of εὐαγγελιζόμενοι: STEP Bible (TAGNT, V-PMP-NPM)</li>
+      </ul></details>
+    </div>
+  </div>
+</div>
+
+<script src="../js/parse.js"></script>
+<script src="../js/greek.js"></script>
+<script src="../js/glossary.js"></script>
+<script src="../js/tokens.js"></script>
+<script src="../js/layout.js"></script>
+<script src="../js/forms.js"></script>
+<script>
+(async function () {
+  'use strict';
+  const out = document.getElementById('out');
+
+  // A title is a grammar label (not a definition) when it doesn't start with "to …" and names a grammar idea.
+  const RE_LABEL = /\b(active|passive|middle|deponent|transitive|intransitive|absolutely|impersonal(?:ly)?|with (?:the )?(?:dative|accusative|genitive|infinitive))\b/i;
+  const isLabel = g => !!g && !/^\s*to [a-z]/.test(g) && RE_LABEL.test(g);
+
+  // The start of the meaning's first use: its own words, before the first ":" or verse, without a leading aside.
+  function firstUse(s) {
+    let body = s.rest + s.more.join('');
+    const ws = body.match(/^\s*/)[0].length;
+    const g0 = LexieLayout.topGroups(body)[0];
+    if (g0 && g0.start === ws && /classical|grammar/.test(LexieLayout.classify(body.slice(g0.start, g0.end)))) body = body.slice(g0.end);
+    body = body.replace(/^\s*[:;,]/, '');
+    const row = LexieLayout.splitRows(body).find(r => r.text.trim());
+    if (!row) return '';
+    let text = '';
+    for (const sp of LexieTokens.tokenize(row.text)) { if (sp.type === 'ref' || sp.type === 'sigla') break; text += sp.text; }
+    text = text.split(':')[0].replace(/\s+/g, ' ').replace(/[\s,;.(]+$/, '').trim();
+    if (text.length <= 64) return text;
+    const cut = text.slice(0, 64);
+    return cut.slice(0, cut.lastIndexOf(' ')) + ' …';
+  }
+  const short = g => { g = g.replace(/\s+/g, ' ').trim(); if (g.length <= 72) return g; const c = g.slice(0, 72); return c.slice(0, c.lastIndexOf(' ')) + ' …'; };
+
+  function glance(entry, variant) {
+    const c = document.createElement('div');
+    c.className = 'card';
+    c.innerHTML = '<p class="card-title">At a glance</p>';
+    // The short-meaning line a saved word already has (Default = Thayer's head definition, else the first meaning).
+    const now = entry.definition || (entry.senses[0] && entry.senses[0].gloss) || '';
+    if (now) {
+      const o = document.createElement('div');
+      o.className = 'overall';
+      o.append(Object.assign(document.createElement('b'), { textContent: 'Now' }), Object.assign(document.createElement('span'), { textContent: now }),
+        Object.assign(document.createElement('small'), { textContent: ' · Thayer', style: 'color:var(--muted)' }));
+      c.append(o);
+    }
+    const ol = document.createElement('ol');
+    ol.className = 'glance-list';
+    const walk = (list, path) => {
+      for (const s of list) {
+        const p = path.concat(s.label);
+        const li = document.createElement('li');
+        li.className = 'lv' + Math.min(s.level, 2);
+        const label = p.map((l, i) => (i && /^[A-Z]+$/.test(p[i - 1]) ? '.' : '') + l).join('');
+        const title = short(s.gloss || (s.rest + s.more.join('')));
+        const t = document.createElement('span');
+        t.textContent = title;
+        li.append(Object.assign(document.createElement('span'), { className: 'marker', textContent: label }), t);
+        if (variant !== 'today' && isLabel(s.gloss)) {
+          const h = firstUse(s);
+          if (h) {
+            const hs = Object.assign(document.createElement('span'), { className: 'hint', textContent: h });
+            hs.append(Object.assign(document.createElement('span'), { className: 'hint-src', textContent: 'first use', title: 'The start of this meaning’s first use, in Thayer’s words' }));
+            t.append(' ', hs);
+          }
+        }
+        ol.append(li);
+        walk(s.children, p);
+      }
+    };
+    walk(entry.senses, []);
+    c.append(ol);
+    return c;
+  }
+
+  for (const [id, word] of [['G2097', 'εὐαγγελίζω'], ['G5055', 'τελέω']]) {
+    const h = document.createElement('h2');
+    h.textContent = `${word} (${id})`;
+    out.append(h);
+    let raw;
+    try { const r = await fetch('../samples/' + id + '.txt'); if (!r.ok) throw 0; raw = (await r.text()).replace(/\r\n?/g, '\n'); }
+    catch (e) { out.append(Object.assign(document.createElement('p'), { className: 'missing', textContent: 'samples/' + id + '.txt is not on this PC.' })); continue; }
+    const entry = LexieParse.parseEntry(raw);
+    const row = document.createElement('div');
+    row.className = 'row';
+    for (const [v, lab, sub] of [['today', 'Today', ''], ['A', 'A', 'a quick read after a label']]) {
+      const col = document.createElement('div');
+      col.className = 'col';
+      const l = document.createElement('p');
+      l.className = 'label';
+      l.textContent = lab + ' ';
+      if (sub) l.append(Object.assign(document.createElement('small'), { textContent: sub }));
+      col.append(l, glance(entry, v));
+      row.append(col);
+    }
+    out.append(row);
+  }
+})();
+</script>
+</body>
+</html>

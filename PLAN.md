@@ -319,6 +319,35 @@ The fidelity rule holds throughout: hidden punctuation stays in the page (so `ch
     - **Tests:** one per rule in `tests.html`, with short made-up fixtures (no BLB text). The "useful commas stay" test changes for rule 11. Both samples still pass the fidelity check.
     - **Check:** rerun the case list on both samples in the browser pane, at PC and phone width, light and Codex, with the console clean. Scripts and `CACHE` go to v31.
 
+13e. ✓ Done 17 Dec 2026. **At a glance quick reads and the deponent pill** (Luke, 17 Dec 2026). Preview: `design/glance.html`. Luke chose **A** only: B (the overall meaning on top) is dropped, because a saved word's At a glance already starts with "Now: … · Thayer". Files: `js/meaning.js`, `js/render.js`, `js/glossary.js`, `index.html`, `sw.js`, `tests.html`.
+    - **Quick read after a label (A):**
+      - **When:** a meaning's title is a grammar label, not a definition. It doesn't start with "to …", and it names a grammar idea: active, passive, middle, deponent, transitive, intransitive, absolutely, impersonal(ly), or "with the dative / accusative / genitive / infinitive". εὐαγγελίζω's I, II and III qualify; τελέω's titles don't, so τελέω is unchanged.
+      - **What:** the start of that meaning's first use, in Thayer's words. A bracketed aside at the start is skipped, and the read stops at the first `:` or verse. It's cut at about 64 characters with "…".
+      - **How it shows:** in grey after the title, with a small "first use" tag ("The start of this meaning's first use, in Thayer's words" on hover or tap). Thayer's title itself is unchanged.
+      - **Your note wins:** if a meaning has a ✎ note, the note shows (as now) and the quick read is left out.
+      - **☆ Use on such a line:** the picked short meaning becomes "title · quick read" ("as deponent middle · to proclaim glad tidings"), so the Saved words list and word cards also get something readable.
+      - **Code:** `LexieMeaning.quickRead(sense)` and `isLabel(gloss)` in `js/meaning.js` (no page code, so they're easy to test); `renderGlance` in `js/render.js` adds the grey text. At a glance is all Lexie's own (`data-ui`), so the fidelity check is unaffected.
+    - **Deponent grammar pill:**
+      - `deponent` stops being "not explained yet" and becomes a grammar pill, matching "deponent middle", "deponent passive", "deponent" and "dep.". The longest match wins, so III's band shows one pill: "deponent middle".
+      - **Card**, as in the preview:
+        - short meaning: "deponent: looks middle, means active";
+        - In plain English: what an ending usually tells you (does it / it comes back to the subject), what a deponent is, and "read it as an ordinary active verb";
+        - a **Side by side** table: τελέω (active, "I finish"), τελεῖται (passive, "it is made perfect"), εὐαγγελίζομαι (middle ending, "I proclaim glad tidings", active meaning);
+        - the verse: Luke 9:6, εὐαγγελιζόμενοι, "went through the towns, preaching the gospel", a present middle participle (STEP);
+        - one "More" line: Smyth's middle deponent (middle aorist, εὐηγγελισάμην) vs passive deponent (passive aorist);
+        - Sources, folded: Smyth §356 a–c (Perseus); SBLGNT and KJV for Luke 9:6 and 2 Corinthians 12:9; STEP Bible for the form.
+      - **Code:** a new `compare` field (rows of form, looks, means) and a `more` line in `js/glossary.js`, drawn by the term card in `js/render.js`.
+      - **All checked 17 Dec 2026:** Smyth §356 on Perseus; Luke 9:6 and 2 Corinthians 12:9 in the SBLGNT and KJV on BibleGateway; εὐαγγελιζόμενοι = V-PMP-NPM in STEP's TAGNT; "I finish" and "I proclaim glad tidings" are Thayer's own (τελέω 1, εὐαγγελίζω III). The origin of the word "deponent" was not checked, so it isn't mentioned.
+    - **Not in this step (an open idea):** a word card for a middle form like εὐαγγελιζόμενοι shows STEP's general middle example ("men that are taught by themselves"), which misleads for a deponent verb. A "deponent" note on such word cards would need a list of which verbs are deponent, and Lexie has no checked one yet.
+    - **Tests:**
+      - `isLabel`: "In the active", "Passive", "as deponent middle" yes; "to pay", "a word" no;
+      - `quickRead`: skips a leading aside, stops at ":" or a verse, cuts long text;
+      - At a glance: a hint on label lines only, none where a note exists, none for τελέω-style titles;
+      - a pick on a label line gives "title · quick read";
+      - the glossary finds "deponent middle" as one term, and the card shows the table, the verse and 3 sources;
+      - both samples still pass the fidelity check.
+    - **Check:** both samples in the browser pane at PC and phone width, light and Codex, with the console clean. Scripts and `CACHE` go to v33.
+
 14. **Library** (parts 1, 6 and 7). Files: `js/store.js`, `js/app.js`, `index.html`; the Library opens at `#library`, so Back works.
     - **Tags:** each saved word can have tags; a word can have several, and a "folder" is just one tag. Tags are added and removed on the word's line in the Library.
     - **Tag pills** show on each word in Saved words.
@@ -332,6 +361,8 @@ The fidelity rule holds throughout: hidden punctuation stays in the page (so `ch
     - **Tested** on localhost by bumping the version with the page open.
 
 ## Parked small changes (Luke, 17 Dec 2026)
+
+✓ All three done 17 Dec 2026 (v34), together with a fourth from Luke: the status line became a small green tick (hover or tap explains it). Step 15 still has the update notice ("Lexie was updated · Reload") to build.
 
 Add these with the next bigger update, not on their own:
 

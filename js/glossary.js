@@ -34,6 +34,9 @@
     person: UGG('Person', 'person.html'),
     number: UGG('Number', 'number.html'),
     smyth542: { title: 'H. W. Smyth, Greek Grammar (1920)', where: '§542, the first aorist', url: 'https://ccel.org/s/smyth/grammar/html/smyth_2Vt_uni.htm' },
+    smyth356: { title: 'H. W. Smyth, Greek Grammar (1920)', where: '§356 a–c, voices and deponent verbs', url: 'https://www.perseus.tufts.edu/hopper/text?doc=Perseus:text:1999.04.0007:smythp=356' },
+    gatewayDep: { title: 'SBLGNT (Greek) and KJV (English) on BibleGateway', where: 'Luke 9:6 and 2 Corinthians 12:9', url: 'https://www.biblegateway.com/passage/?search=Luke%209%3A6%3B%202%20Corinthians%2012%3A9&version=SBLGNT;KJV' },
+    stepDep: { title: 'STEP Bible (TAGNT)', where: 'εὐαγγελιζόμενοι in Luke 9:6 = V-PMP-NPM, a present middle participle', url: 'https://www.stepbible.org/?q=version=NET2full@reference=Luke.9.6' },
     thayerAbbr: { title: 'Thayer’s Greek-English Lexicon (1889)', where: 'Explanations and Abbreviations', url: 'https://archive.org/details/thayersgreekengl0000thay' },
     thayerBooks: { title: 'Thayer’s Greek-English Lexicon (1889)', where: 'List of Books', url: 'https://archive.org/details/thayersgreekengl0000thay' }
   };
@@ -182,7 +185,25 @@
     { key: 'imperative', kind: 'grammar', match: ['imperative', 'impv.'], pending: true },
     { key: 'optative', kind: 'grammar', match: ['optative', 'opt.'], pending: true },
     { key: 'indicative', kind: 'grammar', match: ['indicative', 'indic.'], pending: true },
-    { key: 'deponent', kind: 'grammar', match: ['deponent', 'dep.'], pending: true }
+    {
+      // Checked 17 Dec 2026: Smyth §356 a–c (Perseus); SBLGNT and KJV of Luke 9:6 and 2 Corinthians 12:9 (BibleGateway);
+      // εὐαγγελιζόμενοι = V-PMP-NPM (STEP TAGNT). "I finish" and "I proclaim glad tidings" are Thayer's own (τελέω 1, εὐαγγελίζω III).
+      key: 'deponent', kind: 'grammar', match: ['deponent middle', 'deponent passive', 'deponent', 'dep.'],
+      short: 'deponent: looks middle, means active',
+      plain: ['A Greek verb’s ending usually shows whether the subject does the action (active), or the action comes back to it: done to it (passive), or for or to itself (middle).',
+        'A deponent verb has middle (or passive) endings but a plain active meaning: the subject simply does it. εὐαγγελίζομαι, “I proclaim glad tidings”, is one: I’m the one announcing, nothing is done to me.',
+        'So when Thayer writes “as deponent middle”, read it as an ordinary active verb. Only the form is middle, not the meaning.'],
+      example: { greek: 'εὐαγγελιζόμενοι', english: 'preaching the gospel', ref: ref('luk', 'Luke', 9, 6),
+        quote: 'διήρχοντο κατὰ τὰς κώμας εὐαγγελιζόμενοι', quoteEnglish: 'went through the towns, preaching the gospel',
+        note: 'A present middle participle (STEP Bible), yet the disciples are the ones preaching: middle in form, active in meaning.' },
+      compare: {
+        head: ['Form', 'Ending looks', 'Means'],
+        rows: [['τελέω', 'active', 'I finish'], ['τελεῖται', 'passive', 'it is made perfect'], ['εὐαγγελίζομαι', 'middle', 'I proclaim glad tidings (active meaning)']],
+        mark: 2
+      },
+      more: 'Smyth sorts deponents by their aorist: a middle deponent has a middle aorist (εὐηγγελισάμην, “I proclaimed glad tidings”); a passive deponent has a passive one.',
+      sources: [S.smyth356, S.gatewayDep, S.stepDep]
+    }
   ];
 
   const BY_KEY = new Map(TERMS.map(t => [t.key, t]));

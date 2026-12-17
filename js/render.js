@@ -507,7 +507,18 @@
         a.href = '#' + senseId(p);
         // "2α", and for Roman/capital levels a dot between: "III.1a"
         const label = p.map((l, i) => (i && /^[A-Z]+$/.test(p[i - 1]) ? '.' : '') + l).join('');
-        a.append(ui('span', 'marker', label), ' ', ui('span', '', glanceText(s)));
+        const text = ui('span', '', glanceText(s));
+        // A title that is only a grammar label ("Passive") gets the start of its first use, in grey.
+        // Your note on that meaning takes its place.
+        const hint = !(noteCtx && noteCtx.notes[noteKey(p)]) && LexieMeaning.labelHint(s);
+        if (hint) {
+          const h = ui('span', 'glance-hint', hint);
+          const tag = ui('span', 'glance-hint-src', 'first use');
+          tag.title = 'The start of this meaning’s first use, in Thayer’s words';
+          h.append(' ', tag);
+          text.append(' ', h);
+        }
+        a.append(ui('span', 'marker', label), ' ', text);
         li.append(a);
         if (chooser) {
           const key = noteKey(p);
@@ -987,7 +998,26 @@
     f.append(head);
     const short = typeof t.short === 'function' ? t.short(el.textContent) : t.short;
     f.append(ui('p', 'pop-short', short));
-    if (t.plain) f.append(ui('p', 'pop-plain', t.plain));
+    // plain: one paragraph, or a list of short ones.
+    for (const para of [].concat(t.plain || [])) f.append(ui('p', 'pop-plain', para));
+    // A small side-by-side table (e.g. active, passive and deponent forms).
+    if (t.compare) {
+      const box = ui('div', 'pop-ex-box pop-compare', '');
+      box.append(ui('p', 'pop-compare-title', t.compare.title || 'Side by side'));
+      const table = document.createElement('table');
+      table.setAttribute('data-ui', '');
+      const tr = document.createElement('tr');
+      for (const h of t.compare.head) tr.append(ui('th', '', h));
+      table.append(tr);
+      t.compare.rows.forEach((r, i) => {
+        const row = document.createElement('tr');
+        if (i === t.compare.mark) row.className = 'mark';
+        row.append(ui('td', 'pop-greek', r[0]), ui('td', '', r[1]), ui('td', '', r[2]));
+        table.append(row);
+      });
+      box.append(table);
+      f.append(box);
+    }
     const ex = t.example;
     if (ex) {
       const box = ui('div', 'pop-ex-box', '');
@@ -1012,6 +1042,7 @@
       }
       if (ex.note) add(ui('p', 'pop-small', ex.note));
     }
+    if (t.more) f.append(ui('p', 'pop-small pop-more-line', t.more));
     const more = document.createElement('details');
     more.className = 'pop-more';
     more.setAttribute('data-ui', '');

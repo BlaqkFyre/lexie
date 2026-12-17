@@ -21,6 +21,30 @@
 
   let currentId = null;
 
+  /* ---------- Version and What's new ---------- */
+  const VERSION = 'v' + (new URL(document.currentScript.src).searchParams.get('v') || '?');
+  // Newest first. Short, plain words: what changed for the reader.
+  const CHANGES = [
+    ['17/12/26', 'v34', 'This version line and list; ↑ Top in long entries; Copy all on the Original view; a small green tick instead of the “every word is shown” sentence.'],
+    ['17/12/26', 'v33', 'At a glance adds a quick read when a meaning is titled only by grammar (“Passive”); “deponent” is explained, with a side-by-side card.'],
+    ['17/12/26', 'v31', 'Tidier punctuation around verses and folds, better rows, and edition notes after “ibid.” and “Rec.”.'],
+    ['16/12/26', 'v30', 'Codex verse references as wax pills; verse-only chips show their chapter.'],
+    ['16/12/26', '', 'Themes (Parchment, Lamplight, Codex, High contrast) and the ⚙ Settings panel.']
+  ];
+  document.querySelectorAll('.app-version').forEach(e => { e.textContent = VERSION; });
+  const changelog = $('#changelog');
+  for (const [date, v, text] of CHANGES) {
+    const li = document.createElement('li');
+    li.append(Object.assign(document.createElement('b'), { textContent: date + (v ? ' · ' + v : '') }), ': ' + text);
+    changelog.append(li);
+  }
+
+  /* ---------- ↑ Top: shown in an entry once you've scrolled down ---------- */
+  const toTop = $('#toTop');
+  const topCheck = () => { toTop.hidden = result.hidden || scrollY < 600; };
+  addEventListener('scroll', topCheck, { passive: true });
+  toTop.addEventListener('click', () => scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }));
+
   /* ---------- Reading view ---------- */
   function render(raw, saved, saveError) {
     const entry = LexieParse.parseEntry(raw);
@@ -37,21 +61,22 @@
       }
     } : null);
     clean.replaceChildren(art);
-    original.replaceChildren();
+    original.replaceChildren(copyBar(raw));
     original.append(Object.assign(document.createElement('pre'), { className: 'original-text', textContent: raw }));
 
     const fid = LexieRender.checkFidelity(art, raw);
     const sameAsPaste = LexieParse.rebuild(entry) === raw;
+    status.replaceChildren();
     if (fid.ok && sameAsPaste) {
       status.className = 'status ok';
-      status.textContent = '✓ Every word of the paste is shown.';
+      status.append(statusTick(saved));
     } else {
       status.className = 'status warn';
       status.textContent = '⚠ Some of the pasted text may be missing or out of order. Check the Original view.';
       console.warn('Lexie fidelity check', { fid, sameAsPaste });
+      if (saved) status.append(' ', statusTick(saved, true));
     }
-    if (saved) status.append(savedTick(saved));
-    else if (saveError) status.append(' (Couldn’t save: this device’s storage is full.)');
+    if (!saved && saveError) status.append(' (Couldn’t save: this device’s storage is full.)');
 
     // The entry's "Source and copyright" sits at the bottom, beside About (the fidelity check above has already read it).
     const foot = $('#footSource');
@@ -67,28 +92,65 @@
     result.hidden = false;
     document.title = (entry.lemma ? entry.lemma + ' · ' : '') + 'Lexie';
     window.scrollTo(0, 0);
+    topCheck();
   }
 
-  /** A small ✓ after the status line: this entry is saved on the device. Hover or tap for the date. */
-  function savedTick(rec) {
-    const when = 'Saved ' + LexieStore.shortDate(rec.updatedAt);
+  const TICK = '<svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="9"/>' +
+    '<path d="M5.6 10.4 L8.6 13.3 L14.6 6.8" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+  /** The status as a small green tick: hover or tap explains it (every word shown, saved on this device). */
+  function statusTick(rec, savedOnly) {
+    const parts = [];
+    if (!savedOnly) parts.push('Every word of the paste is shown');
+    if (rec) parts.push('Saved ' + LexieStore.shortDate(rec.updatedAt) + ' on this device');
+    const text = parts.join(' · ');
     const b = document.createElement('button');
     b.type = 'button';
-    b.className = 'saved-tick';
-    b.title = when + ' on this device';
-    b.setAttribute('aria-label', when + ' on this device');
+    b.className = 'status-tick';
+    b.title = text;
+    b.setAttribute('aria-label', text);
     b.setAttribute('aria-expanded', 'false');
-    b.textContent = '✓';
-    const date = document.createElement('span');
-    date.className = 'saved-when';
-    date.textContent = when;
-    date.hidden = true;
-    b.append(date);
+    b.innerHTML = TICK; // Lexie's own fixed SVG
+    const why = document.createElement('span');
+    why.className = 'status-why';
+    why.textContent = text;
+    why.hidden = true;
+    b.append(why);
     b.addEventListener('click', () => {
-      date.hidden = !date.hidden;
-      b.setAttribute('aria-expanded', String(!date.hidden));
+      why.hidden = !why.hidden;
+      b.setAttribute('aria-expanded', String(!why.hidden));
     });
     return b;
+  }
+
+  /** "Copy all" above the Original view: the whole paste, exactly as it was. */
+  function copyBar(raw) {
+    const bar = document.createElement('div');
+    bar.className = 'original-bar';
+    const b = Object.assign(document.createElement('button'), { type: 'button', className: 'btn small', textContent: 'Copy all' });
+    b.title = 'Copy the whole original paste';
+    const note = Object.assign(document.createElement('span'), { className: 'status ok' });
+    note.setAttribute('role', 'status');
+    b.addEventListener('click', async () => {
+      let done = false;
+      try { await navigator.clipboard.writeText(raw); done = true; } catch (e) {
+        // Older browsers: select the text and copy it.
+        const pre = original.querySelector('.original-text');
+        const r = document.createRange();
+        r.selectNodeContents(pre);
+        const sel = getSelection();
+        sel.removeAllRanges();
+        sel.addRange(r);
+        try { done = document.execCommand('copy'); } catch (_) { done = false; }
+        sel.removeAllRanges();
+      }
+      note.className = done ? 'status ok' : 'status warn';
+      note.textContent = done ? '✓ Copied' : 'Couldn’t copy: select the text and copy it by hand.';
+      clearTimeout(b._t);
+      b._t = setTimeout(() => { note.textContent = ''; }, 2500);
+    });
+    bar.append(b, note);
+    return bar;
   }
 
   /** Show pasted text: save it, then open it (with a history step). */
@@ -123,6 +185,7 @@
     LexiePop.hide();
     $('#footSource').replaceChildren();
     result.hidden = true;
+    topCheck();
     start.hidden = false;
     currentId = null;
     document.title = 'Lexie';
@@ -403,6 +466,12 @@
     dlg.showModal();
   });
   $('#settingsClose').addEventListener('click', () => dlg.close());
+  // "What's new" in Settings: close Settings and open About at the version list.
+  $('#whatsNewBtn').addEventListener('click', () => {
+    dlg.close();
+    $('#about').open = true;
+    $('#whatsNew').scrollIntoView({ block: 'start' });
+  });
   dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); }); // a tap on the dimmed backdrop
   $('#importBtn').addEventListener('click', () => $('#openFile').click());
 
