@@ -10,7 +10,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lexie</title>
 <meta name="description" content="Lexie: a reading companion for old Greek lexicon entries.">
-<script src="js/prefs.js?v=37"></script>
+<script src="js/prefs.js?v=38"></script>
 <style>
   /* ---------- Themes ----------
    * <html data-theme> is set by js/prefs.js before the page is drawn. Automatic = Parchment by day,
@@ -277,6 +277,13 @@
   .changelog { padding-left: 1.1rem; }
   .changelog b { font-weight: 600; }
   .link-btn { font: inherit; color: var(--accent); background: none; border: 0; padding: 0; text-decoration: underline; cursor: pointer; }
+
+  /* Update notice: a strip under the pinned bar when a newer Lexie has arrived */
+  .update-note { display: flex; align-items: center; justify-content: center; gap: .7rem; flex-wrap: wrap;
+    padding: .4rem 1rem; border-top: 1px solid var(--line); background: var(--card); font: .9rem var(--sans); color: var(--ink); }
+  .update-note[hidden] { display: none; }
+  .update-close { font: inherit; color: var(--muted); background: none; border: 0; min-width: 40px; min-height: 40px; margin: -.4rem 0; cursor: pointer; }
+  .update-close:hover { color: var(--accent); }
 
   /* ↑ Top: back to the top of a long entry */
   .to-top { position: fixed; right: max(1rem, env(safe-area-inset-right)); bottom: max(1rem, env(safe-area-inset-bottom)); z-index: 20;
@@ -591,6 +598,11 @@
       <div id="themeMenu" class="menu" role="menu" aria-label="Theme" hidden></div>
     </span>
   </div>
+  <div id="updateNote" class="update-note" role="status" hidden>
+    <span>Lexie was updated.</span>
+    <button id="updateReload" class="btn small primary" type="button">Reload</button>
+    <button id="updateClose" class="update-close" type="button" title="Not now" aria-label="Not now">✕</button>
+  </div>
 </header>
 
 <!-- Codex theme: a little roughness on letter edges, as ink spreads into parchment -->
@@ -730,17 +742,17 @@
   </div>
 </main>
 
-<script src="js/parse.js?v=37"></script>
-<script src="js/greek.js?v=37"></script>
-<script src="js/glossary.js?v=37"></script>
-<script src="js/tokens.js?v=37"></script>
-<script src="js/layout.js?v=37"></script>
-<script src="js/forms.js?v=37"></script>
-<script src="js/meaning.js?v=37"></script>
-<script src="js/verses.js?v=37"></script>
-<script src="js/pop.js?v=37"></script>
-<script src="js/render.js?v=37"></script>
-<script src="js/store.js?v=37"></script>
-<script src="js/app.js?v=37"></script>
+<script src="js/parse.js?v=38"></script>
+<script src="js/greek.js?v=38"></script>
+<script src="js/glossary.js?v=38"></script>
+<script src="js/tokens.js?v=38"></script>
+<script src="js/layout.js?v=38"></script>
+<script src="js/forms.js?v=38"></script>
+<script src="js/meaning.js?v=38"></script>
+<script src="js/verses.js?v=38"></script>
+<script src="js/pop.js?v=38"></script>
+<script src="js/render.js?v=38"></script>
+<script src="js/store.js?v=38"></script>
+<script src="js/app.js?v=38"></script>
 </body>
 </html>

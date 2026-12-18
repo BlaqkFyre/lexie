@@ -20,18 +20,18 @@
 <ul id="list"></ul>
 <div id="sandbox"></div>
 
-<script src="js/prefs.js?v=37"></script>
-<script src="js/parse.js?v=37"></script>
-<script src="js/greek.js?v=37"></script>
-<script src="js/glossary.js?v=37"></script>
-<script src="js/tokens.js?v=37"></script>
-<script src="js/layout.js?v=37"></script>
-<script src="js/forms.js?v=37"></script>
-<script src="js/meaning.js?v=37"></script>
-<script src="js/verses.js?v=37"></script>
-<script src="js/pop.js?v=37"></script>
-<script src="js/render.js?v=37"></script>
-<script src="js/store.js?v=37"></script>
+<script src="js/prefs.js?v=38"></script>
+<script src="js/parse.js?v=38"></script>
+<script src="js/greek.js?v=38"></script>
+<script src="js/glossary.js?v=38"></script>
+<script src="js/tokens.js?v=38"></script>
+<script src="js/layout.js?v=38"></script>
+<script src="js/forms.js?v=38"></script>
+<script src="js/meaning.js?v=38"></script>
+<script src="js/verses.js?v=38"></script>
+<script src="js/pop.js?v=38"></script>
+<script src="js/render.js?v=38"></script>
+<script src="js/store.js?v=38"></script>
 <script>
 (async function () {
   'use strict';
@@ -836,6 +836,41 @@
     eq((sw.match(/const CACHE = 'lexie-v(\d+)'/) || [])[1], v, 'sw.js CACHE');
     const idx = await fetch('index.html', { cache: 'no-store' }).then(r => r.text());
     eq([...new Set([...idx.matchAll(/src="js\/[a-z]+\.js\?v=(\d+)"/g)].map(m => m[1]))], [v], 'every script in index.html');
+    const appJs = await fetch('js/app.js?v=' + v, { cache: 'no-store' }).then(r => r.text());
+    ok(appJs.includes("'v" + v + "'"), 'What\'s new has a line for v' + v);
+  });
+
+  await atest('update: the offline helper fetches the page fresh and tells its version', async () => {
+    const sw = await fetch('sw.js', { cache: 'no-store' }).then(r => r.text());
+    ok(/fetch\(req\.url, \{ cache: 'no-cache'/.test(sw), 'page fetched with no-cache');
+    ok(/event\.data === 'version'/.test(sw) && /postMessage\(\{ version:/.test(sw), 'answers "version"');
+  });
+
+  if (!('serviceWorker' in navigator)) {
+    results.push({ name: 'update notice', state: 'skip', msg: 'no service worker support here' });
+  } else await atest('update notice: shows for a newer version only, Reload and ✕', async () => {
+    const f = document.createElement('iframe');
+    f.style.cssText = 'position:absolute;left:-9999px;width:800px;height:600px';
+    document.body.append(f);
+    await new Promise(r => { f.onload = r; f.src = 'index.html?test=update'; });
+    try {
+      const w = f.contentWindow, d = f.contentDocument;
+      const note = d.getElementById('updateNote');
+      const tell = version => w.navigator.serviceWorker.dispatchEvent(new w.MessageEvent('message', { data: { version } }));
+      ok(note && note.hidden, 'hidden at first');
+      tell('v1');
+      ok(note.hidden, 'an older version is ignored');
+      const mine = [...d.scripts].map(s => /js\/app\.js\?v=(\d+)/.exec(s.src)).find(Boolean)[1];
+      tell('v' + mine);
+      ok(note.hidden, 'the same version is ignored');
+      tell('v' + (Number(mine) + 1));
+      ok(!note.hidden, 'a newer version shows the notice');
+      ok(/Lexie was updated/.test(note.textContent) && d.getElementById('updateReload'), 'says so, with Reload');
+      d.getElementById('updateClose').click();
+      ok(note.hidden, '✕ hides it');
+      tell('v' + (Number(mine) + 2));
+      ok(note.hidden, 'stays hidden after ✕ until the next load');
+    } finally { f.remove(); }
   });
 
   // Real BLB sample: only on this PC (samples/ is gitignored).

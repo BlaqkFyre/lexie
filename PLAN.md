@@ -377,14 +377,20 @@ The fidelity rule holds throughout: hidden punctuation stays in the page (so `ch
     - **Remove one word:** a warning that names the word and says it can't be undone (Export first to keep a copy), then a confirm. There's no "remove all".
     - **"Reads wrongly" flag:** a ⚑ on an entry; flagged words are listed in the Library to add to `samples/`.
     - **Export/Import** carry tags and the flag (checked on import). Older export files still import.
-15. **Update notice, version and What's new** (part 7). Files: `sw.js`, `js/app.js`, `index.html`.
+15. ✓ Done 18 Dec 2026 (v38). **Update notice, version and What's new** (part 7). Files: `sw.js`, `js/app.js`, `js/render.js`, `index.html`, `tests.html`.
     - **Update notice:** when a newer version is waiting, a small "Lexie was updated · Reload" note appears. Reload switches to the new version.
     - **About:** shows the version and a short What's new list (kept in one place in `js/app.js`).
     - **Tested** on localhost by bumping the version with the page open.
+    - **As built:**
+      - the notice is a strip under the pinned bar: "Lexie was updated.", Reload and ✕ (✕ hides it until the next load). It never reloads by itself;
+      - the page asks the offline helper its version (message `'version'`, answered from `CACHE`) on load and whenever a new helper takes over; only a helper *newer* than the page shows the notice, so a page that's already new never sees it;
+      - Reload asks first if a note editor has unsaved typing (`data-saved` on `.note-input`) or the paste box has text;
+      - the app looks for a new version when it comes back on screen, at most every 10 minutes (`reg.update()`);
+      - **one reload is enough now:** GitHub Pages sends the page with `Cache-Control: max-age=600`, so the browser could hand back the old page for 10 minutes. The helper now fetches the page with `cache: 'no-cache'`, which always asks GitHub whether it changed.
 
 ## Parked small changes (Luke, 17 Dec 2026)
 
-✓ All three done 17 Dec 2026 (v34), together with a fourth from Luke: the status line became a small green tick (hover or tap explains it). Step 15 still has the update notice ("Lexie was updated · Reload") to build.
+✓ All three done 17 Dec 2026 (v34), together with a fourth from Luke: the status line became a small green tick (hover or tap explains it). Step 15's update notice was built on 18 Dec 2026 (v38).
 
 Add these with the next bigger update, not on their own:
 

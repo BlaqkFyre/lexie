@@ -405,6 +405,7 @@
     ta.rows = 2;
     ta.placeholder = 'In your own words: what does this meaning say?';
     ta.value = ctx.notes[key] || '';
+    ta.dataset.saved = ta.value;   // the update notice asks before a reload loses typing
     const save = ui('button', 'btn small primary', 'Save');
     const cancel = ui('button', 'btn small', 'Cancel');
     save.type = cancel.type = 'button';

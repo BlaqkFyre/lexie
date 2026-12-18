@@ -25,6 +25,7 @@
   const VERSION = 'v' + (new URL(document.currentScript.src).searchParams.get('v') || '?');
   // Newest first. Short, plain words: what changed for the reader.
   const CHANGES = [
+    ['18/12/26', 'v38', 'When a new version of Lexie arrives while it’s open, a small “Lexie was updated · Reload” note appears; one reload is now enough.'],
     ['17/12/26', 'v37', 'The transliteration beside the short meaning and At a glance; word cards link to the word’s Blue Letter Bible entry; write a note straight from At a glance (✎ on each line).'],
     ['17/12/26', 'v36', 'The green tick sits on the headword row, after the Strong’s number; tap it for the details underneath.'],
     ['17/12/26', 'v34', 'This version line and list; ↑ Top in long entries; Copy all on the Original view; a small green tick instead of the “every word is shown” sentence.'],
@@ -40,6 +41,21 @@
     li.append(Object.assign(document.createElement('b'), { textContent: date + (v ? ' · ' + v : '') }), ': ' + text);
     changelog.append(li);
   }
+
+  /* ---------- Update notice: "Lexie was updated · Reload" ---------- */
+  // It never reloads by itself, and asks first if a note or a paste would be lost.
+  const updateNote = $('#updateNote');
+  let updateDismissed = false;
+  function showUpdate() { if (!updateDismissed) updateNote.hidden = false; }
+  function unsavedTyping() {
+    const notes = [...document.querySelectorAll('.note-input')].some(t => t.value !== (t.dataset.saved || ''));
+    return notes || (!start.hidden && paste.value.trim() !== '');
+  }
+  $('#updateReload').addEventListener('click', () => {
+    if (unsavedTyping() && !confirm('Reload now? What you’ve typed and not saved will be lost.')) return;
+    location.reload();
+  });
+  $('#updateClose').addEventListener('click', () => { updateDismissed = true; updateNote.hidden = true; });
 
   /* ---------- ↑ Top: shown in an entry once you've scrolled down ---------- */
   const toTop = $('#toTop');
@@ -526,7 +542,25 @@
   /* ---------- Installable app ---------- */
   // The offline helper (sw.js) only runs on https or this PC's own test server.
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || /^(localhost|127\.0\.0\.1)$/.test(location.hostname))) {
-    navigator.serviceWorker.register('sw.js').catch(e => console.warn('Lexie offline helper not installed', e));
+    const sw = navigator.serviceWorker;
+    // Ask the helper its version; if it's newer than this page, offer a reload.
+    const vnum = v => parseInt(String(v).replace(/\D/g, ''), 10) || 0;
+    sw.addEventListener('message', e => {
+      const v = e.data && e.data.version;
+      if (v && vnum(v) > vnum(VERSION)) showUpdate();
+    });
+    sw.startMessages();
+    sw.addEventListener('controllerchange', () => { if (sw.controller) sw.controller.postMessage('version'); });
+    if (sw.controller) sw.controller.postMessage('version');   // e.g. a newer helper took over before this page loaded its scripts
+    sw.register('sw.js').then(reg => {
+      // Phones keep the app open for days: look for a new version when it comes back on screen.
+      let checked = Date.now();
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState !== 'visible' || Date.now() - checked < 10 * 60 * 1000) return;
+        checked = Date.now();
+        reg.update().catch(() => {});
+      });
+    }).catch(e => console.warn('Lexie offline helper not installed', e));
   }
   // Browsers that support it (Chrome, Edge, Android) let us offer our own Install button.
   const installBtn = $('#installBtn');
