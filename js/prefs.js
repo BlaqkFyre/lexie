@@ -8,6 +8,7 @@
  *   size   s | m | l | xl
  *   say    both | erasmian | modern   (pronunciation shown on word cards and the headword)
  *   forms  folded | open              (the forms table on phones, when an entry opens)
+ *   sort   opened | saved | greek | strongs   (saved words on Home and in the Library)
  */
 (function (global) {
   'use strict';
@@ -17,15 +18,17 @@
     font: ['book', 'times', 'clean'],
     size: ['s', 'm', 'l', 'xl'],
     say: ['both', 'erasmian', 'modern'],
-    forms: ['folded', 'open']
+    forms: ['folded', 'open'],
+    sort: ['opened', 'saved', 'greek', 'strongs']
   };
-  const DEFAULTS = { theme: 'auto', font: 'book', size: 'm', say: 'both', forms: 'folded' };
+  const DEFAULTS = { theme: 'auto', font: 'book', size: 'm', say: 'both', forms: 'folded', sort: 'opened' };
   const LABELS = {
     theme: { auto: 'Automatic', parchment: 'Parchment', lamplight: 'Lamplight', codex: 'Codex', contrast: 'High contrast' },
     font: { book: 'Book', times: 'Times', clean: 'Clean' },
     size: { s: 'Small', m: 'Normal', l: 'Large', xl: 'Larger' },
     say: { both: 'Both', erasmian: 'Erasmian', modern: 'Modern Greek' },
-    forms: { folded: 'Folded', open: 'Open' }
+    forms: { folded: 'Folded', open: 'Open' },
+    sort: { opened: 'Recently opened', saved: 'Recently saved', greek: 'Greek A–Z', strongs: 'Strong’s number' }
   };
   // The browser's own bar colour for each theme (phones and installed app).
   const BAR = { parchment: '#7a4b1e', lamplight: '#1b1916', codex: '#8a5a24', contrast: '#000000' };

@@ -69,7 +69,7 @@ Lexie makes old Greek lexicon entries (Thayer's, as read on Blue Letter Bible) e
 - **Verse-only chips show their chapter** (Luke, 16 Dec 2026): "Revelation 20:3, 5, 7" shows chips Revelation 20:3 · 20:5 · 20:7. The added "20:" is a `data-ui` span (`.ref-ch`) inside the chip, so the fidelity check and Original are unchanged.
 - **Next session (Luke, 16 Dec 2026):**
   - start by reviewing the grammar and punctuation problems with `:` `)` `;` `(` (stray or doubled marks still showing in rows, the forms table and glosses); collect the cases from both samples first. **Done 17 Dec 2026:** 18 cases found, and Luke approved a rule for each. Built the same day as step 13d (see below);
-  - step 14 (Library) is still on hold.
+  - step 14 (Library) was redesigned with Luke on 18 Dec 2026 (tags only, suggested tags, Home sort and tag chips, Library page, backup reminder, word families): plan in `PLAN.md` as 14a and 14b. **14a built 18 Dec 2026 (v40); 14b not built yet.**
   - **KJV translation counts** are parked (Luke, 17 Dec 2026). Options, with the sources checked, are in `PLAN.md` under "Parked: KJV translation counts".
 - **Live site at phone width:** checked 18 Dec 2026 in the browser pane (v37, mobile preset): scripts all v37, εὐαγγελίζω shown in full with the tick, At a glance quick reads, nothing spilling sideways. Still worth a look on a real phone.
 - **Small changes done** (17 Dec 2026, v34):
@@ -100,6 +100,12 @@ Lexie makes old Greek lexicon entries (Thayer's, as read on Blue Letter Bible) e
   - **Transliteration:** At a glance's heading reads "At a glance · teleō"; the Now line reads "Now τελέω teleō · …"; a word card says "your meaning for τελέω (teleō)".
   - **BLB on word cards:** NT words get "Blue Letter Bible ↗" to their dictionary form's BLB lexicon page (`LexieRender.blbLexiconUrl`).
   - **Notes from At a glance:** a ✎ on each line of a saved word opens the same note editor (`noteEditor`) under that line. A save updates the band, At a glance and the short meaning (`noteViews` / `refreshNote`).
+- **Step 14a done** (18 Dec 2026, v40): **tags, Home and the Library.** Preview: `design/library.html` (Luke's changes: ‹ › side arrows instead of a scrollbar on tag rows; "Galatians study" is an example in the new-tag box, not a starter tag).
+  - **Tags:** pills under the headword with × and **+ Tag**. The box suggests your recent tags, then 26 starter topics (`LexieLibrary.STARTER`), and its placeholder cycles through examples (`EXAMPLES`). Up to 20 tags of 30 characters per word, no repeats ignoring case; a tag you have keeps its spelling. Recent tags are kept in localStorage `lexie_entries_v1_tags`.
+  - **⚑ Reads wrongly** beside the tick; listed by the Library's ⚑ filter.
+  - **Home:** sort menu (Recently opened, Recently saved, Greek A–Z, Strong's number; remembered as `LexiePrefs` `sort`), Library button, tag chips in a sliding row with ‹ › arrows (tap, or rest the mouse to glide), the first 8 words, then "All N words in the Library →". Each word shows a tick (tap for "Saved dd/mm/yy") instead of the date, and its tags.
+  - **Library** (`#library`, Back works): search, sort, saved date (this month, before, a range), Has my notes, ⚑; tags down the side on PCs, a sliding row on phones; each line has the tags with + Tag, saved and opened dates, notes count, ⚑ and × (a warning on the line, "Keep it" focused). Manage tags: rename (into an existing tag merges) and delete. Opened from Home, the Saved words menu ("Library…") and Settings.
+  - **Stored per word:** `tags`, `flag`, `openedAt`, `whole` (the last fidelity check passed). Opening a word sets `openedAt`/`whole` without changing `updatedAt`. Export/Import carry them, checked; older exports import with no tags.
 - **Step 15 done** (18 Dec 2026, v38): **update notice.**
   - When a newer Lexie arrives while it's open, a strip under the pinned bar reads "Lexie was updated." with Reload and ✕. It never reloads by itself, and Reload asks first if a note or the paste box has unsaved typing.
   - The page asks the offline helper its version (`postMessage('version')`; `sw.js` answers from `CACHE`), so **`CACHE` must keep matching `?v=`**. Only a helper newer than the page shows the notice.
@@ -107,7 +113,7 @@ Lexie makes old Greek lexicon entries (Thayer's, as read on Blue Letter Bible) e
   - **One reload is enough now:** GitHub Pages sends the page with `max-age=600`, so `sw.js` fetches it with `cache: 'no-cache'`. Installed copies still on v37 need one more reload to pick up v38's helper; after that, the notice handles it.
 - **Design review (16 Dec 2026, while Luke was away):** `DESIGN-REVIEW.md` (UX and visual suggestions, ranked A/B/C, plus a theme system) and `design/themes.html` (5 theme options as mock previews: Parchment, Lamplight, Codex, Clear, High contrast). Nothing in the app was changed for it. Go through it with Luke in the walk-through.
 - STEPBible data (TAGNT, TEGMC) was downloaded with Luke's OK on 15 Dec 2026 into `tools/stepbible-src/` (gitignored). Only the lists built from it (`data/*.json`) are committed, never the files themselves (their header asks that). Rebuild: `python -I tools/build_forms.py` from the repo root. Credit: STEPBible.org, based on work at Tyndale House Cambridge, CC BY 4.0, link STEPBible.github.io/STEPBible-Data.
-- `samples/G5055.txt` (τελέω) is the test entry. Tests: open `/tests.html` on the local server (117 pass as of 18 Dec 2026).
+- `samples/G5055.txt` (τελέω) is the test entry. Tests: open `/tests.html` on the local server (125 pass as of 18 Dec 2026).
 
 ## Rule sources: what is checked and what is still open
 - **Checked:** Thayer's edition sigla (L, T, Tr, WH, R/Rec, G/Grsb, KC) from the "Explanations and Abbreviations" in the 1889 lexicon (archive.org OCR). Modern Greek letter values from Wikipedia "Romanization of Greek" (Modern Greek IPA column). SBL transliteration η = ē, ω = ō, υ = u or y, and that iota subscript isn't transliterated. BLB verse URLs `https://www.blueletterbible.org/kjv/<key>/<ch>/<v>/` (opened for jhn, phl and jde; eph, 3jo and rev seen in BLB's own links).
@@ -134,7 +140,8 @@ Lexie makes old Greek lexicon entries (Thayer's, as read on Blue Letter Bible) e
 | `js/layout.js` | `LexieLayout.splitRows()`: rows at `;` outside brackets (bare refs join the row before), folds classical and grammar-only bracket groups |
 | `js/pop.js` | `LexiePop`: the shared hover/tap card (bottom sheet on phones); kinds registered in render.js |
 | `js/render.js` | `LexieRender`: entry → Clean view. Pasted text only via `textContent`; Lexie's own labels carry `data-ui`, and `checkFidelity()` compares everything else with the paste. Folded and hidden text stays in place in the page, so the check still sees it. |
-| `js/store.js` | `LexieStore`: saved entries (save/list/get/remove/exportJSON/importJSON); `LexieStore.create(storage)` for tests |
+| `js/store.js` | `LexieStore`: saved entries (save/list/get/remove/exportJSON/importJSON), tags (setTags/addTag/removeTag/tagCounts/recentTags/renameTag/deleteTag), setFlag, markOpened; `LexieStore.create(storage)` for tests |
+| `js/library.js` | `LexieLibrary`: sortWords, filterWords, tag suggestions (`suggest`, `spelling`), STARTER topics and EXAMPLES; plain functions used by Home, the Library page and the tests |
 | `js/app.js` | Start screen (welcome, Continue, saved words, add new), Open file / drag-and-drop, Export, word menu, Back button history, view switch, fidelity status line, "Load sample" button (only on localhost) |
 | `icons/favicon.svg` | Tab icon: round parchment badge, red serif λ drawn as shapes |
 | `icons/*.png`, `tools/make_icons.py` | App icons (192, 512, maskable 512, Apple 180) drawn to match the SVG: `python -I tools/make_icons.py` |
@@ -147,7 +154,7 @@ Lexie makes old Greek lexicon entries (Thayer's, as read on Blue Letter Bible) e
 - A `<textarea>` turns CRLF into LF, so a paste never has `\r`. Files read with `fetch` keep their CRLF.
 - BLB's footer says the text is Biblesoft's licensed electronic edition of Thayer, which is another reason BLB text is never committed.
 - Sense markers only count at the start of a line and in sequence (1, 2, 3…; a/α, b/β…), so "i. e." at the start of a line isn't read as a sense.
-- Scripts load with `?v=N` (now 38; `js/prefs.js` is in the `<head>` with the same `?v=`). **Bump `CACHE` in `sw.js` to match** (`lexie-v38`), so installed copies drop old files. The HTML pages can be cached too; add `?fresh=N` to the page address when testing. Bump N on every tag in `index.html` and `tests.html` whenever `js/` changes. The browser does cache them, even on the local server.
+- Scripts load with `?v=N` (now 40; `js/prefs.js` is in the `<head>` with the same `?v=`). **Bump `CACHE` in `sw.js` to match** (`lexie-v40`), so installed copies drop old files. The HTML pages can be cached too; add `?fresh=N` to the page address when testing. Bump N on every tag in `index.html` and `tests.html` whenever `js/` changes. The browser does cache them, even on the local server.
 - Thayer's head lists principal parts that may never occur in the NT (e.g. ἐτέλεσα), so those word cards honestly say "Not a New Testament form".
 - The pop-up's outside-click check uses `composedPath()`, because buttons inside a card (NET/KJV) redraw themselves before the click reaches the document.
 - Sense ids contain Greek letters (`sense-2-α`); link hashes come back URL-encoded, so decode them before `getElementById`.
@@ -161,13 +168,17 @@ Lexie makes old Greek lexicon entries (Thayer's, as read on Blue Letter Bible) e
 - Offline was tested by stopping the local server and reloading: the saved word opened and word forms loaded from the offline copy.
 - The Claude app's browser pane can't register service workers on external sites (bridging-terms fails the same way, "An unknown error occurred when fetching the script"), so the live install/offline check has to be done in a real browser (Chrome/Edge/phone). On localhost it registers fine.
 - The lemma is the first Greek word of the head, whatever follows it: G2097 starts `εὐαγγελίζω: 1 aorist …` (a colon), which showed as "Untitled entry" until 16 Dec. Saved entries without a lemma get one worked out again when listed.
-- Scripts and `CACHE` in `sw.js` are now v38 (a test checks that they match); data files forms/morph v2, lemmas v1. The Lexie logo/name in the top bar is a home link, lined up with the page content.
+- Scripts and `CACHE` in `sw.js` are now v40 (a test checks that they match); data files forms/morph v2, lemmas v1. The Lexie logo/name in the top bar is a home link, lined up with the page content.
 - **Sense levels** (since 16 Dec, from G2097): A. B. › I. II. (Roman) › 1. 2. › a. b. › α. β. › aa. bb. A marker nests under the nearest open higher level and must continue its siblings' sequence; a new top-level sequence can't start after other top-level meanings (so "A. V. …" at a line start stays text). Senses can start with A., I. or 1.
 - **Short meaning**: a plain "to …" definition in the head (`entry.definition`, e.g. G2097 "to bring good news, to announce glad tidings") wins over the first meaning's gloss; the forms table labels that row **Meaning**. "word: first form" in the head is split into two forms rows.
 - `samples/G2097.txt` (εὐαγγελίζω) is the second test entry.
 - Unbalanced brackets in a paste make the rest of that sense one row. No text is lost; it's just less split.
+- **Never reuse a version number after it has run in the browser:** the offline helper keeps `?v=N` files cache-first, so a file changed under the same N stays old (18 Dec 2026, v39 → v40). The helper also leaves `sw.js` itself alone, or a test reading it gets an old copy.
+- A sideways-scrolling row inside a CSS grid needs the column as `minmax(0, 1fr)`, or the row widens the whole page on phones.
+- Test the app in the browser pane without losing Luke's local saved words: copy the `lexie_` keys to a backup key first, and put them back afterwards.
 
 ## Change log
+- 18 Dec 2026: v40 (step 14a): tags with suggested topics, ⚑ reads wrongly, Home sort and tag chips, the Library page.
 - 18 Dec 2026: v38 (step 15): update notice ("Lexie was updated · Reload"); one reload is enough after an update.
 - 17 Dec 2026: v37 (step 13f): transliteration with the short meaning and At a glance, BLB links on word cards, notes from At a glance.
 - 17 Dec 2026: headword row centred: the word, Strong's badge and tick share one centre line (CSS only, still v36).

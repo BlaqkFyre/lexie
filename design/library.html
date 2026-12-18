@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lexie: Library, tags and Home (preview)</title>
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/svg+xml" href="../icons/favicon.svg?v=2">
+<style>
+  :root { --bg: #f6f1e4; --card: #fffdf8; --ink: #23201b; --muted: #6d665b; --line: #e2dccf;
+    --accent: #7a4b1e; --accent-soft: #f1e6d6; --accent-faint: #f8f1e7; --ok: #2f6b3a; --warn: #9a5a00;
+    --greek: #1f4e79; --greek-soft: #e8f0f8; --tag: #3d5f4a; --tag-soft: #e7efe8; --tag-line: #c4d6c8;
+    --serif: "Palatino Linotype", "Book Antiqua", Palatino, "Noto Serif", serif; --sans: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; }
+  [data-theme="dark"] { --bg: #1b1916; --card: #24211d; --ink: #ece6da; --muted: #a59d8f; --line: #3a352e;
+    --accent: #e0a96a; --accent-soft: #3a2f22; --accent-faint: #2c261f; --ok: #7fc28b; --warn: #f0b45a;
+    --greek: #a9cdf0; --greek-soft: #23303d; --tag: #a8d2b2; --tag-soft: #26332a; --tag-line: #3d5544; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #e9e6df; font-family: var(--sans); color: #23201b; line-height: 1.5; }
+  .about { max-width: 1000px; margin: 0 auto; padding: 1rem 1rem .4rem; font-size: .92rem; color: #4d473e; }
+  .about h1 { font-size: 1.2rem; margin: 0 0 .3rem; color: #23201b; }
+  .about ul { margin: .3rem 0; padding-left: 1.2rem; } .about li { margin: .1rem 0; }
+  .controls { display: flex; flex-wrap: wrap; gap: .4rem 1rem; align-items: center; margin: .6rem 0 0; }
+  .seg { display: inline-flex; border: 1px solid #cfc8ba; border-radius: 8px; overflow: hidden; background: #fff; }
+  .seg button { font: inherit; font-size: .85rem; border: 0; background: none; padding: .3rem .75rem; cursor: pointer; color: #4d473e; }
+  .seg button[aria-pressed="true"] { background: #7a4b1e; color: #fff; }
+  .ctl-label { font-size: .8rem; color: #6d665b; }
+
+  /* ---- the app frame ---- */
+  .frame { background: var(--bg); color: var(--ink); margin: .8rem auto 2rem; max-width: 1000px; border: 1px solid #d6cfbf; border-radius: 12px; overflow: hidden; min-height: 560px; }
+  .frame.phone { max-width: min(390px, 100%); }
+  .bar { display: flex; align-items: center; gap: .5rem; padding: .6rem 1rem; border-bottom: 1px solid var(--line); background: var(--bg); }
+  .bar img { width: 24px; height: 24px; }
+  .bar b { font-family: var(--serif); color: var(--accent); font-size: 1.3rem; }
+  .bar .tag-line { color: var(--muted); font-size: .85rem; }
+  .phone .bar .tag-line { display: none; }
+  .page { padding: 1rem; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: .75rem .9rem; }
+  .card-title { font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 700; margin: 0 0 .4rem; }
+  h2.sec { font-size: 1rem; margin: 1rem 0 .4rem; display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
+  h2.sec .grow { flex: 1; }
+  .btn { font: inherit; font-size: .85rem; padding: .3rem .75rem; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); cursor: pointer; }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--card); font-weight: 600; }
+  .link { font: inherit; color: var(--accent); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; }
+  select, input[type="search"], input[type="text"], input[type="date"] { font: inherit; font-size: .85rem; padding: .3rem .5rem; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); }
+  .muted { color: var(--muted); }
+  .small { font-size: .82rem; }
+
+  /* backup note (14b) */
+  .backup { display: flex; gap: .6rem; align-items: center; flex-wrap: wrap; padding: .5rem .8rem; border: 1px dashed var(--warn); border-radius: 10px; color: var(--ink); background: var(--accent-faint); font-size: .88rem; margin-bottom: .8rem; }
+  .backup .grow { flex: 1 1 14rem; }
+  .x { font: inherit; border: 0; background: none; color: var(--muted); cursor: pointer; min-width: 32px; min-height: 32px; }
+
+  /* tag chips and pills */
+  .chips { display: flex; gap: .35rem; flex-wrap: wrap; margin: .2rem 0 .5rem; }
+  .chips.scroll { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; scroll-behavior: smooth; margin: 0; padding: .1rem 0; }
+  .chips.scroll::-webkit-scrollbar { display: none; }
+  /* A row that slides sideways: arrows appear on the side that has more; tap them, or rest the mouse on them */
+  .slider { position: relative; margin: .2rem 0 .5rem; }
+  .slide-btn { position: absolute; top: 0; bottom: 0; z-index: 1; width: 2.6rem; display: flex; align-items: center; border: 0; padding: 0; cursor: pointer;
+    color: var(--accent); font: 700 1.3rem/1 var(--sans); }
+  .slide-btn span { display: grid; place-items: center; width: 1.7rem; height: 1.7rem; border-radius: 999px; background: var(--card);
+    border: 1px solid var(--line); box-shadow: 0 1px 6px rgba(0,0,0,.14); transition: transform .15s; }
+  .slide-btn:hover span, .slide-btn:focus-visible span { transform: scale(1.12); border-color: var(--accent); }
+  .slide-btn.prev { left: 0; justify-content: flex-start; background: linear-gradient(to right, var(--bg) 55%, transparent); }
+  .slide-btn.next { right: 0; justify-content: flex-end; background: linear-gradient(to left, var(--bg) 55%, transparent); }
+  .slide-btn[hidden] { display: none; }
+  .chip { font: inherit; font-size: .8rem; white-space: nowrap; padding: .2rem .65rem; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--ink); cursor: pointer; }
+  .chip[aria-pressed="true"] { background: var(--tag); border-color: var(--tag); color: var(--card); }
+  .chip .n { color: var(--muted); margin-left: .25rem; } .chip[aria-pressed="true"] .n { color: inherit; opacity: .8; }
+  .tags { display: inline-flex; gap: .25rem; flex-wrap: wrap; align-items: center; }
+  .tagpill { display: inline-flex; align-items: center; gap: .15rem; font-size: .72rem; padding: .02rem .5rem; border-radius: 999px; background: var(--tag-soft); color: var(--tag); border: 1px solid var(--tag-line); white-space: nowrap; }
+  .tagpill button { font: inherit; border: 0; background: none; color: inherit; padding: 0 0 0 .15rem; cursor: pointer; opacity: .7; }
+  .addtag { font: inherit; font-size: .72rem; padding: .02rem .5rem; border-radius: 999px; border: 1px dashed var(--tag-line); background: none; color: var(--tag); cursor: pointer; }
+
+  /* tag box */
+  .tagbox { position: relative; margin-top: .45rem; padding: .6rem .7rem; border: 1px solid var(--line); border-radius: 10px; background: var(--card); box-shadow: 0 4px 16px rgba(0,0,0,.1); max-width: 30rem; }
+  .tagbox input { width: 100%; }
+  .tagbox h4 { font-size: .68rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: .55rem 0 .25rem; }
+  .sugg { font: inherit; font-size: .78rem; padding: .1rem .6rem; border-radius: 999px; border: 1px solid var(--tag-line); background: var(--card); color: var(--tag); cursor: pointer; margin: 0 .2rem .25rem 0; }
+  .sugg.new { border-style: dashed; }
+
+  /* saved list (Home) */
+  .list { list-style: none; margin: 0; padding: 0; }
+  .item { display: flex; align-items: flex-start; gap: .5rem; border: 1px solid var(--line); border-radius: 10px; background: var(--card); padding: .55rem .75rem; margin: 0 0 .45rem; }
+  .item .main { flex: 1; min-width: 0; cursor: pointer; }
+  .w { font-family: var(--serif); font-size: 1.15rem; color: var(--greek); }
+  .meta { font-size: .78rem; color: var(--muted); margin-left: .35rem; }
+  .gloss { font-size: .88rem; margin: .05rem 0 .2rem; }
+  .tick { display: inline-flex; vertical-align: -.2rem; margin-left: .3rem; cursor: help; }
+  .tick svg { width: 1.05rem; height: 1.05rem; } .tick circle { fill: var(--ok); } .tick path { stroke: var(--card); }
+  .why { font-size: .76rem; color: var(--ok); margin: .1rem 0 0; }
+  .more { display: block; text-align: center; margin: .4rem 0 0; }
+  .home-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 1rem; align-items: start; }
+  .phone .home-grid { grid-template-columns: minmax(0, 1fr); }
+  .phone .home-grid .add { order: -1; }
+  textarea { width: 100%; min-height: 7rem; font: inherit; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); padding: .5rem; }
+
+  /* entry */
+  .head { text-align: left; }
+  .hw { display: flex; align-items: center; gap: .55rem; flex-wrap: wrap; }
+  .hw .w { font-size: 2rem; }
+  .badge { font-size: .8rem; padding: .1rem .5rem; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+  .flag { font: inherit; font-size: .8rem; border: 1px solid var(--line); border-radius: 999px; background: none; color: var(--muted); padding: .05rem .55rem; cursor: pointer; }
+  .flag[aria-pressed="true"] { color: var(--card); background: var(--warn); border-color: var(--warn); }
+  .sub { color: var(--muted); font-size: .9rem; }
+  .entry-tags { margin: .45rem 0 0; }
+  .family { margin: .7rem 0 0; font-size: .88rem; }
+  .family .rel { display: inline-flex; gap: .3rem; align-items: baseline; margin: .15rem .8rem .15rem 0; }
+  .family .rel .w { font-size: 1rem; }
+  .ghost { border: 1px dashed var(--line); border-radius: 10px; padding: .6rem .8rem; color: var(--muted); margin-top: .8rem; font-size: .88rem; }
+
+  /* library */
+  .lib-head { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: 0 0 .6rem; }
+  .lib-head h2 { margin: 0; font-size: 1.15rem; font-family: var(--serif); }
+  .lib-head .grow { flex: 1; }
+  .tools { display: flex; flex-wrap: wrap; gap: .45rem; align-items: center; margin: 0 0 .5rem; }
+  .tools input[type="search"] { flex: 1 1 12rem; }
+  .filters { display: flex; flex-wrap: wrap; gap: .4rem .9rem; align-items: center; font-size: .85rem; margin: 0 0 .6rem; }
+  .filters label { display: inline-flex; gap: .3rem; align-items: center; }
+  .lib-layout { display: grid; grid-template-columns: 12rem minmax(0, 1fr); gap: 1rem; align-items: start; }
+  .phone .lib-layout { grid-template-columns: minmax(0, 1fr); }
+  .side { position: sticky; top: .5rem; }
+  .side .chip { display: flex; justify-content: space-between; width: 100%; margin: 0 0 .3rem; border-radius: 8px; }
+  .phone .side { position: static; }
+  .phone .side .chip { display: inline-flex; width: auto; border-radius: 999px; }
+  .phone .side .chips-v { display: flex; gap: .35rem; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; scroll-behavior: smooth; }
+  .phone .side .chips-v::-webkit-scrollbar { display: none; }
+  .side .slider { margin: 0; }
+  .lib-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .2rem .6rem; border: 1px solid var(--line); border-radius: 10px; background: var(--card); padding: .55rem .75rem; margin: 0 0 .45rem; }
+  .lib-item .facts { font-size: .76rem; color: var(--muted); display: flex; gap: .7rem; flex-wrap: wrap; margin-top: .15rem; }
+  .lib-item .acts { display: flex; gap: .15rem; align-items: start; }
+  .lib-item .acts button { font: inherit; border: 0; background: none; color: var(--muted); cursor: pointer; min-width: 32px; min-height: 32px; border-radius: 6px; }
+  .lib-item .acts button:hover { background: var(--accent-faint); color: var(--accent); }
+  .lib-item .acts .on { color: var(--warn); }
+  .warnbox { grid-column: 1 / -1; border: 1px solid var(--warn); border-radius: 8px; padding: .5rem .7rem; font-size: .85rem; background: var(--accent-faint); }
+  .warnbox .row { display: flex; gap: .4rem; margin-top: .4rem; flex-wrap: wrap; }
+  .manage { margin: .8rem 0 0; }
+  .manage li { display: flex; gap: .5rem; align-items: center; margin: .2rem 0; font-size: .85rem; flex-wrap: wrap; }
+  .manage li .name { flex: 1 1 8rem; }
+  .manage ul { list-style: none; margin: 0; padding: 0; }
+  .empty { color: var(--muted); font-style: italic; padding: .6rem 0; }
+  .note14b { font-size: .7rem; font-weight: 700; letter-spacing: .04em; color: #fff; background: #8a7a5a; border-radius: 4px; padding: 0 .35rem; margin-left: .3rem; vertical-align: .1rem; }
+</style>
+</head>
+<body>
+<div class="about">
+  <h1>Library preview: tags, Home and the Library page</h1>
+  <p>A clickable mock with made-up saved words (nothing from Blue Letter Bible). Everything works here, but nothing is saved: reload to start again. Bits marked <span class="note14b">14b</span> come in the second build.</p>
+  <ul>
+    <li><b>Home:</b> tag chips filter the list (the ‹ › arrows slide the row: tap them, or rest the mouse on them), the sort menu orders it, each word shows its tags and a green tick instead of the date (hover or tap it). Only 8 words, then a link to the Library.</li>
+    <li><b>Entry:</b> tags under the headword. Try <b>+ Tag</b>: your recent tags first, then the starter topics; the box shows example tags (Galatians study, Peace …); type a new one and press Enter. ⚑ marks a word that reads wrongly. "Related words" is word families.</li>
+    <li><b>Library:</b> search, tags down the side (a row on phones), sort, filters (saved date, has my notes, ⚑), and on each line the tags, notes, family, ⚑ and ×. "Manage tags" renames, merges, deletes, or exports one tag.</li>
+  </ul>
+  <div class="controls">
+    <span class="seg" role="group" aria-label="Screen"><button data-view="home" aria-pressed="true">Home</button><button data-view="entry">Entry</button><button data-view="library">Library</button></span>
+    <span><span class="ctl-label">Width </span><span class="seg" role="group" aria-label="Width"><button data-w="pc" aria-pressed="true">PC</button><button data-w="phone">Phone</button></span></span>
+    <span><span class="ctl-label">Theme </span><span class="seg" role="group" aria-label="Theme"><button data-t="light" aria-pressed="true">Parchment</button><button data-t="dark">Lamplight</button></span></span>
+  </div>
+</div>
+
+<div class="frame" id="frame">
+  <div class="bar"><img src="../icons/favicon.svg?v=2" alt=""><b>Lexie</b><span class="tag-line">Greek lexicon companion</span></div>
+  <div class="page" id="page"></div>
+</div>
+
+<script src="../js/greek.js"></script>
+<script>
+(function () {
+  'use strict';
+  const DAY = 864e5, NOW = new Date(2026, 11, 18, 10).getTime();
+  const STARTER = ['Grace', 'Mercy', 'Love', 'Faith', 'Hope', 'Peace', 'Joy', 'Salvation', 'Redemption', 'Forgiveness', 'Repentance', 'Sin',
+    'Righteousness', 'Holiness', 'Spirit', 'Prayer', 'Worship', 'Gospel', 'Kingdom', 'Covenant', 'Law', 'Church', 'Resurrection', 'Judgement', 'OT', 'NT'];
+  // Made-up saved words: real NT words, short meanings in plain words (written for this preview).
+  const W = (lemma, strongs, gloss, tags, saved, opened, notes, extra) => Object.assign({ lemma, strongs, gloss, tags, savedAt: NOW - saved * DAY, openedAt: NOW - opened * DAY, notes, whole: true, flag: false, family: [] }, extra || {});
+  let words = [
+    W('εὐαγγελίζω', 'G2097', 'to bring good news, to announce glad tidings', ['Gospel', 'NT'], 1, 0.02, 2, { family: ['εὐαγγέλιον', 'προευαγγελίζομαι', 'εὐάγγελος'] }),
+    W('τελέω', 'G5055', 'to bring to a close, to finish, to end', ['John 19'], 2, 0.3, 3),
+    W('χάρις', 'G5485', 'grace, kindness, favour', ['Grace'], 6, 1),
+    W('εὐαγγέλιον', 'G2098', 'good news, the gospel', ['Gospel', 'NT'], 4, 2, 1, { family: ['εὐαγγελίζω', 'προευαγγελίζομαι'] }),
+    W('πίστις', 'G4102', 'faith, trust, faithfulness', ['Faith'], 9, 3),
+    W('ἀγάπη', 'G26', 'love', ['Love'], 12, 5, 1),
+    W('ἀφίημι', 'G863', 'to let go, to forgive, to leave', ['Forgiveness'], 20, 6, 0, { flag: true }),
+    W('σωτηρία', 'G4991', 'salvation, rescue, safety', ['Salvation'], 25, 8),
+    W('δικαιοσύνη', 'G1343', 'righteousness, justice', ['Righteousness'], 30, 9, 2),
+    W('ἐλπίς', 'G1680', 'hope, expectation', ['Hope'], 33, 15),
+    W('εἰρήνη', 'G1515', 'peace', ['Peace'], 40, 20),
+    W('μετάνοια', 'G3341', 'a change of mind, repentance', ['Repentance'], 41, 30, 0, { whole: null }),
+    W('κηρύσσω', 'G2784', 'to proclaim, to preach', ['Gospel'], 44, 31),
+    W('λόγος', 'G3056', 'word, message, reason', [], 50, 40, 1),
+    W('προευαγγελίζομαι', 'G4283', 'to announce good news beforehand', ['Gospel', 'OT'], 3, 2.5, 0, { family: ['εὐαγγελίζω', 'εὐαγγέλιον'] })
+  ];
+  const UNSAVED = { 'εὐάγγελος': { gloss: null, note: 'not a New Testament word' } };
+  let recent = ['Gospel', 'NT', 'Faith', 'Grace', 'John 19'];
+  const st = { view: 'home', homeTag: null, homeSort: 'opened', libTag: null, libSort: 'opened', q: '', date: 'any', from: '', to: '', notes: false, flagged: false,
+    openTagbox: null, confirmRemove: null, manage: false, backupShown: true, entry: 'εὐαγγελίζω', why: null };
+
+  const $ = s => document.querySelector(s);
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  const tr = w => (window.LexieGreek ? LexieGreek.transliterate(w) : '');
+  const dmy = t => { const d = new Date(t); return [d.getDate(), d.getMonth() + 1, d.getFullYear() % 100].map(n => String(n).padStart(2, '0')).join('/'); };
+  const byLemma = l => words.find(w => w.lemma === l);
+  const tagCounts = () => { const m = new Map(); for (const w of words) for (const t of w.tags) m.set(t, (m.get(t) || 0) + 1); return [...m].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])); };
+  const SORTS = { opened: ['Recently opened', (a, b) => b.openedAt - a.openedAt], saved: ['Recently saved', (a, b) => b.savedAt - a.savedAt],
+    greek: ['Greek A–Z', (a, b) => a.lemma.normalize('NFD').replace(/[̀-ͯ]/g, '').localeCompare(b.lemma.normalize('NFD').replace(/[̀-ͯ]/g, ''), 'el')],
+    strongs: ['Strong’s number', (a, b) => parseInt(a.strongs.slice(1)) - parseInt(b.strongs.slice(1))] };
+
+  function tickSvg() { return '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11"/><path d="M7 12.5l3.2 3.2L17 9" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>'; }
+  function tick(w, key) {
+    const b = el('button', 'tick x'); b.style.minWidth = b.style.minHeight = '0'; b.innerHTML = tickSvg();
+    b.title = 'Every word of the paste is shown · Saved ' + dmy(w.savedAt);
+    b.setAttribute('aria-label', b.title);
+    b.addEventListener('click', e => { e.stopPropagation(); st.why = st.why === key ? null : key; draw(); });
+    return b;
+  }
+  function sortSelect(key) {
+    const s = el('select'); s.setAttribute('aria-label', 'Sort');
+    for (const [k, [label]] of Object.entries(SORTS)) { const o = el('option', null, label); o.value = k; s.append(o); }
+    s.value = st[key]; s.addEventListener('change', () => { st[key] = s.value; draw(); });
+    return s;
+  }
+  function chipsRow(key, scroll) {
+    const row = el('div', 'chips' + (scroll ? ' scroll' : ''));
+    const mk = (label, val, n) => { const c = el('button', 'chip', label); if (n != null) c.append(el('span', 'n', n)); c.setAttribute('aria-pressed', String(st[key] === val));
+      c.addEventListener('click', () => { st[key] = st[key] === val ? null : val; draw(); }); return c; };
+    row.append(mk('All', null, words.length));
+    for (const [t, n] of tagCounts()) row.append(mk(t, t, n));
+    return row;
+  }
+  // Wrap a sideways row with ‹ › arrows, shown only on the side that has more to see.
+  // Tap an arrow to move most of a row's width; on a PC, resting the mouse on it slides the row along.
+  function slider(row) {
+    const wrap = el('div', 'slider');
+    const mk = (cls, label, glyph, dir) => {
+      const b = el('button', 'slide-btn ' + cls); b.type = 'button'; b.setAttribute('aria-label', label); b.hidden = true;
+      b.append(el('span', null, glyph));
+      b.addEventListener('click', () => row.scrollBy({ left: dir * row.clientWidth * .7 }));
+      let raf = 0, last = 0;
+      // About 300px a second, measured by the clock, so it's the same speed on any screen.
+      const glide = t => { row.style.scrollBehavior = 'auto'; if (last) row.scrollLeft += dir * Math.min(t - last, 50) * .3; last = t; raf = requestAnimationFrame(glide); };
+      const stop = () => { cancelAnimationFrame(raf); raf = 0; last = 0; row.style.scrollBehavior = ''; };
+      if (matchMedia('(hover: hover)').matches) { b.addEventListener('mouseenter', () => { if (!raf) raf = requestAnimationFrame(glide); }); b.addEventListener('mouseleave', stop); }
+      b.addEventListener('click', stop);
+      return b;
+    };
+    const prev = mk('prev', 'Show earlier tags', '‹', -1), next = mk('next', 'Show more tags', '›', 1);
+    const check = () => {
+      const max = row.scrollWidth - row.clientWidth;
+      prev.hidden = row.scrollLeft <= 2;
+      next.hidden = max <= 2 || row.scrollLeft >= max - 2;
+    };
+    row.addEventListener('scroll', check, { passive: true });
+    new ResizeObserver(check).observe(row);
+    wrap.append(prev, row, next);
+    requestAnimationFrame(check);
+    return wrap;
+  }
+  function tagsFor(w, where) {
+    const box = el('span', 'tags');
+    for (const t of w.tags) {
+      const p = el('span', 'tagpill', t);
+      if (where !== 'home') { const x = el('button', null, '×'); x.title = 'Remove the tag ' + t; x.setAttribute('aria-label', x.title);
+        x.addEventListener('click', e => { e.stopPropagation(); w.tags = w.tags.filter(z => z !== t); draw(); }); p.append(x); }
+      box.append(p);
+    }
+    if (where !== 'home') { const a = el('button', 'addtag', '+ Tag'); a.addEventListener('click', e => { e.stopPropagation(); st.openTagbox = st.openTagbox === w.lemma + where ? null : w.lemma + where; draw(); }); box.append(a); }
+    return box;
+  }
+  function addTag(w, t) {
+    t = t.trim().slice(0, 30); if (!t) return;
+    const same = [...tagCounts().map(x => x[0]), ...STARTER].find(x => x.toLowerCase() === t.toLowerCase()) || t;
+    if (!w.tags.some(x => x.toLowerCase() === same.toLowerCase())) w.tags.push(same);
+    recent = [same, ...recent.filter(x => x !== same)].slice(0, 8);
+  }
+  function tagbox(w) {
+    const box = el('div', 'tagbox');
+    const inp = el('input'); inp.type = 'text'; inp.placeholder = 'New tag, e.g. Galatians study';
+    // The example in the box changes every few seconds, to show what a tag can be.
+    const EXAMPLES = ['Galatians study', 'Peace', 'Sermon: John 3', 'Words for love', 'To review'];
+    let ex = 0;
+    const turn = setInterval(() => { if (!inp.isConnected) return clearInterval(turn); ex = (ex + 1) % EXAMPLES.length; inp.placeholder = 'New tag, e.g. ' + EXAMPLES[ex]; }, 2200); inp.maxLength = 30;
+    const sug = el('div');
+    const fill = () => {
+      sug.replaceChildren();
+      const q = inp.value.trim().toLowerCase();
+      const has = t => w.tags.some(x => x.toLowerCase() === t.toLowerCase());
+      const mine = [...new Set([...recent, ...tagCounts().map(x => x[0])])].filter(t => !has(t) && t.toLowerCase().includes(q));
+      const topics = STARTER.filter(t => !has(t) && !mine.includes(t) && t.toLowerCase().includes(q));
+      const pick = t => { const b = el('button', 'sugg', t); b.addEventListener('click', () => { addTag(w, t); st.openTagbox = null; draw(); }); return b; };
+      if (q && ![...mine, ...topics].some(t => t.toLowerCase() === q) && !has(inp.value.trim())) {
+        const n = el('button', 'sugg new', '+ New tag “' + inp.value.trim() + '”'); n.addEventListener('click', () => { addTag(w, inp.value); st.openTagbox = null; draw(); }); sug.append(n);
+      }
+      if (mine.length) { sug.append(el('h4', null, 'Your tags, most recent first')); mine.slice(0, 8).forEach(t => sug.append(pick(t))); }
+      if (topics.length) { sug.append(el('h4', null, 'Topics')); topics.forEach(t => sug.append(pick(t))); }
+    };
+    inp.addEventListener('input', fill);
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') { addTag(w, inp.value); st.openTagbox = null; draw(); } if (e.key === 'Escape') { st.openTagbox = null; draw(); } });
+    box.append(inp, sug); fill();
+    setTimeout(() => inp.focus(), 0);
+    return box;
+  }
+
+  /* ---------- Home ---------- */
+  function home(page) {
+    if (st.backupShown) {
+      const b = el('div', 'backup');
+      b.append(el('span', 'grow', 'Your words live only on this device. Last export: 34 days ago, and 6 words have changed since.'), el('button', 'btn primary', 'Export a copy'));
+      const tag = el('span', 'note14b', '14b'); b.append(tag);
+      const x = el('button', 'x', '✕'); x.title = 'Not now'; x.addEventListener('click', () => { st.backupShown = false; draw(); }); b.append(x);
+      page.append(b);
+    }
+    const grid = el('div', 'home-grid');
+    const left = el('div');
+    const cont = el('div', 'card'); cont.style.cursor = 'pointer';
+    cont.append(el('p', 'card-title', 'Continue reading'));
+    const last = [...words].sort(SORTS.opened[1])[0];
+    const cw = el('div'); cw.append(el('span', 'w', last.lemma)); cont.append(cw, el('div', 'small', last.strongs + ' · ' + last.gloss + ' →'));
+    cont.addEventListener('click', () => { st.entry = last.lemma; go('entry'); });
+    left.append(cont);
+    const add = el('div', 'add'); add.append(el('h2', 'sec', 'Add a new entry'), el('textarea')); add.querySelector('textarea').placeholder = 'Paste a Thayer’s entry here…';
+    const right = el('div');
+    const h = el('h2', 'sec'); h.append(el('span', 'grow', 'Saved words'), sortSelect('homeSort')); right.append(h);
+    right.append(slider(chipsRow('homeTag', true)));
+    const list = el('ul', 'list');
+    const shown = words.filter(w => !st.homeTag || w.tags.includes(st.homeTag)).sort(SORTS[st.homeSort][1]);
+    for (const w of shown.slice(0, 8)) {
+      const li = el('li', 'item'); const main = el('div', 'main');
+      const top = el('div'); top.append(el('span', 'w', w.lemma), el('span', 'meta', tr(w.lemma) + ' · ' + w.strongs));
+      if (w.whole) top.append(tick(w, 'h' + w.lemma));
+      main.append(top, el('div', 'gloss', w.gloss));
+      if (st.why === 'h' + w.lemma) main.append(el('p', 'why', 'Every word of the paste is shown · Saved ' + dmy(w.savedAt) + ' on this device'));
+      if (!w.whole) main.append(el('p', 'why muted', '(no tick yet: open it once and Lexie checks it)'));
+      main.append(tagsFor(w, 'home'));
+      main.addEventListener('click', () => { st.entry = w.lemma; go('entry'); });
+      const x = el('button', 'x', '×'); x.title = 'Remove ' + w.lemma;
+      li.append(main, x); list.append(li);
+    }
+    right.append(list);
+    const more = el('button', 'link more', shown.length > 8 ? 'All ' + shown.length + ' words' + (st.homeTag ? ' tagged ' + st.homeTag : '') + ' in the Library →' : 'Open the Library →');
+    more.addEventListener('click', () => { st.libTag = st.homeTag; go('library'); });
+    right.append(more);
+    left.append(add); grid.append(left, right); page.append(grid);
+  }
+
+  /* ---------- Entry ---------- */
+  function entry(page) {
+    const w = byLemma(st.entry) || words[0];
+    w.openedAt = NOW;
+    if (w.whole == null) w.whole = true;   // opening it runs the check
+    const head = el('div', 'head');
+    const hw = el('div', 'hw'); hw.append(el('span', 'w', w.lemma), el('span', 'badge', w.strongs));
+    if (w.whole !== false) hw.append(tick(w, 'e'));
+    const f = el('button', 'flag', '⚑'); f.title = w.flag ? 'Marked as reading wrongly (tap to clear)' : 'Mark: Lexie reads this entry wrongly'; f.setAttribute('aria-pressed', String(w.flag));
+    f.addEventListener('click', () => { w.flag = !w.flag; draw(); }); hw.append(f);
+    head.append(hw, el('div', 'sub', tr(w.lemma) + ' · 3 meanings · 50 verse references · Open on Blue Letter Bible ↗'));
+    if (st.why === 'e') head.append(el('p', 'why', 'Every word of the paste is shown · Saved ' + dmy(w.savedAt) + ' on this device'));
+    const tg = el('div', 'entry-tags'); tg.append(tagsFor(w, 'entry')); head.append(tg);
+    if (st.openTagbox === w.lemma + 'entry') head.append(tagbox(w));
+    if (w.family.length) {
+      const fam = el('div', 'family'); fam.append(el('b', null, 'Related words '), el('span', 'note14b', '14b'), el('br'));
+      for (const l of w.family) {
+        const r = el('span', 'rel'); r.append(el('span', 'w', l), el('span', 'meta', tr(l)));
+        const s = byLemma(l);
+        if (s) { const o = el('button', 'link', 'Open →'); o.addEventListener('click', () => { st.entry = l; draw(); }); r.append(el('span', 'small', '· ' + s.gloss), o); }
+        else if (UNSAVED[l]) r.append(el('span', 'small muted', '· ' + UNSAVED[l].note + ' (from “Comes from”)'));
+        else r.append(el('span', 'small muted', '· STEP: short gloss · Blue Letter Bible ↗'));
+        fam.append(r);
+      }
+      head.append(fam);
+    }
+    page.append(head);
+    page.append(el('div', 'ghost', 'At a glance, the forms table and the meanings follow here, as today.'));
+  }
+
+  /* ---------- Library ---------- */
+  function library(page) {
+    const hd = el('div', 'lib-head'); hd.append(el('h2', null, 'Library'), el('span', 'muted small', words.length + ' words'), el('span', 'grow'));
+    const exp = el('span', 'small muted', 'Last export: 34 days ago · '); const eb = el('button', 'link', 'Export all'); exp.append(eb, el('span', 'note14b', '14b'));
+    hd.append(exp); page.append(hd);
+
+    const tools = el('div', 'tools');
+    const q = el('input'); q.type = 'search'; q.placeholder = 'Search Greek, transliteration, G-number, meaning or tag'; q.value = st.q;
+    q.addEventListener('input', () => { st.q = q.value; drawList(); });
+    tools.append(q, sortSelect('libSort')); page.append(tools);
+
+    const fl = el('div', 'filters');
+    const ds = el('select'); ds.setAttribute('aria-label', 'Saved date');
+    for (const [v, l] of [['any', 'Saved: any time'], ['month', 'Saved this month'], ['earlier', 'Saved earlier'], ['range', 'Saved between…']]) { const o = el('option', null, l); o.value = v; ds.append(o); }
+    ds.value = st.date; ds.addEventListener('change', () => { st.date = ds.value; draw(); });
+    fl.append(ds);
+    if (st.date === 'range') {
+      const a = el('input'); a.type = 'date'; a.value = st.from; a.addEventListener('change', () => { st.from = a.value; drawList(); });
+      const b = el('input'); b.type = 'date'; b.value = st.to; b.addEventListener('change', () => { st.to = b.value; drawList(); });
+      const sp = el('span'); sp.append(a, ' to ', b); fl.append(sp);
+    }
+    const cb = (key, label) => { const l = el('label'); const c = el('input'); c.type = 'checkbox'; c.checked = st[key]; c.addEventListener('change', () => { st[key] = c.checked; drawList(); }); l.append(c, label); return l; };
+    fl.append(cb('notes', 'Has my notes'), cb('flagged', '⚑ Reads wrongly'));
+    page.append(fl);
+
+    const lay = el('div', 'lib-layout');
+    const side = el('div', 'side');
+    side.append(el('p', 'card-title', 'Tags'));
+    const cv = el('div', 'chips-v');
+    const mk = (label, val, n) => { const c = el('button', 'chip'); c.append(el('span', null, label), el('span', 'n', n)); c.setAttribute('aria-pressed', String(st.libTag === val));
+      c.addEventListener('click', () => { st.libTag = st.libTag === val ? null : val; draw(); }); return c; };
+    cv.append(mk('All words', null, words.length));
+    for (const [t, n] of tagCounts()) cv.append(mk(t, t, n));
+    const untagged = words.filter(w => !w.tags.length).length;
+    if (untagged) cv.append(mk('No tag yet', '__none', untagged));
+    side.append(slider(cv));
+    const mt = el('button', 'link small', st.manage ? 'Done managing tags' : 'Manage tags'); mt.style.marginTop = '.4rem';
+    mt.addEventListener('click', () => { st.manage = !st.manage; draw(); }); side.append(mt);
+    if (st.manage) side.append(manage());
+    const listBox = el('div'); listBox.id = 'libList';
+    lay.append(side, listBox); page.append(lay);
+    drawList();
+  }
+  function manage() {
+    const box = el('div', 'manage card'); const ul = el('ul');
+    for (const [t, n] of tagCounts()) {
+      const li = el('li'); li.append(el('span', 'name', t + ' (' + n + ')'));
+      const rn = el('button', 'link small', 'Rename');
+      rn.addEventListener('click', () => { const v = prompt('Rename the tag “' + t + '” to (an existing tag name merges the two):', t); if (!v || !v.trim()) return;
+        const nv = v.trim().slice(0, 30); for (const w of words) if (w.tags.includes(t)) { w.tags = w.tags.filter(x => x !== t); if (!w.tags.includes(nv)) w.tags.push(nv); }
+        recent = recent.map(x => x === t ? nv : x); if (st.libTag === t) st.libTag = nv; draw(); });
+      const del = el('button', 'link small', 'Delete');
+      del.addEventListener('click', () => { if (!confirm('Delete the tag “' + t + '”? The ' + n + ' words stay; only the tag is removed from them.')) return;
+        for (const w of words) w.tags = w.tags.filter(x => x !== t); recent = recent.filter(x => x !== t); if (st.libTag === t) st.libTag = null; draw(); });
+      const ex = el('button', 'link small', 'Export'); ex.title = 'Export just this tag’s words, as a study set';
+      ex.addEventListener('click', () => alert('In the app this downloads lexie-' + t.toLowerCase().replace(/\s+/g, '-') + '-2026-12-18.json with the ' + n + ' words tagged “' + t + '”. It imports like any Lexie export.'));
+      li.append(rn, del, ex, el('span', 'note14b', '14b')); ul.append(li);
+    }
+    box.append(ul); return box;
+  }
+  function drawList() {
+    const box = $('#libList'); if (!box) return; box.replaceChildren();
+    const q = st.q.trim().toLowerCase();
+    const monthStart = new Date(2026, 11, 1).getTime();
+    const shown = words.filter(w => {
+      if (st.libTag === '__none' ? w.tags.length : st.libTag && !w.tags.includes(st.libTag)) return false;
+      if (st.notes && !w.notes) return false;
+      if (st.flagged && !w.flag) return false;
+      if (st.date === 'month' && w.savedAt < monthStart) return false;
+      if (st.date === 'earlier' && w.savedAt >= monthStart) return false;
+      if (st.date === 'range') { if (st.from && w.savedAt < new Date(st.from).getTime()) return false; if (st.to && w.savedAt > new Date(st.to).getTime() + DAY) return false; }
+      if (q) { const hay = [w.lemma, tr(w.lemma), w.strongs, w.gloss, ...w.tags].join(' ').toLowerCase(); if (!hay.includes(q)) return false; }
+      return true;
+    }).sort(SORTS[st.libSort][1]);
+    if (!shown.length) { box.append(el('p', 'empty', 'No saved words match.')); return; }
+    for (const w of shown) {
+      const it = el('div', 'lib-item'); const main = el('div');
+      const top = el('div'); top.append(el('span', 'w', w.lemma), el('span', 'meta', tr(w.lemma) + ' · ' + w.strongs));
+      if (w.whole) top.append(tick(w, 'l' + w.lemma));
+      top.querySelector('.w').style.cursor = 'pointer'; top.querySelector('.w').addEventListener('click', () => { st.entry = w.lemma; go('entry'); });
+      main.append(top, el('div', 'gloss', w.gloss));
+      if (st.why === 'l' + w.lemma) main.append(el('p', 'why', 'Every word of the paste is shown · Saved ' + dmy(w.savedAt) + ' on this device'));
+      main.append(tagsFor(w, 'lib'));
+      if (st.openTagbox === w.lemma + 'lib') main.append(tagbox(w));
+      const facts = el('div', 'facts');
+      facts.append(el('span', null, 'saved ' + dmy(w.savedAt)), el('span', null, 'opened ' + (NOW - w.openedAt < DAY ? 'today' : dmy(w.openedAt))));
+      if (w.notes) facts.append(el('span', null, '✎ ' + w.notes + (w.notes === 1 ? ' note' : ' notes')));
+      if (w.family.length) { const f = el('span', null, 'family: ' + w.family.length); f.append(el('span', 'note14b', '14b')); facts.append(f); }
+      main.append(facts);
+      const acts = el('div', 'acts');
+      const fb = el('button', w.flag ? 'on' : '', '⚑'); fb.title = w.flag ? 'Reads wrongly (tap to clear)' : 'Mark: reads wrongly'; fb.addEventListener('click', () => { w.flag = !w.flag; drawList(); });
+      const rb = el('button', null, '×'); rb.title = 'Remove ' + w.lemma; rb.addEventListener('click', () => { st.confirmRemove = w.lemma; drawList(); });
+      acts.append(fb, rb);
+      it.append(main, acts);
+      if (st.confirmRemove === w.lemma) {
+        const wb = el('div', 'warnbox'); wb.append(el('div', null, 'Remove ' + w.lemma + ' (' + w.strongs + ') from this device? Its notes and tags go too, and this can’t be undone. Export first if you want a copy.'));
+        const row = el('div', 'row'); const yes = el('button', 'btn primary', 'Remove ' + w.lemma); const no = el('button', 'btn', 'Keep it');
+        yes.addEventListener('click', () => { words = words.filter(x => x !== w); st.confirmRemove = null; draw(); });
+        no.addEventListener('click', () => { st.confirmRemove = null; drawList(); });
+        row.append(yes, no); wb.append(row); it.append(wb);
+      }
+      box.append(it);
+    }
+  }
+
+  /* ---------- controls ---------- */
+  function go(v) { st.view = v; st.openTagbox = null; st.why = null; document.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === v))); draw(); }
+  function draw() { const page = $('#page'); page.replaceChildren(); ({ home, entry, library })[st.view](page); }
+  document.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click', () => go(b.dataset.view)));
+  document.querySelectorAll('[data-w]').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('[data-w]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    $('#frame').classList.toggle('phone', b.dataset.w === 'phone');
+  }));
+  document.querySelectorAll('[data-t]').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('[data-t]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    $('#frame').dataset.theme = b.dataset.t;
+  }));
+  draw();
+})();
+</script>
+</body>
+</html>

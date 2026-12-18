@@ -10,7 +10,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lexie</title>
 <meta name="description" content="Lexie: a reading companion for old Greek lexicon entries.">
-<script src="js/prefs.js?v=38"></script>
+<script src="js/prefs.js?v=40"></script>
 <style>
   /* ---------- Themes ----------
    * <html data-theme> is set by js/prefs.js before the page is drawn. Automatic = Parchment by day,
@@ -152,7 +152,7 @@
   .continue-word { font-family: var(--serif); font-size: 1.6rem; color: var(--greek); }
   .continue-meaning { font-family: var(--serif); color: var(--ink); }
   .continue-meaning::after { content: "  →"; color: var(--accent); }
-  .start-grid { display: grid; grid-template-columns: 1fr; gap: 1.4rem; }
+  .start-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.4rem; }
   @media (min-width: 900px) { .start-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; } }
   @media (max-width: 899px) { .start-grid .add { order: -1; } }
   .add h2 { margin: 0 0 .5rem; font-size: 1rem; }
@@ -277,6 +277,108 @@
   .changelog { padding-left: 1.1rem; }
   .changelog b { font-weight: 600; }
   .link-btn { font: inherit; color: var(--accent); background: none; border: 0; padding: 0; text-decoration: underline; cursor: pointer; }
+
+  /* ---------- Tags and the Library (step 14a) ---------- */
+  :root, [data-theme="parchment"] { --tag: #3d5f4a; --tag-soft: #e7efe8; --tag-line: #c4d6c8; }
+  [data-theme="lamplight"] { --tag: #a8d2b2; --tag-soft: #26332a; --tag-line: #3d5544; }
+  [data-theme="codex"] { --tag: #3d5f2a; --tag-soft: rgba(61, 95, 42, .1); --tag-line: rgba(61, 95, 42, .38); }
+  [data-theme="contrast"] { --tag: #00591f; --tag-soft: #e3f2e7; --tag-line: #00591f; }
+  .chips { display: flex; gap: .35rem; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; scroll-behavior: smooth; padding: .1rem 0; }
+  .chips::-webkit-scrollbar { display: none; }
+  .chip { font: inherit; font-size: .82rem; white-space: nowrap; padding: .2rem .7rem; border-radius: 999px; border: 1px solid var(--line);
+    background: var(--card); color: var(--ink); cursor: pointer; }
+  .chip:hover { border-color: var(--tag); }
+  .chip[aria-pressed="true"] { background: var(--tag); border-color: var(--tag); color: var(--card); }
+  .chip .n { color: var(--muted); margin-left: .3rem; font-size: .9em; }
+  .chip[aria-pressed="true"] .n { color: inherit; opacity: .8; }
+  /* A row that slides sideways: arrows appear on the side that has more; tap them, or rest the mouse on them */
+  .slider { position: relative; margin: .5rem 0 .3rem; min-width: 0; }
+  .slider[hidden] { display: none; }
+  .slide-btn { position: absolute; top: 0; bottom: 0; z-index: 1; width: 2.8rem; display: flex; align-items: center; border: 0; padding: 0;
+    cursor: pointer; color: var(--accent); font: 700 1.25rem/1 var(--sans); }
+  .slide-btn span { display: grid; place-items: center; width: 1.8rem; height: 1.8rem; border-radius: 999px; background: var(--card);
+    border: 1px solid var(--line); box-shadow: 0 1px 6px rgba(0,0,0,.14); transition: transform .15s; }
+  .slide-btn:hover span, .slide-btn:focus-visible span { transform: scale(1.12); border-color: var(--accent); }
+  .slide-btn.prev { left: 0; justify-content: flex-start; background: linear-gradient(to right, var(--bg) 55%, transparent); }
+  .slide-btn.next { right: 0; justify-content: flex-end; background: linear-gradient(to left, var(--bg) 55%, transparent); }
+  .slide-btn[hidden] { display: none; }
+  .tags { display: flex; flex-wrap: wrap; gap: .3rem; align-items: center; }
+  .tagpill { display: inline-flex; align-items: center; font-family: var(--sans); font-size: .75rem; line-height: 1.5; padding: 0 .55rem;
+    border-radius: 999px; background: var(--tag-soft); color: var(--tag); border: 1px solid var(--tag-line); white-space: nowrap; }
+  .tagpill button { font: inherit; border: 0; background: none; color: inherit; padding: 0 0 0 .25rem; margin-right: -.2rem; cursor: pointer; opacity: .75; }
+  .tagpill button:hover { opacity: 1; }
+  .addtag { font: inherit; font-family: var(--sans); font-size: .75rem; line-height: 1.5; padding: 0 .55rem; border-radius: 999px;
+    border: 1px dashed var(--tag-line); background: none; color: var(--tag); cursor: pointer; }
+  .addtag:hover { border-color: var(--tag); }
+  .tagbox { margin: .45rem 0 .2rem; padding: .6rem .7rem; border: 1px solid var(--line); border-radius: 10px; background: var(--card);
+    box-shadow: 0 4px 16px rgba(0,0,0,.1); max-width: 32rem; font-family: var(--sans); }
+  .tagbox-row { display: flex; gap: .4rem; }
+  .tagbox input { flex: 1; min-width: 0; font: inherit; font-size: .9rem; padding: .35rem .55rem; border: 1px solid var(--line); border-radius: 8px;
+    background: var(--card); color: var(--ink); }
+  .tagbox h4 { font-size: .68rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: .55rem 0 .25rem; }
+  .sugg { font: inherit; font-size: .8rem; padding: .1rem .6rem; border-radius: 999px; border: 1px solid var(--tag-line); background: var(--card);
+    color: var(--tag); cursor: pointer; margin: 0 .2rem .3rem 0; }
+  .sugg:hover { border-color: var(--tag); }
+  .sugg.new { border-style: dashed; font-weight: 600; }
+  .entry-tags { flex-basis: 100%; margin: .15rem 0 0; }
+  .entry-title .tagbox { flex-basis: 100%; }
+  .flag-btn { font: inherit; font-family: var(--sans); font-size: .8rem; border: 1px solid var(--line); border-radius: 999px; background: none;
+    color: var(--muted); padding: 0 .55rem; min-height: 1.6rem; cursor: pointer; position: relative; top: .12rem; }
+  .flag-btn:hover { color: var(--warn); border-color: var(--warn); }
+  .flag-btn[aria-pressed="true"] { color: var(--card); background: var(--warn); border-color: var(--warn); }
+  .saved-tick { display: inline-flex; align-self: center; border: 0; background: none; padding: 0; cursor: help; }
+  .saved-tick svg { width: 1.05rem; height: 1.05rem; } .saved-tick circle { fill: var(--ok); } .saved-tick path { stroke: var(--card); }
+  .saved-warn { color: var(--warn); font-size: .85rem; cursor: help; }
+  .saved-why { display: block; flex-basis: 100%; margin: 0; font-size: .8rem; color: var(--ok); }
+  .saved-why[hidden] { display: none; }
+  .saved-list .tags { flex-basis: 100%; margin-top: .1rem; }
+  .saved-sort, .lib-select { font: inherit; font-size: .85rem; padding: .3rem .5rem; border: 1px solid var(--line); border-radius: 8px;
+    background: var(--card); color: var(--ink); }
+  .saved-more { text-align: center; margin: .3rem 0 0; }
+
+  /* Library page (#library) */
+  .lib-head { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: 0 0 .7rem; }
+  .lib-head h2 { margin: 0; font-family: var(--serif); font-size: 1.4rem; }
+  .lib-head .grow { flex: 1; }
+  .lib-tools { display: flex; flex-wrap: wrap; gap: .45rem; align-items: center; margin: 0 0 .5rem; }
+  .lib-tools input[type="search"] { flex: 1 1 14rem; font: inherit; padding: .4rem .6rem; border: 1px solid var(--line); border-radius: 8px;
+    background: var(--card); color: var(--ink); }
+  .lib-filters { display: flex; flex-wrap: wrap; gap: .4rem .9rem; align-items: center; font-size: .88rem; margin: 0 0 .8rem; }
+  .lib-filters label { display: inline-flex; gap: .35rem; align-items: center; cursor: pointer; }
+  .lib-filters input[type="date"] { font: inherit; font-size: .85rem; padding: .25rem .4rem; border: 1px solid var(--line); border-radius: 8px;
+    background: var(--card); color: var(--ink); }
+  .lib-layout { display: grid; grid-template-columns: 13rem minmax(0, 1fr); gap: 1.2rem; align-items: start; }
+  .lib-side { position: sticky; top: 4.5rem; }
+  .lib-side .card-title { margin: 0 0 .4rem; }
+  .lib-side .chips { flex-direction: column; overflow: visible; }
+  .lib-side .chip { display: flex; justify-content: space-between; border-radius: 8px; text-align: left; white-space: normal; }
+  .lib-side .slider { margin: 0; }
+  .lib-manage { margin: .8rem 0 0; padding: .6rem .7rem; font-size: .85rem; }
+  .lib-manage ul { list-style: none; margin: 0; padding: 0; }
+  .lib-manage li { display: flex; flex-wrap: wrap; gap: .2rem .6rem; align-items: center; padding: .2rem 0; border-bottom: 1px solid var(--line); }
+  .lib-manage li:last-child { border-bottom: 0; }
+  .lib-manage .name { flex: 1 1 8rem; }
+  .lib-count { color: var(--muted); font-size: .9rem; }
+  .lib-list { list-style: none; margin: 0; padding: 0; }
+  .lib-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .2rem .6rem; border: 1px solid var(--line); border-radius: 10px;
+    background: var(--card-bg); padding: .6rem .8rem; margin: 0 0 .5rem; }
+  .lib-word { display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem .6rem; }
+  .lib-word .saved-open { flex: none; padding: 0; }
+  .lib-item .saved-meaning { display: block; margin: .05rem 0 .3rem; }
+  .lib-facts { display: flex; flex-wrap: wrap; gap: .1rem .8rem; font-size: .78rem; color: var(--muted); margin-top: .3rem; }
+  .lib-acts { display: flex; align-items: start; }
+  .lib-acts button { font: inherit; border: 0; background: none; color: var(--muted); cursor: pointer; min-width: 36px; min-height: 36px; border-radius: 8px; }
+  .lib-acts button:hover { background: var(--accent-faint); color: var(--accent); }
+  .lib-acts .on { color: var(--warn); }
+  .lib-confirm { grid-column: 1 / -1; border: 1px solid var(--warn); border-radius: 8px; padding: .55rem .7rem; font-size: .88rem; background: var(--accent-faint); }
+  .lib-confirm .row { display: flex; gap: .4rem; margin-top: .45rem; flex-wrap: wrap; }
+  .lib-empty { color: var(--muted); font-style: italic; }
+  @media (max-width: 760px) {
+    .lib-layout { grid-template-columns: minmax(0, 1fr); gap: .6rem; }
+    .lib-side { position: static; }
+    .lib-side .chips { flex-direction: row; overflow-x: auto; }
+    .lib-side .chip { display: inline-flex; border-radius: 999px; white-space: nowrap; }
+  }
 
   /* Update notice: a strip under the pinned bar when a newer Lexie has arrived */
   .update-note { display: flex; align-items: center; justify-content: center; gap: .7rem; flex-wrap: wrap;
@@ -629,7 +731,7 @@
     <div class="set-actions">
       <button id="exportBtn" class="btn small" type="button" title="Download all saved words as a file">Export</button>
       <button id="importBtn" class="btn small" type="button" title="Open a Lexie export file (or .txt entries)">Import</button>
-      <button class="btn small" type="button" disabled title="Tags, filters and removing words: the next step">Library (coming next)</button>
+      <button id="libraryBtn" class="btn small" type="button" title="All your words, with tags, filters and search">Library</button>
     </div>
     <p class="hint">Saved words stay on this device. Export keeps a copy, or moves them to another device (Import there).</p>
     <p id="settingsMsg" class="status" role="status"></p>
@@ -665,9 +767,16 @@
       <div id="savedPanel" class="saved">
         <div class="saved-head">
           <h2>Saved words</h2>
+          <span class="saved-actions">
+            <label class="sr-only" for="savedSort">Sort saved words</label>
+            <select id="savedSort" class="saved-sort"></select>
+            <button id="libOpenBtn" class="btn small" type="button" title="All your words, with tags, filters and search">Library</button>
+          </span>
         </div>
         <input id="savedFilter" class="saved-filter" type="search" placeholder="Find a saved word (Greek, transliteration or G-number)" hidden>
+        <div id="homeTags"></div>
         <ul id="savedList" class="saved-list"></ul>
+        <p id="savedMore" class="saved-more" hidden><button id="savedMoreBtn" class="link-btn" type="button"></button></p>
         <p id="savedEmpty" class="hint">Nothing saved yet. Every entry you show is kept here, on this device.</p>
       </div>
 
@@ -709,6 +818,45 @@
     </div>
   </section>
 
+  <section id="library" class="library" hidden aria-labelledby="libTitle">
+    <div class="lib-head">
+      <h2 id="libTitle">Library</h2>
+      <span id="libCount" class="lib-count"></span>
+      <span class="grow"></span>
+      <button id="libStartBtn" class="btn" type="button">⌂ Start</button>
+    </div>
+    <div class="lib-tools">
+      <label class="sr-only" for="libSearch">Search saved words</label>
+      <input id="libSearch" type="search" placeholder="Search: Greek, transliteration, G-number, meaning or tag">
+      <label class="sr-only" for="libSort">Sort</label>
+      <select id="libSort" class="lib-select"></select>
+    </div>
+    <div class="lib-filters">
+      <label class="sr-only" for="libDate">Saved date</label>
+      <select id="libDate" class="lib-select">
+        <option value="any">Saved: any time</option>
+        <option value="month">Saved this month</option>
+        <option value="earlier">Saved before this month</option>
+        <option value="range">Saved between…</option>
+      </select>
+      <span id="libRange" hidden><input id="libFrom" type="date" aria-label="From"> to <input id="libTo" type="date" aria-label="To"></span>
+      <label><input id="libNotes" type="checkbox"> Has my notes</label>
+      <label><input id="libFlagged" type="checkbox"> ⚑ Reads wrongly</label>
+    </div>
+    <div class="lib-layout">
+      <div class="lib-side">
+        <p class="card-title">Tags</p>
+        <div id="libTags"></div>
+        <button id="libManageBtn" class="link-btn" type="button" hidden>Manage tags</button>
+        <div id="libManage" class="card lib-manage" hidden></div>
+      </div>
+      <div>
+        <ul id="libList" class="lib-list"></ul>
+        <p id="libEmpty" class="lib-empty" hidden>No saved words match.</p>
+      </div>
+    </div>
+  </section>
+
   <button id="toTop" class="to-top" type="button" hidden title="Back to the top" aria-label="Back to the top of the entry">↑ Top</button>
 
   <div class="foot">
@@ -742,17 +890,18 @@
   </div>
 </main>
 
-<script src="js/parse.js?v=38"></script>
-<script src="js/greek.js?v=38"></script>
-<script src="js/glossary.js?v=38"></script>
-<script src="js/tokens.js?v=38"></script>
-<script src="js/layout.js?v=38"></script>
-<script src="js/forms.js?v=38"></script>
-<script src="js/meaning.js?v=38"></script>
-<script src="js/verses.js?v=38"></script>
-<script src="js/pop.js?v=38"></script>
-<script src="js/render.js?v=38"></script>
-<script src="js/store.js?v=38"></script>
-<script src="js/app.js?v=38"></script>
+<script src="js/parse.js?v=40"></script>
+<script src="js/greek.js?v=40"></script>
+<script src="js/glossary.js?v=40"></script>
+<script src="js/tokens.js?v=40"></script>
+<script src="js/layout.js?v=40"></script>
+<script src="js/forms.js?v=40"></script>
+<script src="js/meaning.js?v=40"></script>
+<script src="js/verses.js?v=40"></script>
+<script src="js/pop.js?v=40"></script>
+<script src="js/render.js?v=40"></script>
+<script src="js/store.js?v=40"></script>
+<script src="js/library.js?v=40"></script>
+<script src="js/app.js?v=40"></script>
 </body>
 </html>

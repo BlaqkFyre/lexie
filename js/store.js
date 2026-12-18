@@ -6,6 +6,11 @@
  * notes: your own one-line summaries, by meaning (key = the sense path, e.g. "2-α").
  * pick: which short meaning to show: none (Default: Thayer, or STEP's gloss as a fallback),
  *   { type: 'note' } (your first note) or { type: 'sense', key: '2-α' } (a meaning you picked).
+ * tags: your own tags (a word can have several; a "folder" is just a tag). Up to 20, each up to
+ *   30 characters, no two the same ignoring case.
+ * flag: true when you marked the entry as reading wrongly (⚑), to add to samples/ later.
+ * openedAt: when you last opened it (for "Recently opened"); whole: did the last check find every
+ *   word of the paste shown (true / false), or null before it's been opened since this was added.
  * Imported files are untrusted: every field is checked, and anything odd is skipped.
  */
 (function (global) {
@@ -26,6 +31,29 @@
     }
     return out;
   }
+
+  const MAX_TAGS = 20, MAX_TAG = 30;
+  /** One tag, tidied: spaces collapsed, no control characters, at most 30 characters; '' if nothing is left. */
+  function cleanTag(t) {
+    if (typeof t !== 'string') return '';
+    return t.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, MAX_TAG).trim();
+  }
+  /** A word's tags: tidy, no repeats (ignoring case), at most 20. */
+  function cleanTags(list) {
+    const out = [], seen = new Set();
+    if (!Array.isArray(list)) return out;
+    for (const x of list) {
+      const t = cleanTag(x);
+      const k = t.toLocaleLowerCase();
+      if (!t || seen.has(k)) continue;
+      seen.add(k);
+      out.push(t);
+      if (out.length >= MAX_TAGS) break;
+    }
+    return out;
+  }
+  const cleanTime = t => (Number.isFinite(t) && t > 0 ? Math.min(t, Date.now()) : null);
+  const cleanWhole = w => (w === true || w === false ? w : null);
 
   /** Keep only a well-formed pick, else none (Default). */
   function cleanPick(p) {
@@ -54,7 +82,8 @@
     }
 
     /** Build a clean record from pasted text: only raw and the dates come from outside. */
-    function record(raw, id, savedAt, updatedAt, notes, pick) {
+    function record(raw, id, savedAt, updatedAt, notes, pick, extra) {
+      const x = extra || {};
       const entry = LexieParse.parseEntry(raw);
       const strongs = entry.strongs && RE_STRONGS.test(entry.strongs) ? entry.strongs : null;
       return {
@@ -66,7 +95,11 @@
         savedAt,
         updatedAt,
         notes: cleanNotes(notes),
-        pick: cleanPick(pick)
+        pick: cleanPick(pick),
+        tags: cleanTags(x.tags),
+        flag: x.flag === true,
+        openedAt: cleanTime(x.openedAt),
+        whole: cleanWhole(x.whole)
       };
     }
 
@@ -118,6 +151,9 @@
         rec.savedAt = all[i].savedAt;
         rec.notes = cleanNotes(all[i].notes);
         rec.pick = cleanPick(all[i].pick);
+        rec.tags = cleanTags(all[i].tags);
+        rec.flag = all[i].flag === true;
+        rec.openedAt = cleanTime(all[i].openedAt);
         all[i] = rec;
       } else {
         all.push(rec);
@@ -152,6 +188,109 @@
       return withMeaning(e);
     }
 
+    /** Change one saved entry (fn edits it in place); returns it, or null if it isn't there. */
+    function change(id, fn, touch) {
+      const all = read();
+      const e = all.find(x => x.id === id);
+      if (!e) return null;
+      fn(e);
+      if (touch !== false) e.updatedAt = Date.now();
+      write(all);
+      return withMeaning(e);
+    }
+
+    /** Your tags for a word (tidied). Each new tag also goes to the front of your recent tags. */
+    function setTags(id, tags) {
+      const clean = cleanTags(tags);
+      const r = change(id, e => {
+        const had = new Set(cleanTags(e.tags).map(t => t.toLocaleLowerCase()));
+        e.tags = clean;
+        for (const t of clean) if (!had.has(t.toLocaleLowerCase())) useTag(t);
+      });
+      return r;
+    }
+    function addTag(id, tag) {
+      const t = cleanTag(tag);
+      if (!t) return get(id);
+      // Use the spelling of a tag you already have ("grace" joins "Grace").
+      const same = tagCounts().map(x => x[0]).find(x => x.toLocaleLowerCase() === t.toLocaleLowerCase()) || t;
+      const e = get(id);
+      return e ? setTags(id, [...(e.tags || []), same]) : null;
+    }
+    function removeTag(id, tag) {
+      const e = get(id);
+      return e ? setTags(id, (e.tags || []).filter(t => t !== tag)) : null;
+    }
+    /** ⚑ Reads wrongly. */
+    function setFlag(id, on) { return change(id, e => { e.flag = on === true; }); }
+    /** Opened just now; whole = the check found every word of the paste shown. Doesn't count as a change. */
+    function markOpened(id, whole) {
+      return change(id, e => { e.openedAt = Date.now(); e.whole = cleanWhole(whole); }, false);
+    }
+
+    /** Every tag in use with how many words have it: [[tag, count]], most used first. */
+    function tagCounts() {
+      const m = new Map();
+      for (const e of read()) for (const t of cleanTags(e.tags)) m.set(t, (m.get(t) || 0) + 1);
+      return [...m].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+    }
+    /** Your tags, most recently used first (only ones still in use). */
+    function recentTags() {
+      const inUse = new Set(tagCounts().map(x => x[0]));
+      let r = [];
+      try { r = JSON.parse(storage.getItem(KEY + '_tags') || '[]'); } catch (_) { r = []; }
+      return (Array.isArray(r) ? r : []).filter(t => typeof t === 'string' && inUse.has(t));
+    }
+    function useTag(t) {
+      let r = [];
+      try { r = JSON.parse(storage.getItem(KEY + '_tags') || '[]'); } catch (_) { r = []; }
+      if (!Array.isArray(r)) r = [];
+      r = [t, ...r.filter(x => x !== t)].slice(0, 40);
+      try { storage.setItem(KEY + '_tags', JSON.stringify(r)); } catch (_) {}
+    }
+    function renameRecent(from, to) {
+      let r = [];
+      try { r = JSON.parse(storage.getItem(KEY + '_tags') || '[]'); } catch (_) { r = []; }
+      if (!Array.isArray(r)) return;
+      r = [...new Set(r.map(x => (x === from ? to : x)).filter(x => x))];
+      try { storage.setItem(KEY + '_tags', JSON.stringify(r)); } catch (_) {}
+    }
+
+    /** Rename a tag on every word. Renaming to a tag you already have merges the two. Returns how many words changed. */
+    function renameTag(from, to) {
+      const t = cleanTag(to);
+      if (!t || t === from) return 0;
+      const all = read();
+      const existing = tagCounts().map(x => x[0]).find(x => x !== from && x.toLocaleLowerCase() === t.toLocaleLowerCase());
+      const name = existing || t;
+      let n = 0;
+      for (const e of all) {
+        const tags = cleanTags(e.tags);
+        if (!tags.includes(from)) continue;
+        e.tags = cleanTags(tags.map(x => (x === from ? name : x)));
+        e.updatedAt = Date.now();
+        n++;
+      }
+      if (n) write(all);
+      renameRecent(from, name);
+      return n;
+    }
+    /** Take a tag off every word (the words stay). Returns how many words changed. */
+    function deleteTag(tag) {
+      const all = read();
+      let n = 0;
+      for (const e of all) {
+        const tags = cleanTags(e.tags);
+        if (!tags.includes(tag)) continue;
+        e.tags = tags.filter(x => x !== tag);
+        e.updatedAt = Date.now();
+        n++;
+      }
+      if (n) write(all);
+      renameRecent(tag, null);
+      return n;
+    }
+
     /** The saved entry for a Strong's number ("G2424G" also finds "G2424"), or null. */
     function byStrongs(strongs) {
       if (!strongs) return null;
@@ -178,7 +317,8 @@
       for (const e of data.entries.slice(0, MAX_ENTRIES)) {
         if (!valid(e)) { out.skipped++; continue; }
         const rec = record(e.raw, /^[A-Za-z0-9_-]{1,40}$/.test(e.id) ? e.id : null,
-          Math.min(e.savedAt, Date.now()), Math.min(e.updatedAt, Date.now()), e.notes, e.pick);
+          Math.min(e.savedAt, Date.now()), Math.min(e.updatedAt, Date.now()), e.notes, e.pick,
+          { tags: e.tags, flag: e.flag, openedAt: e.openedAt, whole: e.whole });
         const i = all.findIndex(x => x.id === rec.id || x.raw === rec.raw);
         if (i < 0) { all.push(rec); out.added++; }
         else if (rec.updatedAt > all[i].updatedAt) { rec.id = all[i].id; all[i] = rec; out.updated++; }
@@ -188,7 +328,9 @@
       return out;
     }
 
-    return { list, get, save, setNote, setPick, byStrongs, remove, exportJSON, importJSON, setLast, last, KEY, noteKey: path => path.join('-') };
+    return { list, get, save, setNote, setPick, byStrongs, remove, exportJSON, importJSON, setLast, last,
+      setTags, addTag, removeTag, setFlag, markOpened, tagCounts, recentTags, renameTag, deleteTag,
+      KEY, noteKey: path => path.join('-') };
   }
 
   let store = null;
@@ -201,5 +343,5 @@
     return `${two(d.getDate())}/${two(d.getMonth() + 1)}/${two(d.getFullYear() % 100)}`;
   }
 
-  global.LexieStore = Object.assign(store || {}, { create, shortDate });
+  global.LexieStore = Object.assign(store || {}, { create, shortDate, cleanTag, cleanTags, MAX_TAGS, MAX_TAG });
 })(window);

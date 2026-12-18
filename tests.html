@@ -20,18 +20,19 @@
 <ul id="list"></ul>
 <div id="sandbox"></div>
 
-<script src="js/prefs.js?v=38"></script>
-<script src="js/parse.js?v=38"></script>
-<script src="js/greek.js?v=38"></script>
-<script src="js/glossary.js?v=38"></script>
-<script src="js/tokens.js?v=38"></script>
-<script src="js/layout.js?v=38"></script>
-<script src="js/forms.js?v=38"></script>
-<script src="js/meaning.js?v=38"></script>
-<script src="js/verses.js?v=38"></script>
-<script src="js/pop.js?v=38"></script>
-<script src="js/render.js?v=38"></script>
-<script src="js/store.js?v=38"></script>
+<script src="js/prefs.js?v=40"></script>
+<script src="js/parse.js?v=40"></script>
+<script src="js/greek.js?v=40"></script>
+<script src="js/glossary.js?v=40"></script>
+<script src="js/tokens.js?v=40"></script>
+<script src="js/layout.js?v=40"></script>
+<script src="js/forms.js?v=40"></script>
+<script src="js/meaning.js?v=40"></script>
+<script src="js/verses.js?v=40"></script>
+<script src="js/pop.js?v=40"></script>
+<script src="js/render.js?v=40"></script>
+<script src="js/store.js?v=40"></script>
+<script src="js/library.js?v=40"></script>
 <script>
 (async function () {
   'use strict';
@@ -411,13 +412,13 @@
   /* ---------- Walk-through step 13: Settings ---------- */
   test('settings: defaults, saved and read back, bad values ignored', () => {
     const st = LexiePrefs.create(memory());
-    eq(st.get(), { theme: 'auto', font: 'book', size: 'm', say: 'both', forms: 'folded' }, 'defaults');
+    eq(st.get(), { theme: 'auto', font: 'book', size: 'm', say: 'both', forms: 'folded', sort: 'opened' }, 'defaults');
     st.set('theme', 'codex'); st.set('size', 'l');
     eq([st.get().theme, st.get().size], ['codex', 'l'], 'saved');
     st.set('theme', 'neon'); st.set('nonsense', 'x');
     eq(st.get().theme, 'codex', 'unknown value ignored');
     const bad = memory(); bad.setItem('lexie_prefs_v1', '{"theme":"<b>","font":"times","size":7}');
-    eq(LexiePrefs.create(bad).get(), { theme: 'auto', font: 'times', size: 'm', say: 'both', forms: 'folded' }, 'checked on load');
+    eq(LexiePrefs.create(bad).get(), { theme: 'auto', font: 'times', size: 'm', say: 'both', forms: 'folded', sort: 'opened' }, 'checked on load');
     const broken = memory(); broken.setItem('lexie_prefs_v1', 'not json');
     eq(LexiePrefs.create(broken).get().theme, 'auto', 'unreadable falls back');
   });
@@ -498,6 +499,112 @@
     st.save(BASIC.replace('a test head line', 'an edited head line'));
     eq(st.list().length, 1, 'still one entry');
     ok(st.get('G0000').raw.includes('edited'), 'newest text kept');
+  });
+  test('tags: tidied, no repeats ignoring case, at most 20 of 30 characters', () => {
+    eq(LexieStore.cleanTag('  Galatians   study \n'), 'Galatians study', 'spaces tidied');
+    eq(LexieStore.cleanTag('x'.repeat(40)).length, 30, 'cut at 30');
+    eq(LexieStore.cleanTags(['Grace', 'grace', ' ', 42, 'Love']), ['Grace', 'Love'], 'repeats and junk dropped');
+    eq(LexieStore.cleanTags(Array.from({ length: 30 }, (_, i) => 't' + i)).length, 20, 'at most 20');
+  });
+  test('tags: add, remove, counts, recent; saving again keeps them', () => {
+    const st = LexieStore.create(memory());
+    st.save(BASIC); st.save(NOSENSE);
+    const other = st.list().find(e => e.id !== 'G0000').id;
+    st.addTag('G0000', 'Grace'); st.addTag('G0000', 'John 19'); st.addTag(other, 'grace');
+    eq(st.get(other).tags, ['Grace'], 'a tag you have keeps its spelling');
+    eq(st.tagCounts(), [['Grace', 2], ['John 19', 1]], 'counts, most used first');
+    eq(st.recentTags(), ['Grace', 'John 19'], 'most recently used first');
+    st.removeTag('G0000', 'John 19');
+    eq(st.get('G0000').tags, ['Grace'], 'removed');
+    eq(st.recentTags(), ['Grace'], 'a tag no word has is not offered as recent');
+    st.save(BASIC.replace('a test head line', 'an edited head line'));
+    eq(st.get('G0000').tags, ['Grace'], 'kept when the entry is saved again');
+  });
+  test('tags: rename merges, delete keeps the words', () => {
+    const st = LexieStore.create(memory());
+    st.save(BASIC); st.save(NOSENSE);
+    const other = st.list().find(e => e.id !== 'G0000').id;
+    st.setTags('G0000', ['gospel', 'Grace']); st.setTags(other, ['Gospel study']);
+    eq(st.renameTag('gospel', 'Gospel study'), 1, 'one word renamed');
+    eq(st.get('G0000').tags, ['Gospel study', 'Grace'], 'merged into the tag you had');
+    eq(st.tagCounts()[0], ['Gospel study', 2], 'now on both words');
+    eq(st.deleteTag('Gospel study'), 2, 'taken off two words');
+    eq(st.list().length, 2, 'the words stay');
+    eq(st.tagCounts(), [['Grace', 1]], 'only Grace left');
+  });
+  test('flag and opened: ⚑ saved; opening isn\'t counted as a change', () => {
+    const st = LexieStore.create(memory());
+    st.save(BASIC);
+    eq(st.get('G0000').whole, null, 'not checked yet');
+    const before = st.get('G0000').updatedAt;
+    st.markOpened('G0000', true);
+    const e = st.get('G0000');
+    ok(e.openedAt > 0 && e.whole === true, 'opened and checked');
+    eq(e.updatedAt, before, 'opening doesn\'t change the saved date');
+    eq(st.setFlag('G0000', true).flag, true, 'flagged');
+    eq(st.setFlag('G0000', false).flag, false, 'cleared');
+  });
+  test('tags and ⚑ go with Export and Import, checked; older files still import', () => {
+    const a = LexieStore.create(memory());
+    a.save(BASIC); a.setTags('G0000', ['Grace', 'NT']); a.setFlag('G0000', true); a.markOpened('G0000', true);
+    const b = LexieStore.create(memory());
+    b.importJSON(a.exportJSON());
+    const e = b.get('G0000');
+    eq([e.tags, e.flag, e.whole], [['Grace', 'NT'], true, true], 'carried over');
+    const bad = JSON.parse(a.exportJSON());
+    Object.assign(bad.entries[0], { tags: ['ok', { x: 1 }, 'OK', 'z'.repeat(99)], flag: 'yes', whole: 'maybe', openedAt: 'soon' });
+    const c = LexieStore.create(memory());
+    c.importJSON(JSON.stringify(bad));
+    const f = c.get('G0000');
+    eq([f.tags, f.flag, f.whole, f.openedAt], [['ok', 'z'.repeat(30)], false, null, null], 'odd values tidied or dropped');
+    const old = JSON.parse(a.exportJSON());
+    for (const k of ['tags', 'flag', 'openedAt', 'whole']) delete old.entries[0][k];
+    const d = LexieStore.create(memory());
+    eq(d.importJSON(JSON.stringify(old)).added, 1, 'an export from before tags imports');
+    eq([d.get('G0000').tags, d.get('G0000').flag], [[], false], 'with no tags and no flag');
+  });
+  test('library: sorting (opened, saved, Greek A–Z, Strong\'s)', () => {
+    // updatedAt is later than everything: a tag or note added later mustn't count as "opened".
+    const W = (lemma, strongs, savedAt, openedAt) => ({ lemma, strongs, savedAt, updatedAt: 1000, openedAt });
+    const list = [W('τελέω', 'G5055', 3, 30), W('ἀγάπη', 'G26', 1, null), W('χάρις', 'G5485', 2, 40), W('λόγος', 'G3056', 4, null)];
+    const by = k => LexieLibrary.sortWords(list, k).map(e => e.lemma).join(' ');
+    eq(by('opened'), 'χάρις τελέω λόγος ἀγάπη', 'opened; never-opened words go by their saved date');
+    eq(by('saved'), 'λόγος τελέω χάρις ἀγάπη', 'saved');
+    eq(by('greek'), 'ἀγάπη λόγος τελέω χάρις', 'Greek A–Z, accents ignored');
+    eq(by('strongs'), 'ἀγάπη λόγος τελέω χάρις', 'Strong\'s number');
+  });
+  test('library: filters (tag, no tag, notes, ⚑, saved date, search)', () => {
+    const now = new Date(2026, 11, 18).getTime(), nov = new Date(2026, 10, 20).getTime();
+    const list = [
+      { lemma: 'τελέω', strongs: 'G5055', savedAt: now, tags: ['John 19'], notes: { 1: 'finish' }, flag: true },
+      { lemma: 'χάρις', strongs: 'G5485', savedAt: nov, tags: ['Grace'], notes: {} },
+      { lemma: 'λόγος', strongs: 'G3056', savedAt: nov, tags: [] }
+    ];
+    const f = o => LexieLibrary.filterWords(list, Object.assign({ now }, o), () => 'a meaning', l => LexieGreek.transliterate(l)).map(e => e.lemma).join(' ');
+    eq(f({ tag: 'Grace' }), 'χάρις', 'by tag');
+    eq(f({ tag: LexieLibrary.NONE }), 'λόγος', 'no tag yet');
+    eq(f({ notes: true }), 'τελέω', 'has my notes');
+    eq(f({ flagged: true }), 'τελέω', '⚑');
+    eq(f({ date: 'month' }), 'τελέω', 'this month');
+    eq(f({ date: 'earlier' }), 'χάρις λόγος', 'before this month');
+    eq(f({ date: 'range', from: '2026-11-20', to: '2026-11-20' }), 'χάρις λόγος', 'a one-day range includes that day');
+    eq(f({ q: 'TELEW' }), '', 'search: not a match');
+    eq(f({ q: 'teleo' }), 'τελέω', 'search: transliteration without the macron');
+    eq(f({ q: 'χαρις' }), 'χάρις', 'search: Greek without accents');
+    eq(f({ q: 'g3056' }), 'λόγος', 'search: G-number');
+    eq(f({ q: 'john' }), 'τελέω', 'search: a tag');
+  });
+  test('library: tag suggestions (yours first, then topics; "+ New tag")', () => {
+    const s = LexieLibrary.suggest(['Grace'], ['John 19', 'Grace'], [['Grace', 3], ['Sermon', 1]], '');
+    eq(s.mine, ['John 19', 'Sermon'], 'your tags, recent first, not ones the word has');
+    ok(!s.topics.includes('Grace') && s.topics.includes('Love') && s.topics.length === LexieLibrary.STARTER.length - 1, 'topics, minus Grace');
+    eq(s.fresh, null, 'nothing typed');
+    eq(LexieLibrary.suggest([], [], [], 'lov').topics, ['Love'], 'typing narrows them');
+    eq(LexieLibrary.suggest([], [], [], 'Galatians study').fresh, 'Galatians study', 'a new tag is offered');
+    eq(LexieLibrary.suggest([], [], [], 'love').fresh, null, 'not when it is a topic');
+    eq(LexieLibrary.spelling('love', []), 'Love', 'a topic keeps its spelling');
+    eq(LexieLibrary.spelling('sermon', [['Sermon', 1]]), 'Sermon', 'so does one of yours');
+    ok(!LexieLibrary.STARTER.includes('Galatians study') && LexieLibrary.EXAMPLES.includes('Galatians study'), 'Galatians study is an example, not a starter tag');
   });
   test('store: entries without a Strong\'s number, and remove', () => {
     const st = LexieStore.create(memory());

@@ -370,13 +370,42 @@ The fidelity rule holds throughout: hidden punctuation stays in the page (so `ch
       - fidelity is unchanged (all of this is Lexie's own text).
     - **Check:** both samples at PC and phone width, light and Codex, console clean. Scripts and `CACHE` go to v37, with a What's new line. Also done: note boxes got their own height (4.2rem; the paste box's 12rem rule had made them tall).
 
-14. **Library** (parts 1, 6 and 7). Files: `js/store.js`, `js/app.js`, `index.html`; the Library opens at `#library`, so Back works.
-    - **Tags:** each saved word can have tags; a word can have several, and a "folder" is just one tag. Tags are added and removed on the word's line in the Library.
-    - **Tag pills** show on each word in Saved words.
-    - **Filters:** by tag and by saved date (this month, earlier, or a date range), plus the search box.
-    - **Remove one word:** a warning that names the word and says it can't be undone (Export first to keep a copy), then a confirm. There's no "remove all".
-    - **"Reads wrongly" flag:** a ⚑ on an entry; flagged words are listed in the Library to add to `samples/`.
-    - **Export/Import** carry tags and the flag (checked on import). Older export files still import.
+14. **Library** (parts 1, 6 and 7; redesigned with Luke on 18 Dec 2026). Tags only: a word can have several tags, and there are no separate folders. Two builds, each with its own commit.
+
+    **14a. ✓ Done 18 Dec 2026 (v40). Tags, Home and the Library page.** Preview: `design/library.html`. Files: `js/store.js`, new `js/library.js` (sorting, filters, suggestions), `js/app.js`, `js/prefs.js` (the sort choice), `index.html`, `sw.js`, `tests.html` (8 new tests, 125 pass). As built:
+    - the tag row, + Tag box and ⚑ are added by `app.js` after the fidelity check, inside the entry's header (`data-ui`);
+    - the sort is one remembered choice (`LexiePrefs` `sort`), shared by Home and the Library;
+    - Home keeps its search box (from 6 words) alongside the tag chips; "All N words in the Library →" carries the chosen tag and search over;
+    - the entry's tick now gives the date the word was first saved (it gave the last change);
+    - remove: Home asks with the browser's confirm; the Library shows the warning on the word's own line, with "Keep it" focused;
+    - words never opened since this update sort by their saved date under "Recently opened", and show no tick until opened once.
+    - **Tags on a word:**
+      - a row of tag pills under the headword, with **+ Tag**; the same on each word's line in the Library;
+      - + Tag opens a small box: type to make a new tag (Enter), or tap a suggestion. The empty box shows a changing example of what a tag can be: "New tag, e.g. Galatians study", then Peace, Sermon: John 3, Words for love, To review (Luke, 18 Dec 2026: study names like Galatians study are examples, not starter tags);
+      - × on a pill removes that tag from the word.
+    - **Suggested tags:** your own most recently used tags first, then a starter set of about two dozen topics you haven't used yet: Grace, Mercy, Love, Faith, Hope, Peace, Joy, Salvation, Redemption, Forgiveness, Repentance, Sin, Righteousness, Holiness, Spirit, Prayer, Worship, Gospel, Kingdom, Covenant, Law, Church, Resurrection, Judgement, OT, NT. Nothing is added until you tap it.
+    - **Managing tags** (in the Library): rename (renaming to an existing tag merges the two), and delete a tag (the words stay; only the tag goes).
+    - **Home (Saved words):**
+      - a row of tag chips (All, then your tags, most used first); tap one to show only its words. The row is one line with no scrollbar: ‹ › arrows appear on the side that has more; tap one to slide the row, or on a PC rest the mouse on it to glide (Luke, 18 Dec 2026). The Library's tag row on phones works the same way;
+      - sort: Recently opened (the default), Recently saved, Greek A–Z, Strong's number;
+      - each word shows its tag pills;
+      - **no saved date on the line any more:** a small green tick instead, like the one in an entry. Its hover/tap says "Every word of the paste is shown · Saved dd/mm/yy". A word that hasn't been opened since this update shows no tick until it's opened once, because the check runs when a word is shown;
+      - Home shows the first 8, then "All 23 words in the Library →".
+    - **Library page** (`#library`, so Back works; opened from Home, the Saved words menu and Settings):
+      - search box, tag chips, and sort, as on Home;
+      - filters: saved date (this month, earlier, or a date range), **has my notes**, **⚑ reads wrongly**;
+      - each line: the word, transliteration, Strong's, short meaning, tag pills with + Tag, the number of notes, ⚑, and × remove;
+      - **remove one word:** a warning that names the word and says it can't be undone (Export first to keep a copy), then a confirm. No "remove all".
+    - **⚑ Reads wrongly:** a flag on an entry (beside the tick); flagged words are listed in the Library to add to `samples/`. Nothing is sent anywhere.
+    - **Recently opened:** each word remembers when you last opened it (`openedAt`).
+    - **Stored with each word:** `tags` (up to 20, each up to 30 characters, no duplicates ignoring case), `flag`, `openedAt`, and `whole` (the last fidelity check passed). Export/Import carry them, checked on import; older export files still import.
+
+    **14b. Backup reminder and word families.** Files: `js/store.js`, `js/app.js`, `js/render.js`, `index.html`, `sw.js`, `tests.html`.
+    - **Backup reminder:** Lexie remembers when you last exported. Settings and the Library show "Last export: 12 days ago" (or "Never exported"). On Home, a small note after 30 days if words or notes changed since: "Your words live only on this device. Export a copy". (On iPhone, the installed app and Safari keep separate copies, and iOS can clear them.)
+    - **Export one tag:** in the Library, a tag's menu can export just that tag's words, as a study set to share. It imports like any Lexie export.
+    - **Word families:** Lexie links saved words that share a root, using the entry's own "Comes from" and "Compare" lines (εὐαγγελίζω → εὐάγγελος, προευαγγελίζομαι). In an entry, a "Related words" line shows each one: saved ones open in Lexie; unsaved ones show STEP's short gloss and a Blue Letter Bible link. In the Library, a word's line shows "family: 3".
+    - **Not in this step:** review cards for a tag (practice mode). Luke didn't pick it for now.
+
 15. ✓ Done 18 Dec 2026 (v38). **Update notice, version and What's new** (part 7). Files: `sw.js`, `js/app.js`, `js/render.js`, `index.html`, `tests.html`.
     - **Update notice:** when a newer version is waiting, a small "Lexie was updated · Reload" note appears. Reload switches to the new version.
     - **About:** shows the version and a short What's new list (kept in one place in `js/app.js`).

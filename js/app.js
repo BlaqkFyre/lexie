@@ -1,7 +1,8 @@
 /* Lexie app: start screen (welcome, Continue, saved words, add new, open file),
  * reading view (Clean / Original / Side by side, saved-words menu), and the Back button.
  *
- * History: the start screen is the page with no hash; an open word is "#<id>" (e.g. #G5055).
+ * History: the start screen is the page with no hash; an open word is "#<id>" (e.g. #G5055);
+ * the Library is "#library".
  * Opening a word pushes a history step, so Back returns to the start screen while you use
  * the tab. A fresh load (refresh, or coming back later) always starts on the start screen,
  * with a Continue card for the last word you had open.
@@ -18,6 +19,8 @@
   const status = $('#status');
   const msg = $('#savedMsg');
   const Store = window.LexieStore && window.LexieStore.list ? window.LexieStore : null;
+  const L = window.LexieLibrary;
+  const libSec = $('#library');
 
   let currentId = null;
 
@@ -25,6 +28,7 @@
   const VERSION = 'v' + (new URL(document.currentScript.src).searchParams.get('v') || '?');
   // Newest first. Short, plain words: what changed for the reader.
   const CHANGES = [
+    ['18/12/26', 'v40', 'Tags and the Library: tag your words (with suggested topics), filter and sort them on Home and in the new Library page, ⚑ mark an entry that reads wrongly. Saved words show a small tick instead of the date.'],
     ['18/12/26', 'v38', 'When a new version of Lexie arrives while it’s open, a small “Lexie was updated · Reload” note appears; one reload is now enough.'],
     ['17/12/26', 'v37', 'The transliteration beside the short meaning and At a glance; word cards link to the word’s Blue Letter Bible entry; write a note straight from At a glance (✎ on each line).'],
     ['17/12/26', 'v36', 'The green tick sits on the headword row, after the Strong’s number; tap it for the details underneath.'],
@@ -59,7 +63,7 @@
 
   /* ---------- ↑ Top: shown in an entry once you've scrolled down ---------- */
   const toTop = $('#toTop');
-  const topCheck = () => { toTop.hidden = result.hidden || scrollY < 600; };
+  const topCheck = () => { toTop.hidden = (result.hidden && libSec.hidden) || scrollY < 600; };
   addEventListener('scroll', topCheck, { passive: true });
   toTop.addEventListener('click', () => scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }));
 
@@ -95,10 +99,16 @@
     }
     if (!saved && saveError) status.append((ok ? '' : ' ') + '(Couldn’t save: this device’s storage is full.)');
     status.hidden = !status.textContent;
-    if (ok || saved) {
-      const head = art.querySelector('.entry-title');
-      const after = head && (head.querySelector(':scope > .badge') || head.querySelector(':scope > .lemma'));
-      if (after) after.after(...statusTick(saved, !ok));
+    const head = art.querySelector('.entry-title');
+    const after = head && (head.querySelector(':scope > .badge') || head.querySelector(':scope > .lemma'));
+    if ((ok || saved) && after) after.after(...statusTick(saved, !ok));
+    if (saved && head) {
+      // Remember it was opened (for "Recently opened"), and whether every word was shown (the tick on Home).
+      try { Store.markOpened(saved.id, ok); } catch (_) {}
+      // ⚑ after the tick, and your tags under the headword (Lexie's own, added after the fidelity check).
+      const tick = head.querySelector(':scope > .status-tick') || after;
+      if (tick) tick.after(flagButton(saved.id));
+      head.append(entryTags(saved.id));
     }
 
     // The entry's "Source and copyright" sits at the bottom, beside About (the fidelity check above has already read it).
@@ -112,6 +122,7 @@
     fillWordMenu();
     LexiePop.hide();
     start.hidden = true;
+    libSec.hidden = true;
     result.hidden = false;
     document.title = (entry.lemma ? entry.lemma + ' · ' : '') + 'Lexie';
     window.scrollTo(0, 0);
@@ -126,7 +137,7 @@
   function statusTick(rec, savedOnly) {
     const parts = [];
     if (!savedOnly) parts.push('Every word of the paste is shown');
-    if (rec) parts.push('Saved ' + LexieStore.shortDate(rec.updatedAt) + ' on this device');
+    if (rec) parts.push('Saved ' + LexieStore.shortDate(rec.savedAt) + ' on this device');
     const text = parts.join(' · ');
     const b = document.createElement('button');
     b.type = 'button';
@@ -144,6 +155,203 @@
     b.addEventListener('click', () => {
       why.hidden = !why.hidden;
       b.setAttribute('aria-expanded', String(!why.hidden));
+    });
+    return [b, why];
+  }
+
+  /* ---------- Tags, ⚑ and the sliding tag row ---------- */
+  const ui = (tag, cls, text) => {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    if (tag === 'button') e.type = 'button';
+    return e;
+  };
+  const storageFull = () => alert('Couldn’t save: this device’s storage is full.');
+
+  /** ⚑ Reads wrongly: mark an entry Lexie read wrongly, to add to samples/ later. Saved on this device only. */
+  function flagButton(id) {
+    const b = ui('button', 'flag-btn', '⚑');
+    b.setAttribute('data-ui', '');
+    const show = on => {
+      b.setAttribute('aria-pressed', String(on));
+      b.title = on ? 'Marked: Lexie reads this entry wrongly (tap to clear). Flagged words are listed in the Library.'
+        : 'Mark: Lexie reads this entry wrongly (listed in the Library, to fix later)';
+      b.setAttribute('aria-label', b.title);
+    };
+    const e = Store.get(id);
+    show(!!(e && e.flag));
+    b.addEventListener('click', () => {
+      const now = Store.get(id);
+      if (!now) return;
+      try { show(!!Store.setFlag(id, !now.flag).flag); } catch (_) { storageFull(); }
+    });
+    return b;
+  }
+
+  /** Your tags under the headword: pills with ×, and + Tag. */
+  function entryTags(id) {
+    const wrap = ui('div', 'entry-tags');
+    wrap.setAttribute('data-ui', '');
+    wrap.append(tagRow(id, () => wrap.replaceWith(entryTags(id))));
+    return wrap;
+  }
+
+  /** A word's tag pills (× takes one off) and "+ Tag", which opens the tag box under the row. */
+  function tagRow(id, changed) {
+    const row = ui('div', 'tags');
+    const e = Store.get(id);
+    for (const t of (e && e.tags) || []) {
+      const pill = ui('span', 'tagpill', t);
+      const x = ui('button', '', '×');
+      x.title = 'Remove the tag ' + t;
+      x.setAttribute('aria-label', x.title);
+      x.addEventListener('click', ev => {
+        ev.stopPropagation();
+        try { Store.removeTag(id, t); } catch (_) { storageFull(); }
+        changed();
+      });
+      pill.append(x);
+      row.append(pill);
+    }
+    const add = ui('button', 'addtag', '+ Tag');
+    add.setAttribute('aria-expanded', 'false');
+    add.addEventListener('click', ev => {
+      ev.stopPropagation();
+      const open = row.nextElementSibling && row.nextElementSibling.classList.contains('tagbox') ? row.nextElementSibling : null;
+      if (open) { open.remove(); add.setAttribute('aria-expanded', 'false'); return; }
+      add.setAttribute('aria-expanded', 'true');
+      row.after(tagBox(id, added => { if (added) changed(); else { const b = row.nextElementSibling; if (b && b.classList.contains('tagbox')) b.remove(); add.setAttribute('aria-expanded', 'false'); add.focus(); } }));
+    });
+    row.append(add);
+    return row;
+  }
+
+  /** The tag box: type a new tag (Enter), or tap one of yours or a starter topic. close(true) after adding. */
+  function tagBox(id, close) {
+    const box = ui('div', 'tagbox');
+    box.setAttribute('data-ui', '');
+    const line = ui('div', 'tagbox-row');
+    const inp = ui('input');
+    inp.type = 'text';
+    inp.maxLength = LexieStore.MAX_TAG;
+    inp.setAttribute('aria-label', 'New tag');
+    // The example in the box changes every few seconds, to show what a tag can be.
+    let ex = 0;
+    inp.placeholder = 'New tag, e.g. ' + L.EXAMPLES[0];
+    const turn = setInterval(() => {
+      if (!inp.isConnected) { clearInterval(turn); return; }
+      ex = (ex + 1) % L.EXAMPLES.length;
+      inp.placeholder = 'New tag, e.g. ' + L.EXAMPLES[ex];
+    }, 2200);
+    const done = ui('button', 'btn small', 'Done');
+    line.append(inp, done);
+    const sug = ui('div');
+    const add = t => {
+      try { Store.addTag(id, L.spelling(t, Store.tagCounts())); } catch (_) { storageFull(); return; }
+      clearInterval(turn);
+      close(true);
+    };
+    const fill = () => {
+      sug.replaceChildren();
+      const e = Store.get(id);
+      if (!e) return;
+      const s = L.suggest(e.tags, Store.recentTags(), Store.tagCounts(), inp.value);
+      const pick = t => { const b = ui('button', 'sugg', t); b.addEventListener('click', () => add(t)); return b; };
+      if (s.fresh) { const b = ui('button', 'sugg new', '+ New tag “' + s.fresh + '”'); b.addEventListener('click', () => add(s.fresh)); sug.append(b); }
+      if (s.mine.length) { sug.append(ui('h4', '', 'Your tags')); s.mine.slice(0, 16).forEach(t => sug.append(pick(t))); }
+      if (s.topics.length) { sug.append(ui('h4', '', 'Topics')); s.topics.forEach(t => sug.append(pick(t))); }
+    };
+    inp.addEventListener('input', fill);
+    inp.addEventListener('keydown', ev => {
+      if (ev.key === 'Enter') { ev.preventDefault(); if (inp.value.trim()) add(inp.value); }
+      if (ev.key === 'Escape') { clearInterval(turn); close(false); }
+    });
+    done.addEventListener('click', () => { if (inp.value.trim()) add(inp.value); else { clearInterval(turn); close(false); } });
+    box.append(line, sug);
+    fill();
+    setTimeout(() => inp.focus({ preventScroll: true }), 0);
+    return box;
+  }
+
+  /** Tag chips for filtering: All, then each tag (most used first). selected = the chosen tag or null. */
+  function tagChips(selected, onPick, withNone) {
+    const row = ui('div', 'chips');
+    const chip = (label, value, n) => {
+      const c = ui('button', 'chip', label);
+      c.append(ui('span', 'n', String(n)));
+      c.setAttribute('aria-pressed', String(selected === value));
+      c.addEventListener('click', () => onPick(selected === value ? null : value));
+      return c;
+    };
+    const all = Store.list();
+    row.append(chip('All', null, all.length));
+    for (const [t, n] of Store.tagCounts()) row.append(chip(t, t, n));
+    const untagged = all.filter(e => !(e.tags || []).length).length;
+    if (withNone && untagged && untagged < all.length) row.append(chip('No tag yet', L.NONE, untagged));
+    return row;
+  }
+
+  /** A row that slides sideways: ‹ › arrows appear on the side that has more (no scrollbar).
+   *  Tap an arrow to move most of a row's width; on a PC, resting the mouse on it glides the row along. */
+  function slider(row) {
+    const wrap = ui('div', 'slider');
+    const arrow = (cls, label, glyph, dir) => {
+      const b = ui('button', 'slide-btn ' + cls);
+      b.setAttribute('aria-label', label);
+      b.tabIndex = -1;   // the chips themselves are reachable with Tab
+      b.hidden = true;
+      b.append(ui('span', '', glyph));
+      let raf = 0, last = 0;
+      // About 300px a second, measured by the clock, so it's the same speed on any screen.
+      const glide = t => {
+        row.style.scrollBehavior = 'auto';
+        if (last) row.scrollLeft += dir * Math.min(t - last, 50) * 0.3;
+        last = t;
+        raf = requestAnimationFrame(glide);
+      };
+      const stop = () => { cancelAnimationFrame(raf); raf = 0; last = 0; row.style.scrollBehavior = ''; };
+      if (matchMedia('(hover: hover)').matches) {
+        b.addEventListener('mouseenter', () => { if (!raf) raf = requestAnimationFrame(glide); });
+        b.addEventListener('mouseleave', stop);
+      }
+      b.addEventListener('click', () => { stop(); row.scrollBy({ left: dir * row.clientWidth * 0.7 }); });
+      return b;
+    };
+    const prev = arrow('prev', 'Show earlier tags', '‹', -1), next = arrow('next', 'Show more tags', '›', 1);
+    const check = () => {
+      const max = row.scrollWidth - row.clientWidth;
+      prev.hidden = row.scrollLeft <= 2;
+      next.hidden = max <= 2 || row.scrollLeft >= max - 2;
+    };
+    row.addEventListener('scroll', check, { passive: true });
+    if (window.ResizeObserver) new ResizeObserver(check).observe(row);
+    wrap.append(prev, row, next);
+    requestAnimationFrame(check);
+    return wrap;
+  }
+
+  /** On Home and in the Library: a small tick when the last check found every word of the paste shown
+   *  (tap for the date), ⚠ when it didn't, nothing before the word has been opened since this was added. */
+  function listTick(e) {
+    if (e.whole === false) {
+      const w = ui('span', 'saved-warn', '⚠');
+      w.title = 'Some of the pasted text may be missing. Open it and check the Original view.';
+      return [w, null];
+    }
+    if (e.whole !== true) return [null, null];
+    const text = 'Every word of the paste is shown · Saved ' + LexieStore.shortDate(e.savedAt) + ' on this device';
+    // A span, not a button: it sits inside the word's own button (tapping it shows the date instead of opening).
+    const b = ui('span', 'saved-tick');
+    b.title = text;
+    b.setAttribute('role', 'img');
+    b.setAttribute('aria-label', text);
+    b.innerHTML = TICK; // Lexie's own fixed SVG
+    const why = ui('span', 'saved-why', text);
+    why.hidden = true;
+    b.addEventListener('click', ev => {
+      ev.stopPropagation();
+      why.hidden = !why.hidden;
     });
     return [b, why];
   }
@@ -200,9 +408,15 @@
     const url = id ? '#' + encodeURIComponent(id) : '#entry';
     const prev = history.state || {};
     // fromStart: the step before this one is the start screen, so "Start" can simply go Back.
-    const fromStart = prev.id ? !!prev.fromStart : true;
-    if (location.hash === url) history.replaceState({ id, fromStart }, '', url);
-    else history.pushState({ id, fromStart: prev.id ? false : true }, '', url);
+    const prevStart = !prev.id && !prev.lib;
+    if (location.hash === url) history.replaceState({ id, fromStart: prev.id ? !!prev.fromStart : prevStart }, '', url);
+    else history.pushState({ id, fromStart: prevStart }, '', url);
+  }
+
+  /** Back to the start screen: use the browser's own Back if we came from there. */
+  function goStart() {
+    if (history.state && history.state.fromStart) history.back();
+    else showStart(true);
   }
 
   /* ---------- Start screen ---------- */
@@ -210,6 +424,7 @@
     LexiePop.hide();
     $('#footSource').replaceChildren();
     result.hidden = true;
+    libSec.hidden = true;
     topCheck();
     start.hidden = false;
     currentId = null;
@@ -222,11 +437,40 @@
   const fmtDate = t => LexieStore.shortDate(t);
 
   const bare = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-  function matches(e, q) {
-    if (!q.trim()) return true;
-    const k = bare(q.trim());
-    return [e.lemma || '', e.strongs || '', e.lemma ? LexieGreek.transliterate(e.lemma) : '', LexieMeaning.effective(e).text || '']
-      .some(h => bare(h).includes(k));
+  const meaningOf = e => LexieMeaning.effective(e).text || '';
+  const translit = l => (l ? LexieGreek.transliterate(l) : '');
+  const HOME_MAX = 8;
+  let homeTag = null;   // the tag chosen on Home (this visit only)
+
+  /** Fill a sort menu, set to the remembered choice. */
+  function fillSort(sel) {
+    if (!sel.options.length) for (const [k, v] of Object.entries(L.SORTS)) sel.append(new Option(v.label, k));
+    sel.value = P.get().sort;
+  }
+
+  /** One saved word's main button: the word, transliteration and Strong's, the tick, and its short meaning. */
+  function wordButton(e) {
+    const open = ui('button', 'saved-open');
+    const lemma = ui('span', 'saved-lemma', e.lemma || 'Untitled entry');
+    const meta = ui('span', 'saved-meta', [translit(e.lemma), e.strongs || ''].filter(Boolean).join(' · '));
+    open.append(lemma, meta);
+    open.addEventListener('click', () => openSaved(e.id, true));
+    return open;
+  }
+  function meaningLine(e) {
+    const em = LexieMeaning.effective(e);
+    if (!em.text) return null;
+    const m = ui('span', 'saved-meaning', em.text);
+    // Say where it came from when it isn't plain Thayer: ☆ picked, ✎ your note, or STEP Bible.
+    if (em.source && em.source !== 'thayer') m.append(ui('small', 'saved-src', ' ' + LexieMeaning.LABELS[em.source]));
+    return m;
+  }
+  /** Static tag pills (Home). */
+  function tagPills(e) {
+    if (!(e.tags || []).length) return null;
+    const row = ui('span', 'tags');
+    for (const t of e.tags) row.append(ui('span', 'tagpill', t));
+    return row;
   }
 
   function renderStart() {
@@ -246,54 +490,184 @@
       cont.onclick = () => openSaved(last.id, true);
     }
 
-    // Saved words, newest first, each with its short meaning.
+    // Saved words: sorted as you chose, filtered by a tag chip (and the search box from 6 words), first 8.
     const filter = $('#savedFilter');
     filter.hidden = all.length < 6;
     $('#savedEmpty').hidden = all.length > 0;
+    fillSort($('#savedSort'));
+    if (homeTag && !Store.tagCounts().some(x => x[0] === homeTag)) homeTag = null;
+    const tagsBox = $('#homeTags');
+    tagsBox.replaceChildren();
+    if (all.some(e => (e.tags || []).length)) tagsBox.append(slider(tagChips(homeTag, t => { homeTag = t; renderStart(); })));
+    const shown = L.sortWords(L.filterWords(all, { tag: homeTag, q: filter.value }, meaningOf, translit), P.get().sort);
     const list = $('#savedList');
     list.replaceChildren();
-    for (const e of all.filter(x => matches(x, filter.value))) {
+    for (const e of shown.slice(0, HOME_MAX)) {
       const li = document.createElement('li');
-      const open = document.createElement('button');
-      open.type = 'button';
-      open.className = 'saved-open';
-      const lemma = document.createElement('span');
-      lemma.className = 'saved-lemma';
-      lemma.textContent = e.lemma || 'Untitled entry';
-      const meta = document.createElement('span');
-      meta.className = 'saved-meta';
-      meta.textContent = [e.lemma ? LexieGreek.transliterate(e.lemma) : '', e.strongs || '', 'saved ' + fmtDate(e.updatedAt)].filter(Boolean).join(' · ');
-      open.append(lemma, meta);
-      const em = LexieMeaning.effective(e);
-      if (em.text) {
-        const m = document.createElement('span');
-        m.className = 'saved-meaning';
-        m.textContent = em.text;
-        // Say where it came from when it isn't plain Thayer: ☆ picked, ✎ your note, or STEP Bible.
-        if (em.source && em.source !== 'thayer') {
-          const src = document.createElement('small');
-          src.className = 'saved-src';
-          src.textContent = ' ' + LexieMeaning.LABELS[em.source];
-          m.append(src);
-        }
-        open.append(m);
-      }
-      open.addEventListener('click', () => openSaved(e.id, true));
-      const del = document.createElement('button');
-      del.type = 'button';
-      del.className = 'saved-del';
-      del.textContent = '×';
+      const open = wordButton(e);
+      const [tick, why] = listTick(e);
+      if (tick) open.append(tick);
+      if (why) open.append(why);
+      const m = meaningLine(e);
+      if (m) open.append(m);
+      const tp = tagPills(e);
+      if (tp) open.append(tp);
+      const del = ui('button', 'saved-del', '×');
       const name = (e.lemma || 'this entry') + (e.strongs ? ` (${e.strongs})` : '');
       del.setAttribute('aria-label', 'Remove ' + name);
       del.title = 'Remove from this device';
       del.addEventListener('click', () => {
-        if (!confirm(`Remove ${name} from this device?\n\nExport first if you want to keep a copy.`)) return;
+        if (!confirm(removeText(e))) return;
         Store.remove(e.id);
         renderStart();
       });
       li.append(open, del);
       list.append(li);
     }
+    const more = $('#savedMore');
+    more.hidden = shown.length <= HOME_MAX;
+    $('#savedMoreBtn').textContent = `All ${shown.length} words${homeTag ? ' tagged “' + (homeTag === L.NONE ? 'no tag' : homeTag) + '”' : ''} in the Library →`;
+  }
+
+  /** The warning before removing a word: names it, and says it can't be undone. */
+  function removeText(e) {
+    const name = (e.lemma || 'this entry') + (e.strongs ? ` (${e.strongs})` : '');
+    return `Remove ${name} from this device?\n\nIts notes and tags go too, and this can’t be undone. Export first if you want to keep a copy.`;
+  }
+
+  /* ---------- Library page (#library) ---------- */
+  const lib = { tag: null, q: '', date: 'any', from: '', to: '', notes: false, flagged: false, confirm: null, manage: false };
+
+  function showLibrary(push) {
+    LexiePop.hide();
+    $('#footSource').replaceChildren();
+    result.hidden = true;
+    start.hidden = true;
+    libSec.hidden = false;
+    currentId = null;
+    document.title = 'Library · Lexie';
+    lib.confirm = null;
+    renderLibrary();
+    if (push) {
+      const prev = history.state || {};
+      if (location.hash === '#library') history.replaceState(Object.assign({}, prev, { lib: true }), '', '#library');
+      else history.pushState({ lib: true, fromStart: !prev.id && !prev.lib }, '', '#library');
+    }
+    window.scrollTo(0, 0);
+    topCheck();
+  }
+
+  function renderLibrary() {
+    if (!Store) return;
+    const all = Store.list();
+    const counts = Store.tagCounts();
+    if (lib.tag && lib.tag !== L.NONE && !counts.some(x => x[0] === lib.tag)) lib.tag = null;
+    $('#libCount').textContent = `${all.length} word${all.length === 1 ? '' : 's'}`;
+    $('#libSearch').value = lib.q;
+    fillSort($('#libSort'));
+    $('#libDate').value = lib.date;
+    $('#libRange').hidden = lib.date !== 'range';
+    $('#libFrom').value = lib.from;
+    $('#libTo').value = lib.to;
+    $('#libNotes').checked = lib.notes;
+    $('#libFlagged').checked = lib.flagged;
+
+    const side = $('#libTags');
+    side.replaceChildren(slider(tagChips(lib.tag, t => { lib.tag = t; renderLibrary(); }, true)));
+    const mb = $('#libManageBtn');
+    mb.hidden = !counts.length;
+    mb.textContent = lib.manage ? 'Done managing tags' : 'Manage tags';
+    const panel = $('#libManage');
+    panel.hidden = !lib.manage || !counts.length;
+    if (!panel.hidden) fillManage(panel, counts);
+    drawLibraryList(all);
+  }
+
+  function drawLibraryList(all) {
+    all = all || Store.list();
+    const shown = L.sortWords(L.filterWords(all, lib, meaningOf, translit), P.get().sort);
+    const list = $('#libList');
+    list.replaceChildren();
+    $('#libEmpty').hidden = shown.length > 0;
+    $('#libEmpty').textContent = all.length ? 'No saved words match.' : 'Nothing saved yet. Every entry you show is kept here, on this device.';
+    for (const e of shown) {
+      const li = ui('li', 'lib-item');
+      const main = ui('div');
+      const word = ui('div', 'lib-word');
+      word.append(wordButton(e));
+      const [tick, why] = listTick(e);
+      if (tick) word.append(tick);
+      main.append(word);
+      if (why) main.append(why);
+      const m = meaningLine(e);
+      if (m) main.append(m);
+      main.append(tagRow(e.id, () => { renderLibrary(); }));
+      const facts = ui('div', 'lib-facts');
+      facts.append(ui('span', '', 'saved ' + fmtDate(e.savedAt)));
+      if (e.openedAt) facts.append(ui('span', '', 'opened ' + (fmtDate(e.openedAt) === fmtDate(Date.now()) ? 'today' : fmtDate(e.openedAt))));
+      const n = L.noteCount(e);
+      if (n) facts.append(ui('span', '', `✎ ${n} note${n === 1 ? '' : 's'}`));
+      if (e.flag) facts.append(ui('span', '', '⚑ reads wrongly'));
+      main.append(facts);
+
+      const acts = ui('div', 'lib-acts');
+      const fb = ui('button', e.flag ? 'on' : '', '⚑');
+      fb.title = e.flag ? 'Marked: reads wrongly (tap to clear)' : 'Mark: Lexie reads this entry wrongly';
+      fb.setAttribute('aria-label', fb.title + ': ' + (e.lemma || e.id));
+      fb.setAttribute('aria-pressed', String(!!e.flag));
+      fb.addEventListener('click', () => { try { Store.setFlag(e.id, !e.flag); } catch (_) { storageFull(); } drawLibraryList(); });
+      const rb = ui('button', '', '×');
+      rb.title = 'Remove from this device';
+      rb.setAttribute('aria-label', 'Remove ' + (e.lemma || e.id));
+      rb.addEventListener('click', () => { lib.confirm = lib.confirm === e.id ? null : e.id; drawLibraryList(); });
+      acts.append(fb, rb);
+      li.append(main, acts);
+
+      if (lib.confirm === e.id) {
+        const box = ui('div', 'lib-confirm');
+        const name = (e.lemma || 'this entry') + (e.strongs ? ` (${e.strongs})` : '');
+        box.append(ui('div', '', `Remove ${name} from this device? Its notes and tags go too, and this can’t be undone. Export first if you want a copy.`));
+        const row = ui('div', 'row');
+        const yes = ui('button', 'btn primary small', 'Remove ' + (e.lemma || 'it'));
+        const no = ui('button', 'btn small', 'Keep it');
+        yes.addEventListener('click', () => { Store.remove(e.id); lib.confirm = null; renderLibrary(); });
+        no.addEventListener('click', () => { lib.confirm = null; drawLibraryList(); });
+        row.append(yes, no);
+        box.append(row);
+        li.append(box);
+        setTimeout(() => no.focus({ preventScroll: true }), 0);
+      }
+      list.append(li);
+    }
+  }
+
+  /** Manage tags: rename (a name you already have merges the two) or delete (the words stay). */
+  function fillManage(panel, counts) {
+    const ul = ui('ul');
+    for (const [t, n] of counts) {
+      const li = ui('li');
+      li.append(ui('span', 'name', `${t} (${n})`));
+      const rn = ui('button', 'link-btn', 'Rename');
+      rn.addEventListener('click', () => {
+        const v = prompt(`Rename the tag “${t}” to:\n(A tag you already have merges the two.)`, t);
+        if (v == null || !LexieStore.cleanTag(v)) return;
+        try { Store.renameTag(t, v); } catch (_) { storageFull(); }
+        if (lib.tag === t) lib.tag = null;
+        if (homeTag === t) homeTag = null;
+        renderLibrary();
+      });
+      const del = ui('button', 'link-btn', 'Delete');
+      del.addEventListener('click', () => {
+        if (!confirm(`Delete the tag “${t}”?\n\nThe ${n} word${n === 1 ? '' : 's'} stay; only the tag is taken off.`)) return;
+        try { Store.deleteTag(t); } catch (_) { storageFull(); }
+        if (lib.tag === t) lib.tag = null;
+        if (homeTag === t) homeTag = null;
+        renderLibrary();
+      });
+      li.append(rn, del);
+      ul.append(li);
+    }
+    panel.replaceChildren(ul);
   }
 
   /* ---------- Saved-words menu in the reading view ---------- */
@@ -309,11 +683,13 @@
       if (e.id === currentId) o.disabled = true;
       menu.append(o);
     }
+    menu.append(new Option('Library…', '#library'));
     menu.value = '';
   }
   $('#wordMenu').addEventListener('change', ev => {
     const id = ev.target.value;
-    if (id) openSaved(id, true);
+    if (id === '#library') showLibrary(true);
+    else if (id) openSaved(id, true);
   });
 
   /* ---------- Open from a file (button or drag-and-drop) ---------- */
@@ -508,15 +884,24 @@
   // The Lexie logo and name in the top bar go home too.
   $('#homeLink').addEventListener('click', e => {
     e.preventDefault();
-    if (!result.hidden) $('#newBtn').click();
+    if (!result.hidden || !libSec.hidden) goStart();
     else window.scrollTo(0, 0);
   });
-  $('#newBtn').addEventListener('click', () => {
-    // Back to the start screen: use the browser's own Back if we came from there.
-    if (history.state && history.state.fromStart) history.back();
-    else showStart(true);
-  });
+  $('#newBtn').addEventListener('click', goStart);
+  $('#libStartBtn').addEventListener('click', goStart);
   $('#savedFilter').addEventListener('input', renderStart);
+  $('#savedSort').addEventListener('change', ev => { P.set('sort', ev.target.value); renderStart(); });
+  $('#libOpenBtn').addEventListener('click', () => showLibrary(true));
+  $('#savedMoreBtn').addEventListener('click', () => { lib.tag = homeTag; lib.q = $('#savedFilter').value; showLibrary(true); });
+  $('#libraryBtn').addEventListener('click', () => { dlg.close(); showLibrary(true); });
+  $('#libSearch').addEventListener('input', ev => { lib.q = ev.target.value; lib.confirm = null; drawLibraryList(); });
+  $('#libSort').addEventListener('change', ev => { P.set('sort', ev.target.value); drawLibraryList(); });
+  $('#libDate').addEventListener('change', ev => { lib.date = ev.target.value; $('#libRange').hidden = lib.date !== 'range'; drawLibraryList(); });
+  $('#libFrom').addEventListener('change', ev => { lib.from = ev.target.value; drawLibraryList(); });
+  $('#libTo').addEventListener('change', ev => { lib.to = ev.target.value; drawLibraryList(); });
+  $('#libNotes').addEventListener('change', ev => { lib.notes = ev.target.checked; drawLibraryList(); });
+  $('#libFlagged').addEventListener('change', ev => { lib.flagged = ev.target.checked; drawLibraryList(); });
+  $('#libManageBtn').addEventListener('click', () => { lib.manage = !lib.manage; renderLibrary(); });
   document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => {
     app.dataset.view = b.dataset.view;
     document.querySelectorAll('.tabs button').forEach(x => x.setAttribute('aria-selected', String(x === b)));
@@ -527,11 +912,12 @@
   document.addEventListener('lexie-open', ev => { if (ev.detail && ev.detail.id) openSaved(ev.detail.id, true); });
 
   // STEP Bible's short glosses fill in Default meanings Lexie couldn't read from Thayer.
-  LexieForms.load().then(() => { if (!start.hidden) renderStart(); }).catch(() => {});
+  LexieForms.load().then(() => { if (!start.hidden) renderStart(); else if (!libSec.hidden) drawLibraryList(); }).catch(() => {});
 
   addEventListener('popstate', ev => {
     const id = ev.state && ev.state.id;
     if (id) openSaved(id, false);
+    else if (ev.state && ev.state.lib) showLibrary(false);
     else showStart(false);
   });
 
