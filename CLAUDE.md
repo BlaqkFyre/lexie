@@ -70,6 +70,7 @@ Lexie makes old Greek lexicon entries (Thayer's, as read on Blue Letter Bible) e
 - **Next session (Luke, 16 Dec 2026):**
   - start by reviewing the grammar and punctuation problems with `:` `)` `;` `(` (stray or doubled marks still showing in rows, the forms table and glosses); collect the cases from both samples first. **Done 17 Dec 2026:** 18 cases found, and Luke approved a rule for each. Built the same day as step 13d (see below);
   - step 14 (Library) is still on hold.
+  - **KJV translation counts** are parked (Luke, 17 Dec 2026). Options, with the sources checked, are in `PLAN.md` under "Parked: KJV translation counts".
 - **Remind Luke at the start of the next session (17 Dec 2026):** check the live site at phone width after the step 13d push (v31): both samples' meanings, the band pills, the forms table and the console. In the Claude app's browser pane use the mobile preset; on a real phone, reload twice so the offline copy updates.
 - **Small changes done** (17 Dec 2026, v34):
   - **Version:** read by `app.js` from its own `?v=`, and shown in Settings (with a "What's new" link) and in About.

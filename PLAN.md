@@ -27,7 +27,7 @@ Test word: **G5055 τελέω (teleō)**.
 | [STEPBible-Data](https://github.com/STEPBible/STEPBible-Data) TAGNT (CC BY 4.0) | Every word of the Greek NT with its Strong's number and grammar code | Yes: Lexie builds a small form → grammar list from it, for the "form in plain words" line on word pills |
 | STEPBible-Data TEGMC (CC BY 4.0) | Each grammar code spelled out, with a plain description and an example, e.g. V-AAI-3S = "Verb Aorist Active Indicative 3rd Singular", "an ACTION that happened - by a person or thing being discussed", "he/she/it taught" | Yes, as the base wording for word pills and grammar pills |
 | STEPBible-Data TBESG (CC BY 4.0) | A brief definition for every Greek Strong's number | Later, if wanted (not chosen for word pills on 14 Dec 2026) |
-| [OpenScriptures Strong's Greek](https://github.com/morphgnt/strongs-dictionary-xml) (CC0) | Strong's own short definition, derivation and KJV words | Later, if wanted |
+| [OpenScriptures Strong's Greek](https://github.com/openscriptures/strongs) (the file header says "CC-BY-SA"; checked 17 Dec 2026, earlier listed here as CC0) | Strong's own short definition, derivation and a list of KJV words (no counts) | Later, if wanted |
 | Thayer 1889 scans ([Internet Archive](https://archive.org/details/thayersgreekengl0000thay)) | The public-domain original | Only as OCR, which is too messy for now. Maybe later. |
 
 So the full Thayer text comes from your paste, and Lexie adds the bundled grammar help around it.
@@ -397,6 +397,17 @@ Add these with the next bigger update, not on their own:
 - **Open τελέω →** hidden inside τελέω's own entry.
 - **Tags and folders as one idea:** tags, where a folder is just a tag.
 - **The theme button** opens a small menu, rather than switching theme on each tap.
+
+## Parked: KJV translation counts (Luke, 17 Dec 2026; pick up later)
+
+Like BLB's box: "KJV Translation Count — Total: 49x. The KJV translates Strong's G2094 in the following manner: year (49x)." Two ways, both checked 17 Dec 2026:
+
+1. **Read it from the paste** (suggested first: small, and exactly BLB's numbers). Luke copies BLB's count box with the Thayer text; Lexie recognises it, like the verse list, and shows a line such as "KJV: year (49×)". It stays on the device like the rest of the paste.
+2. **Build counts from open data**, so nothing extra is copied:
+   - **CrossWire's KJV module** (KJV 1769 with Strong's numbers; the NT tags come from CrossWire's KJV2003 project). Its page says CrossWire "grants a general public license to use this text for any purpose", and the distribution licence is GPL. It's in SWORD format, so the build script needs a reader. Counts may differ slightly from BLB's, because the tagging is different. Download only with Luke's OK.
+   - **scrollmapper/bible_databases** has the same KJV with Strong's as JSON/CSV. The repo is MIT, but the KJV file's own licence wasn't read; it's probably derived from CrossWire.
+   - Not usable for counts: OpenScriptures' Strong's (only a list of KJV words) and STEPBible (no KJV).
+3. **NET:** not possible. Its licence allows quoting verses, not bundling, and the API gives verses, not word matches.
 
 ## Next to-do: a simpler way to add a word (parked by Luke, 15 Dec 2026)
 
