@@ -28,6 +28,7 @@
   const VERSION = 'v' + (new URL(document.currentScript.src).searchParams.get('v') || '?');
   // Newest first. Short, plain words: what changed for the reader.
   const CHANGES = [
+    ['19/12/26', 'v44', 'Link devices: keep your saved words, notes and tags the same on your phone and PC (⚙ Settings → Link devices, with a QR code to scan).'],
     ['18/12/26', 'v40', 'Tags and the Library: tag your words (with suggested topics), filter and sort them on Home and in the new Library page, ⚑ mark an entry that reads wrongly. Saved words show a small tick instead of the date.'],
     ['18/12/26', 'v38', 'When a new version of Lexie arrives while it’s open, a small “Lexie was updated · Reload” note appears; one reload is now enough.'],
     ['17/12/26', 'v37', 'The transliteration beside the short meaning and At a glance; word cards link to the word’s Blue Letter Bible entry; write a note straight from At a glance (✎ on each line).'],
@@ -859,13 +860,189 @@
   }
   /** Redraw the open entry after a choice that changes what it shows (pronunciation). */
   function redraw() { if (currentId && Store) { const y = scrollY; openSaved(currentId, false); scrollTo(0, y); } }
-  $('#settingsBtn').addEventListener('click', () => {
+  function openSettings() {
     closeThemeMenu();
     LexiePop.hide();
     fillSettings();
+    fillSync();
     $('#settingsMsg').textContent = '';
-    dlg.showModal();
-  });
+    if (!dlg.open) dlg.showModal();
+  }
+  $('#settingsBtn').addEventListener('click', openSettings);
+
+  /* ---------- Link devices (sync through Firebase; see cloud.js) ---------- */
+  const C = window.LexieCloud, SY = window.LexieSync;
+  let syncShowLink = false, syncMsg = '';
+  const hhmm = t => { const d = new Date(t); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+  /** A short, plain reason for a failed link step. */
+  function syncError(e) {
+    const code = (e && e.code) || '';
+    if (/unavailable|network/i.test(code) || (e && /network|fetch|import/i.test(String(e.message)))) return 'Can’t reach the sync service. Check you’re online and try again.';
+    if (/^auth\//.test(code)) return 'Couldn’t sign in to the sync service (' + code + ').';
+    if (code === 'permission-denied') return 'The sync service refused this. Try again, or make a new link on the other device.';
+    return (e && e.message) || String(e);
+  }
+
+  /** The link as a QR code (drawn as an SVG from js/qrcode.js). */
+  function qrSvg(text) {
+    const qr = window.qrcode(0, 'M');
+    qr.addData(text);
+    qr.make();
+    const n = qr.getModuleCount(), m = 4, size = n + 2 * m;
+    let d = '';
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (qr.isDark(r, c)) d += `M${c + m} ${r + m}h1v1h-1z`;
+    const NS = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('viewBox', `0 0 ${size} ${size}`);
+    svg.setAttribute('class', 'sync-qr');
+    svg.setAttribute('role', 'img');
+    svg.setAttribute('aria-label', 'QR code of the link for your other device');
+    svg.setAttribute('shape-rendering', 'crispEdges');
+    const bg = document.createElementNS(NS, 'rect');
+    bg.setAttribute('width', size); bg.setAttribute('height', size); bg.setAttribute('fill', '#fff');
+    const path = document.createElementNS(NS, 'path');
+    path.setAttribute('d', d); path.setAttribute('fill', '#000');
+    svg.append(bg, path);
+    return svg;
+  }
+
+  /** The QR code, the link (Copy, Share) and the code to type, for linking another device. */
+  function linkPanel(code) {
+    const url = SY.linkFor(location.origin + location.pathname, code);
+    const box = ui('div', 'sync-link');
+    try { box.append(qrSvg(url)); } catch (e) { console.warn('Lexie: no QR code', e); }
+    const txt = ui('div', 'sync-link-text');
+    txt.append(ui('p', '', 'On your other device, scan this with the camera, or open this link there:'));
+    const inp = ui('input', 'sync-url');
+    inp.readOnly = true;
+    inp.value = url;
+    inp.setAttribute('aria-label', 'Link for your other device');
+    inp.addEventListener('focus', () => inp.select());
+    const row = ui('div', 'set-actions');
+    const copy = ui('button', 'btn small', 'Copy link');
+    copy.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(url); copy.textContent = '✓ Copied'; } catch (_) { inp.focus(); inp.select(); copy.textContent = 'Press Ctrl+C'; }
+      setTimeout(() => { copy.textContent = 'Copy link'; }, 2500);
+    });
+    row.append(copy);
+    if (navigator.share) {
+      const share = ui('button', 'btn small', 'Share…');
+      share.addEventListener('click', () => navigator.share({ title: 'Lexie: link my devices', url }).catch(() => {}));
+      row.append(share);
+    }
+    const typed = ui('p', '');
+    typed.append('Or type this code in ⚙ Settings → Link devices there: ', ui('span', 'sync-code', SY.showCode(code)));
+    txt.append(inp, row, typed,
+      ui('p', 'sync-warn', 'Keep it private: anyone with this link or code can see and change your saved words.'),
+      ui('p', 'hint', 'iPhone and iPad: if Lexie is on your Home Screen, type the code in the app’s own Settings. A scanned link opens Safari, which keeps separate words.'));
+    box.append(txt);
+    return box;
+  }
+
+  function fillSync(i) {
+    const box = $('#syncBox');
+    if (!box || !C) return;
+    i = i || C.info();
+    box.replaceChildren();
+    if (!Store) { box.append(ui('p', 'hint', 'Saving isn’t available in this browser, so devices can’t be linked.')); return; }
+    if (!i.linked) {
+      box.append(ui('p', 'hint', 'Keep your saved words, notes and tags the same on your phone and PC. While linked, Lexie keeps a copy in its own online store (Google Firebase), readable only with your private link.'));
+      const row = ui('div', 'set-actions');
+      const mk = ui('button', 'btn small primary', 'Link this device…');
+      mk.addEventListener('click', async () => {
+        mk.disabled = true;
+        mk.textContent = 'Making a link…';
+        syncMsg = '';
+        try { await C.create(); syncShowLink = true; } catch (e) { console.warn('Lexie sync', e); syncMsg = 'Couldn’t make a link: ' + syncError(e); }
+        fillSync();
+      });
+      row.append(mk);
+      box.append(row);
+      const join = ui('div', 'sync-join');
+      const inp = ui('input');
+      inp.type = 'text';
+      inp.autocomplete = 'off';
+      inp.spellcheck = false;
+      inp.placeholder = 'Have a code from your other device?';
+      inp.setAttribute('aria-label', 'Link code from your other device');
+      const go = ui('button', 'btn small', 'Link');
+      const doJoin = () => { if (inp.value.trim()) joinCode(inp.value); };
+      go.addEventListener('click', doJoin);
+      inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); doJoin(); } });
+      join.append(inp, go);
+      box.append(join);
+    } else {
+      const st = ui('p', 'sync-status' + (i.status === 'on' ? ' on' : ''));
+      st.textContent = i.status === 'on' ? `✓ Linked · ${i.words} word${i.words === 1 ? '' : 's'} in sync · checked ${hhmm(i.syncedAt)}`
+        : i.status === 'connecting' ? 'Linked · connecting…'
+        : i.status === 'offline' ? 'Linked · offline for now'
+        : 'Linked · paused';
+      box.append(st);
+      if (syncShowLink) box.append(linkPanel(i.code));
+      const row = ui('div', 'set-actions');
+      const show = ui('button', 'btn small', syncShowLink ? 'Hide the link' : 'Link another device…');
+      show.addEventListener('click', () => { syncShowLink = !syncShowLink; fillSync(); });
+      const un = ui('button', 'btn small', 'Unlink this device');
+      un.addEventListener('click', () => {
+        if (!confirm('Stop syncing on this device?\n\nIts words stay here, and your other devices carry on.')) return;
+        C.unlink(); syncShowLink = false; syncMsg = 'This device is unlinked. Its words are still here.'; fillSync();
+      });
+      row.append(show, un);
+      if (i.owner) {
+        const all = ui('button', 'btn small', 'Stop syncing everywhere');
+        all.addEventListener('click', async () => {
+          if (!confirm('Stop syncing on every device?\n\nThe online copy is deleted. Every device keeps the words it has now.')) return;
+          all.disabled = true;
+          try { await C.stopEverywhere(); syncShowLink = false; syncMsg = 'Syncing is stopped everywhere and the online copy is deleted. Your words are still here.'; }
+          catch (e) { console.warn('Lexie sync', e); syncMsg = 'Couldn’t stop it: ' + syncError(e); }
+          fillSync();
+        });
+        row.append(all);
+      }
+      box.append(row);
+      if (!i.owner) box.append(ui('p', 'hint', 'To stop syncing on every device at once, use the device that started it.'));
+    }
+    if (i.error) box.append(ui('p', 'status warn', i.error));
+    if (syncMsg) box.append(ui('p', 'status ok', syncMsg));
+  }
+
+  async function joinCode(text) {
+    syncMsg = '';
+    try { await C.join(text); syncShowLink = false; syncMsg = 'Linked. Words on both devices are being joined.'; }
+    catch (e) { console.warn('Lexie sync', e); syncMsg = syncError(e); }
+    fillSync();
+  }
+
+  /** A link from another device (…#link=CODE) opened this page. */
+  function offerLink(code) {
+    const i = C.info();
+    if (i.linked && i.code === code) { openSettings(); return; }
+    const q = i.linked
+      ? 'This device is already linked to other words. Switch it to this link?\n\nIts words stay here and are joined with the new ones.'
+      : 'Link this device to your saved words?\n\nWords on both devices are joined, and stay the same from now on. Only open Lexie links from your own devices.';
+    if (!confirm(q)) return;
+    if (i.linked) C.unlink();
+    openSettings();
+    joinCode(code);
+  }
+
+  if (C && Store) {
+    C.onStatus(i => { if (dlg.open) fillSync(i); });
+    C.init(Store);
+  }
+
+  /* Words that changed on another device: show them (but never redraw over typing in progress). */
+  let remoteT = 0;
+  function refreshFromRemote() {
+    if (!start.hidden) renderStart();
+    else if (!libSec.hidden) renderLibrary();
+    else if (currentId) {
+      if (!Store.get(currentId)) { showStart(true); return; }   // removed on another device
+      const typing = [...document.querySelectorAll('.note-input, .tagbox input')].some(t => t.value && t.value !== (t.dataset.saved || ''));
+      if (!typing) { const y = scrollY; openSaved(currentId, false); scrollTo(0, y); }
+    }
+  }
+  if (Store) Store.onChange(src => { if (src === 'remote') { clearTimeout(remoteT); remoteT = setTimeout(refreshFromRemote, 250); } });
   $('#settingsClose').addEventListener('click', () => dlg.close());
   // "What's new" in Settings: close Settings and open About at the version list.
   $('#whatsNewBtn').addEventListener('click', () => {
@@ -921,9 +1098,19 @@
     else showStart(false);
   });
 
+  // A link from another device (#link=CODE) is offered once; the code doesn't stay in the address.
+  const linkCode = window.LexieSync ? LexieSync.codeFromHash(location.hash) : null;
   // A fresh load always begins on the start screen (with Continue), and clears any old hash.
   if (location.hash) history.replaceState({}, '', location.pathname + location.search);
   showStart(false);
+  if (linkCode && C && Store) setTimeout(() => offerLink(linkCode), 300);
+  // The same link pasted into a Lexie tab that's already open.
+  addEventListener('hashchange', () => {
+    const code = window.LexieSync ? LexieSync.codeFromHash(location.hash) : null;
+    if (!code || !C || !Store) return;
+    history.replaceState(history.state, '', location.pathname + location.search);
+    offerLink(code);
+  });
 
   /* ---------- Installable app ---------- */
   // The offline helper (sw.js) only runs on https or this PC's own test server.

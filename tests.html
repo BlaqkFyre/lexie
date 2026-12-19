@@ -20,19 +20,20 @@
 <ul id="list"></ul>
 <div id="sandbox"></div>
 
-<script src="js/prefs.js?v=40"></script>
-<script src="js/parse.js?v=40"></script>
-<script src="js/greek.js?v=40"></script>
-<script src="js/glossary.js?v=40"></script>
-<script src="js/tokens.js?v=40"></script>
-<script src="js/layout.js?v=40"></script>
-<script src="js/forms.js?v=40"></script>
-<script src="js/meaning.js?v=40"></script>
-<script src="js/verses.js?v=40"></script>
-<script src="js/pop.js?v=40"></script>
-<script src="js/render.js?v=40"></script>
-<script src="js/store.js?v=40"></script>
-<script src="js/library.js?v=40"></script>
+<script src="js/prefs.js?v=44"></script>
+<script src="js/parse.js?v=44"></script>
+<script src="js/greek.js?v=44"></script>
+<script src="js/glossary.js?v=44"></script>
+<script src="js/tokens.js?v=44"></script>
+<script src="js/layout.js?v=44"></script>
+<script src="js/forms.js?v=44"></script>
+<script src="js/meaning.js?v=44"></script>
+<script src="js/verses.js?v=44"></script>
+<script src="js/pop.js?v=44"></script>
+<script src="js/render.js?v=44"></script>
+<script src="js/store.js?v=44"></script>
+<script src="js/library.js?v=44"></script>
+<script src="js/sync.js?v=44"></script>
 <script>
 (async function () {
   'use strict';
@@ -605,6 +606,66 @@
     eq(LexieLibrary.spelling('love', []), 'Love', 'a topic keeps its spelling');
     eq(LexieLibrary.spelling('sermon', [['Sermon', 1]]), 'Sermon', 'so does one of yours');
     ok(!LexieLibrary.STARTER.includes('Galatians study') && LexieLibrary.EXAMPLES.includes('Galatians study'), 'Galatians study is an example, not a starter tag');
+  });
+  test('sync: codes are private, tidy and readable', () => {
+    const a = LexieSync.newCode(), b = LexieSync.newCode();
+    ok(a.length === 24 && a !== b && /^[A-HJ-NP-Z2-9]{24}$/.test(a), 'random, 24 characters, no I/O/0/1');
+    eq(LexieSync.cleanCode(' ' + LexieSync.showCode(a).toLowerCase() + ' '), a, 'spaces and small letters are fine');
+    eq(LexieSync.cleanCode('ABCD'), null, 'too short');
+    eq(LexieSync.cleanCode('O'.repeat(24)), null, 'look-alike letters refused');
+    eq(LexieSync.codeFromHash(LexieSync.linkFor('https://x.test/lexie/#G5055', a).replace(/^[^#]*/, '')), a, 'link → code');
+    eq(LexieSync.codeFromHash('#G5055'), null, 'a word is not a link');
+  });
+  test('sync: newer wins, removals win over older copies', () => {
+    const d = LexieSync.decide;
+    eq(d({ updatedAt: 5 }, null), 'push', 'only here: send it');
+    eq(d(null, { updatedAt: 5 }), 'pull', 'only there: take it');
+    eq(d(null, { updatedAt: 5, deleted: true }), 'same', 'removed there, not here: nothing to do');
+    eq(d({ updatedAt: 9 }, { updatedAt: 5 }), 'push', 'ours newer');
+    eq(d({ updatedAt: 5 }, { updatedAt: 9, deleted: true }), 'pull', 'a newer removal');
+    eq(d({ updatedAt: 5 }, { updatedAt: 5 }), 'same', 'same time');
+    const remote = new Map([['G1', { updatedAt: 5 }], ['G2', { updatedAt: 9 }], ['G3', { updatedAt: 4 }]]);
+    const push = LexieSync.toPush([{ id: 'G1', updatedAt: 7 }, { id: 'G2', updatedAt: 3 }, { id: 'G9', updatedAt: 1 }], { G3: 6, G8: 2 }, remote);
+    eq(push, ['G1', 'G9', 'G3'], 'newer here, missing there, and a removal newer than their copy');
+  });
+  test('sync: cloud documents are checked like an imported file', () => {
+    const f = LexieSync.fromDoc;
+    eq(f('G1', { deleted: true, updatedAt: 3 }), { id: 'G1', deleted: true, updatedAt: 3 }, 'a removal');
+    eq(f('../x', { raw: 'a', updatedAt: 1 }), null, 'bad id');
+    eq(f('G1', { raw: '', updatedAt: 1 }), null, 'no text');
+    eq(f('G1', { raw: 'x'.repeat(200001), updatedAt: 1 }), null, 'too long');
+    eq(f('G1', { raw: 'text' }), null, 'no time');
+    const g = f('G1', { raw: 'text', updatedAt: 2, notes: [1], tags: 'Grace', flag: 'yes', pick: 'x' });
+    eq([g.notes, g.tags, g.flag, g.pick, g.savedAt], [{}, [], false, null, 2], 'odd fields made safe');
+    const doc = LexieSync.toDoc({ id: 'G1', raw: 'r', savedAt: 1, updatedAt: 2, notes: { 1: 'n' }, pick: null, tags: ['T'], flag: true, openedAt: 9, whole: true });
+    eq(Object.keys(doc).sort(), ['deleted', 'flag', 'notes', 'pick', 'raw', 'savedAt', 'tags', 'updatedAt'], 'only the synced fields (not openedAt or the tick)');
+  });
+  test('store: removals are remembered; words from a linked device', () => {
+    const st = LexieStore.create(memory());
+    let heard = [];
+    st.onChange(src => heard.push(src));
+    st.save(BASIC);
+    st.markOpened('G0000', true);
+    eq(heard, ['local'], 'a save is heard; opening is not');
+    const mine = st.get('G0000');
+    // A newer copy from another device: new tags and a note; our opened date and tick are kept (same text).
+    const newer = LexieSync.fromDoc('G0000', Object.assign(LexieSync.toDoc(mine), { updatedAt: mine.updatedAt + 10, tags: ['Grace'], notes: { 1: 'from the phone' } }));
+    eq(st.applyRemote([newer]), ['G0000'], 'taken');
+    eq([st.get('G0000').tags, st.get('G0000').notes[1], st.get('G0000').whole], [['Grace'], 'from the phone', true], 'merged in');
+    eq(heard.pop(), 'remote', 'heard as remote');
+    eq(st.applyRemote([Object.assign({}, newer, { updatedAt: newer.updatedAt - 5, tags: [] })]), [], 'an older copy is ignored');
+    // Removed there later: removed here too, and remembered.
+    eq(st.applyRemote([{ id: 'G0000', deleted: true, updatedAt: newer.updatedAt + 1 }]), ['G0000'], 'removed');
+    eq(st.get('G0000'), null, 'gone');
+    ok(st.gone().G0000 > 0, 'remembered as removed');
+    eq(st.applyRemote([newer]), [], 'an older copy doesn\'t bring it back');
+    // Removed here: remembered with the time; saving it again clears that.
+    st.save(BASIC); st.remove('G0000');
+    ok(st.gone().G0000 > 0, 'removal remembered with its time');
+    st.save(BASIC);
+    eq(st.gone().G0000, undefined, 'saved again: no longer removed');
+    // A text whose Strong's number doesn't match the document's id isn't used.
+    eq(st.applyRemote([Object.assign({}, newer, { id: 'G7777', updatedAt: Date.now() + 1e6 })]), [], 'mismatched id refused');
   });
   test('store: entries without a Strong\'s number, and remove', () => {
     const st = LexieStore.create(memory());

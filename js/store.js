@@ -12,6 +12,9 @@
  * openedAt: when you last opened it (for "Recently opened"); whole: did the last check find every
  *   word of the paste shown (true / false), or null before it's been opened since this was added.
  * Imported files are untrusted: every field is checked, and anything odd is skipped.
+ * Sync (cloud.js): onChange(fn) tells it when something changed here; gone() lists words removed here
+ * (with when), so a linked device doesn't bring them back; applyRemote(docs) takes words from the cloud,
+ * checked like an imported file.
  */
 (function (global) {
   'use strict';
@@ -72,6 +75,29 @@
     }
     function write(list) {
       storage.setItem(KEY, JSON.stringify(list)); // throws if the device storage is full
+    }
+
+    /* Change listeners: fn(source), source 'local' (a change made here) or 'remote' (from a linked device). */
+    const listeners = new Set();
+    function onChange(fn) { listeners.add(fn); return () => listeners.delete(fn); }
+    function notify(source) { for (const fn of listeners) { try { fn(source || 'local'); } catch (_) {} } }
+
+    /* Words removed on this device: { id: removedAt }. */
+    function gone() {
+      try {
+        const g = JSON.parse(storage.getItem(KEY + '_gone') || '{}');
+        if (!g || typeof g !== 'object' || Array.isArray(g)) return {};
+        const out = {};
+        for (const [id, t] of Object.entries(g)) if (typeof id === 'string' && id.length <= 40 && Number.isFinite(t)) out[id] = t;
+        return out;
+      } catch (_) { return {}; }
+    }
+    function setGone(g) { try { storage.setItem(KEY + '_gone', JSON.stringify(g)); } catch (_) {} }
+    function unGone(ids) {
+      const g = gone();
+      let changed = false;
+      for (const id of ids) if (id in g) { delete g[id]; changed = true; }
+      if (changed) setGone(g);
     }
 
     /** Is this a well-formed saved entry? (Used for both storage and imported files.) */
@@ -160,6 +186,8 @@
         if (all.length > MAX_ENTRIES) all.sort((a, b) => b.updatedAt - a.updatedAt).length = MAX_ENTRIES;
       }
       write(all);
+      unGone([rec.id]);
+      notify('local');
       return rec;
     }
 
@@ -174,6 +202,7 @@
       if (t) e.notes[key] = t; else delete e.notes[key];
       e.updatedAt = Date.now();
       write(all);
+      notify('local');
       return e;
     }
 
@@ -185,6 +214,7 @@
       e.pick = cleanPick(pick);
       e.updatedAt = Date.now();
       write(all);
+      notify('local');
       return withMeaning(e);
     }
 
@@ -196,6 +226,7 @@
       fn(e);
       if (touch !== false) e.updatedAt = Date.now();
       write(all);
+      if (touch !== false) notify('local');
       return withMeaning(e);
     }
 
@@ -271,7 +302,7 @@
         e.updatedAt = Date.now();
         n++;
       }
-      if (n) write(all);
+      if (n) { write(all); notify('local'); }
       renameRecent(from, name);
       return n;
     }
@@ -286,7 +317,7 @@
         e.updatedAt = Date.now();
         n++;
       }
-      if (n) write(all);
+      if (n) { write(all); notify('local'); }
       renameRecent(tag, null);
       return n;
     }
@@ -301,6 +332,48 @@
 
     function remove(id) {
       write(read().filter(e => e.id !== id));
+      const g = gone();
+      g[id] = Date.now();
+      setGone(g);
+      notify('local');
+    }
+
+    /**
+     * Words from a linked device (already checked by LexieSync.fromDoc). A removal takes the word off
+     * if our copy is older; a word replaces ours if it's newer. One write for the lot. Returns the ids changed.
+     */
+    function applyRemote(docs) {
+      const all = read();
+      const g = gone();
+      const changed = [];
+      for (const d of docs || []) {
+        if (!d || typeof d.id !== 'string') continue;
+        const i = all.findIndex(x => x.id === d.id);
+        const mine = i >= 0 ? all[i] : null;
+        if (d.deleted) {
+          if (mine && mine.updatedAt < d.updatedAt) { all.splice(i, 1); changed.push(d.id); }
+          if (!mine || mine.updatedAt < d.updatedAt) g[d.id] = Math.max(g[d.id] || 0, d.updatedAt);
+          continue;
+        }
+        if (mine && mine.updatedAt >= d.updatedAt) continue;
+        if (!mine && g[d.id] && g[d.id] >= d.updatedAt) continue;   // removed here after that copy was made
+        let rec;
+        try {
+          rec = record(d.raw, d.id, Math.min(d.savedAt, Date.now()), d.updatedAt, d.notes, d.pick, {
+            tags: d.tags, flag: d.flag,
+            openedAt: mine ? mine.openedAt : null,
+            whole: mine && mine.raw === d.raw ? mine.whole : null
+          });
+        } catch (_) { continue; }
+        if (rec.id !== d.id) continue;   // the text's Strong's number doesn't match: not ours to use
+        if (mine) all[i] = rec; else all.push(rec);
+        delete g[d.id];
+        changed.push(d.id);
+      }
+      if (changed.length) write(all);
+      setGone(g);
+      if (changed.length) notify('remote');
+      return changed;
     }
 
     function exportJSON() {
@@ -325,11 +398,13 @@
         else out.skipped++;
       }
       write(all);
+      if (out.added || out.updated) { unGone(all.map(e => e.id)); notify('local'); }
       return out;
     }
 
     return { list, get, save, setNote, setPick, byStrongs, remove, exportJSON, importJSON, setLast, last,
       setTags, addTag, removeTag, setFlag, markOpened, tagCounts, recentTags, renameTag, deleteTag,
+      onChange, gone, applyRemote,
       KEY, noteKey: path => path.join('-') };
   }
 

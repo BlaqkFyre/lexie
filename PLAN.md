@@ -417,6 +417,41 @@ The fidelity rule holds throughout: hidden punctuation stays in the page (so `ch
       - the app looks for a new version when it comes back on screen, at most every 10 minutes (`reg.update()`);
       - **one reload is enough now:** GitHub Pages sends the page with `Cache-Control: max-age=600`, so the browser could hand back the old page for 10 minutes. The helper now fetches the page with `cache: 'no-cache'`, which always asks GitHub whether it changed.
 
+16. ✓ Done 19 Dec 2026 (v44). **Link devices (sync)** (Luke, 19 Dec 2026: reuse the `bridging-terms` Firebase project, keep Lexie's data and sign-in separate; QR code yes; Settings not synced). As built, differences from the plan below:
+    - codes are 24 capitals and digits without look-alikes (no I, O, 0, 1), shown in groups of four, so they're easy to type on a phone;
+    - the link record can't be changed once made; only the starting device can delete entries or the record (Stop syncing everywhere);
+    - a link pasted into an open Lexie tab works too (`hashchange`);
+    - a link only counts as ended when it stays gone for 5 seconds and the server agrees: Firebase briefly shows a refused change made on this device;
+    - the second test "device" is `localhost:8767` (a `lexie-2` server in `.claude/launch.json`), since Firebase sign-in allows localhost but not 127.0.0.1;
+    - Firebase keeps its copy in memory only, so a device that's offline when Lexie opens catches up next time it's online.
+    Files: new `js/sync.js` (merge rules, plain functions, tested), new `js/cloud.js` (Firebase: sign-in, read, write, listen), `js/store.js`, `js/app.js`, `index.html` (Settings section, About wording), `sw.js`, `tests.html`; the security rules go into `bridging-terms/firestore.rules` (the one rules file for the project).
+    - **What Luke sees:**
+      - **Settings → Link devices.** Not linked: "Link this device…" makes a private sync code and shows it as a link (Copy, Share) and, if Luke agrees (question 1), a QR code.
+      - On the other device: open the link (or type the code in Settings). Lexie asks "Link this device to your saved words? Words on both devices are joined." Yes merges both sides.
+      - Linked: "Linked · synced 10:42 · 23 words", with Show the link again, **Unlink this device** (keeps its own copy, stops syncing) and **Stop syncing everywhere** (deletes the cloud copy; every device keeps its own words).
+      - Everything else works as now. Words, notes, tags, ⚑ and the chosen short meaning follow you between linked devices; changes made offline go up when you're back online.
+    - **Kept separate from Bridging Terms:**
+      - Lexie starts Firebase under its own app name (`initializeApp(config, 'lexie')`), so it has its **own anonymous account and its own offline cache** in each browser. Both apps are on blaqkfyre.github.io, so without this they'd share one sign-in.
+      - Lexie's data lives only under its own collection, `lexieSync`. Bridging Terms' `sharedLists` rules stay as they are; Lexie's rules only cover `lexieSync`.
+      - Same web settings (they're public by design; the rules decide access), same Firebase SDK version (13.4.0), loaded from gstatic only once a device is linked. An unlinked Lexie never loads Firebase.
+    - **In the database:**
+      - `lexieSync/{code}`: `{ owner, created, updated }`. The code is 24 random letters and digits (crypto random; about 140 bits), so it can't be guessed. Nobody can list the codes.
+      - `lexieSync/{code}/entries/{id}`: one document per word: `raw` (the paste), `savedAt`, `updatedAt`, `notes`, `pick`, `tags`, `flag`, and `deleted` (a removed word stays as a small marker, so it isn't brought back by another device). `openedAt` and the tick stay on each device.
+      - Not synced: Settings (theme, font …), recent tags, the Continue card.
+    - **Merging (`js/sync.js`):** the newer `updatedAt` wins, as Import does today. A removal wins over an older copy; saving the word again later brings it back. Everything that arrives from the cloud is checked like an imported file (the lemma and Strong's number worked out again from `raw`, notes and tags tidied). Device clocks a few minutes apart could, in a rare clash, keep the other device's edit; that's accepted.
+    - **Security rules** (the `lexieSync` block, added to `bridging-terms/firestore.rules`; Luke pastes the whole file into the Firebase console → Firestore → Rules → Publish):
+      - signed in (anonymously) for everything; no listing of `lexieSync`; the code must look like a code;
+      - entries: only the known fields; `raw` a string up to 200,000 characters; at most 200 notes and 20 tags of 30 characters; `flag` and `deleted` true/false; times are numbers;
+      - only the device that started syncing can stop it everywhere (like Bridging Terms' owner rule).
+    - **Luke does in the consoles (one-off; done 19 Dec 2026):**
+      - publish the updated rules (above);
+      - Google Cloud → Credentials → the API key's website list: add `http://localhost:8766/*` and `http://localhost:8767/*`, so I can test from this PC.
+    - **Testing:** the merge rules get unit tests. The real sync is tested with two "devices" on this PC: `localhost:8766` and `127.0.0.1:8766` count as separate sites with separate saved words. Link, add a word, a note, a tag, ⚑, remove, both edit at once, one offline then back, unlink, stop everywhere. Then on the live site between Luke's PC and phone.
+    - **Rule change:** CLAUDE.md's "pasted entries live on the device" becomes: entries stay on the device unless Luke links devices; then they're also kept in his own Firebase project, readable only with his sync code. Still never committed to GitHub or fetched from BLB. About's "Nothing is uploaded" sentence will say this too.
+    - **Questions for Luke:**
+      1. A **QR code** to scan from the PC screen is the easiest way to link a phone. It needs a small QR library (e.g. Kazuhiko Arase's qrcode-generator, MIT licence, one file) downloaded into `js/` with your OK. Or: no QR, just Copy/Share the link.
+      2. Should **Settings** (theme, font, text size) sync too? Suggested: no, since phone and PC often want different ones.
+
 ## Parked small changes (Luke, 17 Dec 2026)
 
 ✓ All three done 17 Dec 2026 (v34), together with a fourth from Luke: the status line became a small green tick (hover or tap explains it). Step 15's update notice was built on 18 Dec 2026 (v38).

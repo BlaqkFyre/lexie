@@ -10,7 +10,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lexie</title>
 <meta name="description" content="Lexie: a reading companion for old Greek lexicon entries.">
-<script src="js/prefs.js?v=40"></script>
+<script src="js/prefs.js?v=44"></script>
 <style>
   /* ---------- Themes ----------
    * <html data-theme> is set by js/prefs.js before the page is drawn. Automatic = Parchment by day,
@@ -380,6 +380,23 @@
     .lib-side .chip { display: inline-flex; border-radius: 999px; white-space: nowrap; }
   }
 
+  /* Link devices (Settings) */
+  .sync-status { margin: .1rem 0 .5rem; font-size: .92rem; }
+  .sync-status.on { color: var(--ok); }
+  .sync-link { display: flex; flex-wrap: wrap; gap: .8rem 1rem; align-items: flex-start; margin: .4rem 0 .6rem; padding: .7rem;
+    border: 1px solid var(--line); border-radius: 10px; background: var(--card); }
+  .sync-qr { width: 11.5rem; height: 11.5rem; flex: none; border-radius: 8px; border: 1px solid var(--line); }
+  .sync-link-text { flex: 1 1 14rem; min-width: 0; font-size: .88rem; }
+  .sync-link-text p { margin: 0 0 .4rem; }
+  .sync-url { width: 100%; font: inherit; font-size: .8rem; padding: .3rem .45rem; border: 1px solid var(--line); border-radius: 8px;
+    background: var(--bg); color: var(--ink); }
+  .sync-code { font-family: Consolas, "Cascadia Mono", ui-monospace, monospace; font-size: 1.05rem; letter-spacing: .06em; font-weight: 700; }
+  .sync-warn { color: var(--warn); }
+  .sync-join { display: flex; gap: .4rem; margin: .5rem 0 0; }
+  .sync-join input { flex: 1; min-width: 0; font: inherit; font-family: Consolas, "Cascadia Mono", ui-monospace, monospace; font-size: .9rem;
+    text-transform: uppercase; padding: .3rem .5rem; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); }
+  .sync-join input::placeholder { text-transform: none; font-family: var(--sans); }
+
   /* Update notice: a strip under the pinned bar when a newer Lexie has arrived */
   .update-note { display: flex; align-items: center; justify-content: center; gap: .7rem; flex-wrap: wrap;
     padding: .4rem 1rem; border-top: 1px solid var(--line); background: var(--card); font: .9rem var(--sans); color: var(--ink); }
@@ -735,6 +752,8 @@
     </div>
     <p class="hint">Saved words stay on this device. Export keeps a copy, or moves them to another device (Import there).</p>
     <p id="settingsMsg" class="status" role="status"></p>
+    <h3>Link devices</h3>
+    <div id="syncBox" class="sync-box"></div>
     <h3>App</h3>
     <div class="set-actions">
       <button id="installBtn" class="btn small" type="button" hidden>Install app</button>
@@ -754,7 +773,7 @@
         <li>Copy that whole section, from the “STRONGS G…” line to the end.</li>
         <li>Paste it below and press <b>Show</b>. Or save it as a .txt file and open it with <b>Open file</b>.</li>
       </ol>
-      <p class="hint">Everything stays on this device. Nothing is sent anywhere, except a verse you choose to read.</p>
+      <p class="hint">Everything stays on this device. Nothing is sent anywhere, except a verse you choose to read, or your saved words if you link your devices.</p>
     </div>
 
     <button id="continueBtn" class="continue" type="button" hidden>
@@ -867,7 +886,7 @@
       <p>Lexie lays out old Greek lexicon entries that you paste (starting with Thayer's, as read on Blue Letter Bible): one use per line, grammar shorthand explained in plain English, every Greek word with its pronunciation, and every verse one tap away. Lexie never changes the lexicon's words; the Original view always shows your paste exactly.</p>
 
       <h4>Your entries</h4>
-      <p>Entries and your notes are saved only in this browser on this device. Nothing is uploaded. Use <b>⚙ Settings → Export</b> to keep a copy or move them to another device, then <b>Import</b> (or <b>Open file</b>) there. The lexicon text in each entry belongs to its publisher; see “Source and copyright” at the end of each entry.</p>
+      <p>Entries and your notes are saved in this browser on this device. Nothing is uploaded unless you link your devices (<b>⚙ Settings → Link devices</b>): then a copy is kept in Lexie's own online store (Google Firebase), readable only with your private link, so your words stay the same on each linked device. Or use <b>⚙ Settings → Export</b> to keep a copy or move them to another device, then <b>Import</b> (or <b>Open file</b>) there. The lexicon text in each entry belongs to its publisher; see “Source and copyright” at the end of each entry.</p>
 
       <h4>Install Lexie as an app</h4>
       <p>On Android or a PC: use <b>⚙ Settings → Install app</b> (or your browser's menu → <i>Install app</i>). On iPhone or iPad: in Safari, tap <b>Share</b> → <b>Add to Home Screen</b>. Once installed, Lexie opens in its own window and works offline; only new verse look-ups need the internet. On iPhone and iPad the installed app keeps its own saved words, separate from Safari's, so bring them over once with Export and Open file.</p>
@@ -884,24 +903,28 @@
         <li><b>Verse text (NET):</b> Scripture quoted by permission. Quotations designated (<a href="http://netbible.org" target="_blank" rel="noopener">NET</a>) are from the NET Bible® copyright ©1996, 2019 by Biblical Studies Press, L.L.C. <a href="http://netbible.com" target="_blank" rel="noopener">netbible.com</a> All rights reserved. Fetched from labs.bible.org when you open a verse.</li>
         <li><b>Verse text (KJV):</b> King James Version, public domain, fetched from bible-api.com.</li>
         <li>Links open <a href="https://www.blueletterbible.org/" target="_blank" rel="noopener">Blue Letter Bible</a> and <a href="https://www.stepbible.org/" target="_blank" rel="noopener">STEP Bible</a>.</li>
+        <li><b>Link devices:</b> Google Firebase (Cloud Firestore, anonymous sign-in). QR codes: <a href="https://github.com/kazuhikoarase/qrcode-generator" target="_blank" rel="noopener">qrcode-generator</a> by Kazuhiko Arase, MIT licence.</li>
       </ul>
     </div>
   </details>
   </div>
 </main>
 
-<script src="js/parse.js?v=40"></script>
-<script src="js/greek.js?v=40"></script>
-<script src="js/glossary.js?v=40"></script>
-<script src="js/tokens.js?v=40"></script>
-<script src="js/layout.js?v=40"></script>
-<script src="js/forms.js?v=40"></script>
-<script src="js/meaning.js?v=40"></script>
-<script src="js/verses.js?v=40"></script>
-<script src="js/pop.js?v=40"></script>
-<script src="js/render.js?v=40"></script>
-<script src="js/store.js?v=40"></script>
-<script src="js/library.js?v=40"></script>
-<script src="js/app.js?v=40"></script>
+<script src="js/parse.js?v=44"></script>
+<script src="js/greek.js?v=44"></script>
+<script src="js/glossary.js?v=44"></script>
+<script src="js/tokens.js?v=44"></script>
+<script src="js/layout.js?v=44"></script>
+<script src="js/forms.js?v=44"></script>
+<script src="js/meaning.js?v=44"></script>
+<script src="js/verses.js?v=44"></script>
+<script src="js/pop.js?v=44"></script>
+<script src="js/render.js?v=44"></script>
+<script src="js/store.js?v=44"></script>
+<script src="js/library.js?v=44"></script>
+<script src="js/qrcode.js?v=44"></script>
+<script src="js/sync.js?v=44"></script>
+<script src="js/cloud.js?v=44"></script>
+<script src="js/app.js?v=44"></script>
 </body>
 </html>
