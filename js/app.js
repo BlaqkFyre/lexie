@@ -28,6 +28,7 @@
   const VERSION = 'v' + (new URL(document.currentScript.src).searchParams.get('v') || '?');
   // Newest first. Short, plain words: what changed for the reader.
   const CHANGES = [
+    ['19/12/26', 'v56', 'On a PC, Blue Letter Bible entry links open in a window beside Lexie, at Thayer’s section. “+ Add” on a word not saved yet (word cards, Related words) opens it there and then a sheet to paste it into Lexie, with a check that it’s the right word. Paste buttons read what you copied.'],
     ['19/12/26', 'v55', 'Related words: a short line under the headword names the words an entry comes from or compares (Show ▸ lists each with its meaning). Export the words under a tag as a study set to share (Library). A reminder to export a copy when your words are only on this device.'],
     ['19/12/26', 'v54', 'Entries whose meanings are lettered a., b. (like κηρύσσω) now show At a glance and Meanings; tidier Forms and origin; the page ends with one quiet line (Source and copyright · About); on a PC, a Sections bookmark above ↑ Top jumps to any part of the entry.'],
     ['19/12/26', 'v50', 'New themes: Paper, Parchment (was Codex), Scroll, Leather binding, Green leather, Book cloth, Clean and Modern, each with its own texture and section headings; a Background switch; the ⚙ quick panel replaces the old Settings and ◐ menu.'],
@@ -293,22 +294,103 @@
         b.title = 'Open ' + (r.saved.lemma || r.word);
         b.addEventListener('click', () => openSaved(r.saved.id, true));
         act.append(b);
-      } else {
-        const url = LexieRender.blbLexiconUrl(r.strongs);
-        if (url) {
-          const a = ui('a', '', 'BLB ↗');
-          a.href = url;
-          a.target = '_blank';
-          a.rel = 'noopener';
-          a.title = `${r.lemma} (${r.strongs}) on Blue Letter Bible: not saved in Lexie yet`;
-          act.append(a);
-        }
+      } else if (/^G\d+$/.test(r.strongs || '')) {
+        // Not saved yet: open BLB's entry (a side window on a PC) and get the Add sheet ready.
+        const b = ui('button', 'link-btn', '+ Add');
+        b.title = `Add ${r.lemma} (${r.strongs}): opens it on Blue Letter Bible to copy Thayer's section`;
+        b.addEventListener('click', () => startAdd({ strongs: r.strongs, lemma: r.lemma }));
+        act.append(b);
       }
       li.append(w, m, act);
       ul.append(li);
     }
     return ul;
   }
+
+  /* ---------- Add a word from Blue Letter Bible (step 21) ----------
+   * "+ Add" opens the word's BLB entry (a side window on a PC, a tab on phones). When that window closes, or you come
+   * back to Lexie, the Add sheet opens for that word: paste Thayer's section, then Show. ✕ forgets the word. */
+  const addDlg = $('#addDlg'), addBox = $('#addPaste'), addMsg = $('#addMsg');
+  let adding = null; // { strongs, lemma, away, confirmOther }
+  function startAdd(w) {
+    if (!w || !w.strongs) return;
+    LexiePop.hide();
+    adding = { strongs: w.strongs, lemma: w.lemma || null, away: false, confirmOther: false };
+    addBox.value = '';
+    setAddMsg('');
+    openBlbFor(adding);
+  }
+  function openBlbFor(a) {
+    const url = LexieBlb.entryUrl(a.strongs);
+    if (!url) return;
+    a.away = false;
+    const inWindow = LexieBlb.open(url, { onClosed: () => { if (adding === a) showAddSheet(); } });
+    if (!inWindow) window.open(url, '_blank', 'noopener');
+  }
+  function addName(a) { return (a.lemma ? a.lemma + ' · ' : '') + a.strongs; }
+  function showAddSheet() {
+    if (!adding || addDlg.open) return;
+    $('#addDlgTitle').textContent = 'Add ' + addName(adding);
+    openSheet(addDlg);
+    setTimeout(() => addBox.focus({ preventScroll: true }), 0);
+  }
+  function setAddMsg(text, cls, actions) {
+    addMsg.className = 'status' + (cls ? ' ' + cls : '');
+    addMsg.replaceChildren();
+    if (text) addMsg.append(text);
+    for (const [label, fn, primary] of actions || []) {
+      const b = ui('button', 'btn small' + (primary ? ' primary' : ''), label);
+      b.addEventListener('click', fn);
+      addMsg.append(' ', b);
+    }
+  }
+  // Leaving Lexie (for BLB's window or tab) and coming back opens the sheet.
+  addEventListener('blur', () => { if (adding) adding.away = true; });
+  document.addEventListener('visibilitychange', () => {
+    if (!adding) return;
+    if (document.hidden) adding.away = true;
+    else if (adding.away) showAddSheet();
+  });
+  addEventListener('focus', () => { if (adding && adding.away) showAddSheet(); });
+  addDlg.addEventListener('close', () => { adding = null; addBox.value = ''; setAddMsg(''); });
+  document.addEventListener('lexie-add', ev => startAdd(ev.detail));
+
+  /** Read the clipboard into a box, only on a tap. If the browser says no, say how to paste by hand. */
+  async function pasteInto(box, say) {
+    try {
+      if (!navigator.clipboard || !navigator.clipboard.readText) throw new Error('no clipboard');
+      const text = await navigator.clipboard.readText();
+      if (!text.trim()) { say('The clipboard is empty. Copy Thayer’s section on Blue Letter Bible first.', 'warn'); return false; }
+      box.value = text;
+      say('');
+      return true;
+    } catch (_) {
+      say('Lexie can’t read the clipboard here. Press Ctrl+V in the box (on a phone: hold the box, then Paste).', 'warn');
+      box.focus();
+      return false;
+    }
+  }
+  $('#addPasteBtn').addEventListener('click', () => pasteInto(addBox, setAddMsg));
+  addBox.addEventListener('input', () => { if (adding) adding.confirmOther = false; });
+  // Home's "Add a new entry" box has a Paste button too.
+  $('#homePasteBtn').addEventListener('click', () => pasteInto(paste, (text, cls) => { msg.className = 'status' + (cls ? ' ' + cls : ''); msg.textContent = text; }));
+  $('#addBlbBtn').addEventListener('click', () => { if (adding) openBlbFor(adding); });
+  $('#addShowBtn').addEventListener('click', () => {
+    const raw = addBox.value;
+    if (!adding) return;
+    if (!raw.trim()) { setAddMsg('Paste Thayer’s section first.', 'warn'); addBox.focus(); return; }
+    const c = LexieBlb.checkStrongs(raw, adding.strongs);
+    if (c.state === 'other' && !adding.confirmOther) {
+      const named = (lemma, num) => (lemma ? `${lemma} (${num})` : num);
+      setAddMsg(`This is ${named(c.lemma, c.got)}, not ${named(adding.lemma, adding.strongs)}.`, 'warn', [
+        ['Add it anyway', () => { adding.confirmOther = true; $('#addShowBtn').click(); }, true],
+        ['Paste again', () => { addBox.value = ''; setAddMsg(''); addBox.focus(); }]
+      ]);
+      return;
+    }
+    addDlg.close();
+    showPasted(raw);
+  });
 
   /* ---------- Tags, ⚑ and the sliding tag row ---------- */
   const ui = (tag, cls, text) => {

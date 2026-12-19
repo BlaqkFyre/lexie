@@ -533,6 +533,29 @@ The fidelity rule holds throughout: hidden punctuation stays in the page (so `ch
     - **Files (likely):** `tools/build_hebrew.py` (new, builds `data/hebrew.json` and the verse index from TBESH and TAHOT in `tools/stepbible-src/`, gitignored like TAGNT), `js/tokens.js` (Hebrew spans), `js/render.js` and `js/pop.js` (Hebrew card), `js/verses.js` (H2), `js/family.js`, `index.html` (Hebrew font and right-to-left), `sw.js`, `tests.html`. The fidelity check is unchanged (the Hebrew stays as pasted).
     - **Questions for Luke:** OK to download TBESH and TAHOT from STEP's GitHub into `tools/stepbible-src/`? H1 only first, or H1 and H2 together?
 
+21. ✓ **Done 19 Dec 2026 (v56), with Luke's answers (both as suggested: + Add buttons, and a Paste button on Home too). Open BLB's entry in its own window, then paste it into Lexie without changing tabs.** As built: BLB's `#lexThayers` scrolls its page to Thayer's section but leaves it closed (checked in the browser pane), so the window opens there; the pane blocks pop-ups from Claude's clicks, so the window was tested with a stand-in, and the real window still needs Luke's try in Chrome or Edge. 4 new tests (150 pass). Picks up option 2 of "a simpler way to add a word" (below). Luke: "only window for the blb entry to verify and copy to lexie. current verses hover and tap tooltips remain as is." Version v56.
+    - **Which links open the window:** only links to a word's **BLB lexicon entry** (`/lexicon/g5056/kjv/tr/0-1/`):
+      - the entry's own "Open on Blue Letter Bible ↗" (under the headword): to **verify** the entry against BLB;
+      - "Blue Letter Bible ↗" in a word card, and "BLB ↗" in the Related words list: to **look at or add** that word.
+      - **Unchanged:** verse chips and their hover/tap cards (NET/KJV, "Open in STEP Bible", BLB verse links), and every other link.
+    - **The window (PC):** one named window (`lexie-blb`), so a second click reuses it instead of opening another. About 45% of the screen wide (at most 760 px) and the full screen height, on the right-hand side of the screen. It's opened blank first and its link back to Lexie is cut (`opener = null`) before it goes to BLB, so BLB's page can't touch Lexie, while Lexie can still tell when the window closes. If the browser blocks it, the link opens as a normal tab, as today.
+    - **Phones and the installed app:** browsers there don't open separate windows; the link opens as today (a new tab, or the in-app browser sheet in the installed app). The Add sheet below is waiting when you come back to Lexie.
+    - **Adding a word that isn't saved yet** (suggested: from a **+ Add** button, question 1, so just looking at a word on BLB never pops up a sheet): it opens BLB's entry in the window and gets Lexie ready for it:
+      - when the BLB window closes, or you come back to Lexie (focus or `visibilitychange`), an **Add sheet** opens (a centred card on a PC, a bottom sheet on a phone, like Source and About): "Add τέλος · G5056", one line saying "On Blue Letter Bible, open Thayer's Greek Lexicon, copy the whole section, then paste it here.", a paste box, **Paste** (reads the clipboard on your tap), **Show**, **Open Blue Letter Bible again** and ✕;
+      - **Show** saves and opens the word like the paste box on Home does, and Back returns to the entry you came from;
+      - **a check:** if the paste's Strong's number isn't the one you asked for ("This is G5055 τελέω, not G5056 τέλος"), Lexie says so, with **Add it anyway** and **Paste again**;
+      - ✕ or Escape closes the sheet and forgets the word; it doesn't come back until you open BLB for a word again.
+    - **Verifying a saved word** (the entry's own BLB link, or a saved word's card): just the window, no Add sheet.
+    - **Paste button:** `navigator.clipboard.readText()` only on a tap. The first time, Chrome and Edge ask permission and Safari shows its own "Paste" bubble; if it's refused or not supported, the sheet says "Press Ctrl+V (on a phone: hold the box, then Paste)". Nothing is read without a tap.
+    - **Rules kept:** Lexie never reads BLB's page (a browser can't read another site's window, and Lexie doesn't try); you copy by hand, as now. The fidelity check, saving and sync are unchanged.
+    - **To check first:** whether BLB has an address that opens Thayer's section already expanded (to save a tap); only by opening BLB pages in the browser pane, nothing fetched by script.
+    - **Files:** new `js/blb.js` (plain functions: window size and place, which links count as lexicon links, the Strong's check; tested), `js/render.js` (the header link and word cards use it), `js/app.js` (Related words, the Add sheet, coming back to Lexie), `index.html` (the sheet and its CSS), `sw.js`, `tests.html`.
+    - **Tests:** window size and place for a few screen sizes; lexicon links vs verse links; the Strong's check (match, a different number, no STRONGS line); a blocked window falls back to a normal link (window.open stubbed).
+    - **Checking:** the browser pane may not open real pop-up windows, so the window itself is checked in Chrome or Edge on this PC if the pane can't; the Add sheet, Paste and the check in the pane at PC and phone width, with the console. Luke checks the phone flow on his phone.
+    - **Questions for Luke:**
+      1. Suggested: in Related words, an unsaved word's **BLB ↗** becomes **+ Add**, and word cards for unsaved New Testament words get **+ Add to Lexie** beside "Blue Letter Bible ↗" (which then only opens the window, to look). Or: no Add buttons, and every BLB link for an unsaved word gets the sheet ready?
+      2. Also put a **Paste** button beside Show in Home's "Add a new entry" box?
+
 ## Parked: textured section backgrounds and one heading style (Luke, 19 Dec 2026)
 
 Luke wants the entry's sections (At a glance, Forms and origin, Meanings, Verses in this entry, Source and copyright) to look consistent: the same heading style, and backgrounds with texture, for style and clarity.
@@ -572,6 +595,8 @@ Like BLB's box: "KJV Translation Count — Total: 49x. The KJV translates Strong
 3. **NET:** not possible. Its licence allows quoting verses, not bundling, and the API gives verses, not word matches.
 
 ## Next to-do: a simpler way to add a word (parked by Luke, 15 Dec 2026)
+
+**19 Dec 2026:** Luke picked up part of option 2 (the BLB window and a Paste button): planned as step 21 above.
 
 **Today:** on BLB, Luke expands the Thayer's section, then copies the Thayer text, the Strong's line and the verse list, and pastes them into Lexie. The aim is a shorter, legitimate alternative.
 

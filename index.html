@@ -10,7 +10,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lexie</title>
 <meta name="description" content="Lexie: a reading companion for old Greek lexicon entries.">
-<script src="js/prefs.js?v=55"></script>
+<script src="js/prefs.js?v=56"></script>
 <style>
   /* ---------- Themes ----------
    * <html data-theme> is set by js/prefs.js before the page is drawn. Automatic = Paper by day,
@@ -304,6 +304,14 @@
   @media (max-width: 520px) { .glance-editor { margin-left: 0; } }
   /* Word card: the word's entry on Blue Letter Bible */
   .pop-blb { font-family: var(--sans); font-size: .72rem; color: var(--accent); white-space: nowrap; }
+  .pop-add { font: inherit; font-family: var(--sans); font-size: .72rem; font-weight: 600; color: var(--accent); background: none;
+    border: 1px solid var(--line); border-radius: 999px; padding: 0 .5rem; cursor: pointer; white-space: nowrap; }
+  .pop-add:hover { background: var(--accent-faint); }
+  /* Add a word from Blue Letter Bible (step 21) */
+  #addDlg textarea { min-height: 9rem; }
+  #addDlg .row { display: flex; flex-wrap: wrap; gap: .4rem .6rem; align-items: center; margin: .5rem 0 0; }
+  #addDlg .status { margin: .5rem 0 0; }
+  #addDlg .status .btn { margin-top: .3rem; }
   .saved-src { font-family: var(--sans); font-size: .72rem; color: #b7791f; }
   /* Word card: meaning line, grammar pills, example, Back */
   .pop-meaning { font-family: var(--serif); font-size: 1.05rem; margin: .05rem 0 .35rem; }
@@ -1076,6 +1084,7 @@
         <textarea id="paste" spellcheck="false" placeholder="Paste a Thayer's entry here, e.g.&#10;STRONGS G5055:&#10;τελέω, τέλω; 1 aorist …&#10;1. to bring to a close …"></textarea>
         <div class="row">
           <button id="showBtn" class="btn primary">Show</button>
+          <button id="homePasteBtn" class="btn" type="button" title="Paste what you copied (Lexie reads the clipboard only when you tap this)">Paste</button>
           <button id="openBtn" class="btn" title="Open .txt entries or a Lexie export file">Open file</button>
           <input id="openFile" type="file" accept=".txt,.json,text/plain,application/json" multiple hidden>
           <button id="sampleBtn" class="btn" hidden>Load sample (G5055)</button>
@@ -1169,6 +1178,20 @@
     <!-- The entry's own Source section lives here (still in the page, so the "every word shown" check reads it) -->
     <div id="footSource" class="sheet-body"></div>
   </dialog>
+  <dialog id="addDlg" class="sheet" aria-labelledby="addDlgTitle">
+    <div class="sheet-bar"><h2 id="addDlgTitle">Add a word</h2><button class="icon-btn sheet-close" type="button" aria-label="Close" title="Close"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="ink-line" d="M6.5 6.5 L17.5 17.5" stroke-width="2.4" stroke-linecap="round"/><path class="ink-line" d="M17.5 6.5 L6.5 17.5" stroke-width="1.2" stroke-linecap="round"/></svg></button></div>
+    <div class="sheet-body">
+      <p class="hint">On Blue Letter Bible, open <b>Thayer's Greek Lexicon</b>, copy the whole section, then paste it here.</p>
+      <label for="addPaste" class="sr-only">Paste the Thayer's entry</label>
+      <textarea id="addPaste" spellcheck="false" placeholder="Paste Thayer's section here (STRONGS G… to the end)"></textarea>
+      <div class="row">
+        <button id="addShowBtn" class="btn primary" type="button">Show</button>
+        <button id="addPasteBtn" class="btn" type="button" title="Paste what you copied (Lexie reads the clipboard only when you tap this)">Paste</button>
+        <button id="addBlbBtn" class="link-btn" type="button">Open Blue Letter Bible again</button>
+      </div>
+      <p id="addMsg" class="status" role="status"></p>
+    </div>
+  </dialog>
   <dialog id="aboutDlg" class="sheet" aria-labelledby="aboutTitle">
     <div class="sheet-bar"><h2 id="aboutTitle">About Lexie, credits and notices</h2><button class="icon-btn sheet-close" type="button" aria-label="Close" title="Close"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="ink-line" d="M6.5 6.5 L17.5 17.5" stroke-width="2.4" stroke-linecap="round"/><path class="ink-line" d="M17.5 6.5 L6.5 17.5" stroke-width="1.2" stroke-linecap="round"/></svg></button></div>
     <div class="sheet-body">
@@ -1200,22 +1223,23 @@
   </dialog>
 </main>
 
-<script src="js/parse.js?v=55"></script>
-<script src="js/greek.js?v=55"></script>
-<script src="js/glossary.js?v=55"></script>
-<script src="js/tokens.js?v=55"></script>
-<script src="js/layout.js?v=55"></script>
-<script src="js/forms.js?v=55"></script>
-<script src="js/meaning.js?v=55"></script>
-<script src="js/verses.js?v=55"></script>
-<script src="js/pop.js?v=55"></script>
-<script src="js/render.js?v=55"></script>
-<script src="js/store.js?v=55"></script>
-<script src="js/library.js?v=55"></script>
-<script src="js/family.js?v=55"></script>
-<script src="js/qrcode.js?v=55"></script>
-<script src="js/sync.js?v=55"></script>
-<script src="js/cloud.js?v=55"></script>
-<script src="js/app.js?v=55"></script>
+<script src="js/parse.js?v=56"></script>
+<script src="js/greek.js?v=56"></script>
+<script src="js/glossary.js?v=56"></script>
+<script src="js/tokens.js?v=56"></script>
+<script src="js/layout.js?v=56"></script>
+<script src="js/forms.js?v=56"></script>
+<script src="js/meaning.js?v=56"></script>
+<script src="js/verses.js?v=56"></script>
+<script src="js/pop.js?v=56"></script>
+<script src="js/render.js?v=56"></script>
+<script src="js/store.js?v=56"></script>
+<script src="js/library.js?v=56"></script>
+<script src="js/family.js?v=56"></script>
+<script src="js/blb.js?v=56"></script>
+<script src="js/qrcode.js?v=56"></script>
+<script src="js/sync.js?v=56"></script>
+<script src="js/cloud.js?v=56"></script>
+<script src="js/app.js?v=56"></script>
 </body>
 </html>

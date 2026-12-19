@@ -1063,6 +1063,18 @@
       a.rel = 'noopener';
       a.title = 'Open ' + (r0.lemma || 'this word') + ' (' + r0.strongs.replace(/^G0*(\d+).*$/i, 'G$1') + ') on Blue Letter Bible';
       box.append(' ', a);
+      // Not saved yet: "+ Add to Lexie" opens BLB's entry (in a side window on a PC) and gets the Add sheet ready.
+      const num = r0.strongs.replace(/^G0*(\d+).*$/i, 'G$1');
+      if (!saved && num !== shownStrongs && global.LexieStore && LexieStore.list) {
+        const add = ui('button', 'pop-add', '+ Add to Lexie');
+        add.type = 'button';
+        add.title = `Open ${r0.lemma || 'this word'} on Blue Letter Bible, copy Thayer's section, and paste it into Lexie`;
+        add.addEventListener('click', () => {
+          LexiePop.hide();
+          document.dispatchEvent(new CustomEvent('lexie-add', { detail: { strongs: num, lemma: r0.lemma || null } }));
+        });
+        box.append(' ', add);
+      }
     }
     const others = [...new Set(readings.filter(r => r.strongs && r.lemma && r.strongs !== r0.strongs).map(r => r.lemma))];
     if (others.length) box.append(ui('div', 'pop-note', 'Can also be a form of ' + others.join(', ') + '.'));

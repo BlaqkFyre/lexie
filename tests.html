@@ -20,21 +20,22 @@
 <ul id="list"></ul>
 <div id="sandbox"></div>
 
-<script src="js/prefs.js?v=55"></script>
-<script src="js/parse.js?v=55"></script>
-<script src="js/greek.js?v=55"></script>
-<script src="js/glossary.js?v=55"></script>
-<script src="js/tokens.js?v=55"></script>
-<script src="js/layout.js?v=55"></script>
-<script src="js/forms.js?v=55"></script>
-<script src="js/meaning.js?v=55"></script>
-<script src="js/verses.js?v=55"></script>
-<script src="js/pop.js?v=55"></script>
-<script src="js/render.js?v=55"></script>
-<script src="js/store.js?v=55"></script>
-<script src="js/library.js?v=55"></script>
-<script src="js/family.js?v=55"></script>
-<script src="js/sync.js?v=55"></script>
+<script src="js/prefs.js?v=56"></script>
+<script src="js/parse.js?v=56"></script>
+<script src="js/greek.js?v=56"></script>
+<script src="js/glossary.js?v=56"></script>
+<script src="js/tokens.js?v=56"></script>
+<script src="js/layout.js?v=56"></script>
+<script src="js/forms.js?v=56"></script>
+<script src="js/meaning.js?v=56"></script>
+<script src="js/verses.js?v=56"></script>
+<script src="js/pop.js?v=56"></script>
+<script src="js/render.js?v=56"></script>
+<script src="js/store.js?v=56"></script>
+<script src="js/library.js?v=56"></script>
+<script src="js/family.js?v=56"></script>
+<script src="js/blb.js?v=56"></script>
+<script src="js/sync.js?v=56"></script>
 <script>
 (async function () {
   'use strict';
@@ -1241,6 +1242,40 @@
     eq(telos.map(r => [r.word, r.how, r.strongs, !!r.saved]), [['τελέω', 'to', 'G5055', true]], 'τέλος: τελέω comes from it');
     const n = await LexieFamily.counts(saved);
     eq([n.get('G5055'), n.get('G5056')], [1, 1], 'Library: family: 1 each');
+  });
+
+  /* ---------- Step 21: Blue Letter Bible's entry in a side window ---------- */
+  test('21: lexicon-entry links (not verses) and the address at Thayer\'s', () => {
+    const B = LexieBlb;
+    eq([B.entryUrl('G5056'), B.entryUrl('G0658'), B.entryUrl('H1319'), B.entryUrl('')],
+      ['https://www.blueletterbible.org/lexicon/g5056/kjv/tr/0-1/#lexThayers', 'https://www.blueletterbible.org/lexicon/g658/kjv/tr/0-1/#lexThayers', null, null], 'entry addresses');
+    eq(['https://www.blueletterbible.org/lexicon/g5055/kjv/tr/0-1/', 'https://www.blueletterbible.org/kjv/jhn/19/30/', 'https://www.stepbible.org/?q=x', 'https://www.blueletterbible.org/'].map(B.isLexiconUrl),
+      [true, false, false, false], 'only lexicon entries');
+    eq(B.atThayers('https://www.blueletterbible.org/lexicon/g5055/kjv/tr/0-1/'), 'https://www.blueletterbible.org/lexicon/g5055/kjv/tr/0-1/#lexThayers', 'at Thayer\'s');
+  });
+  test('21: the window\'s size and place', () => {
+    const f = s => LexieBlb.windowFeatures(s);
+    eq(f({ availWidth: 1920, availHeight: 1040, availLeft: 0, availTop: 0 }), 'popup,width=760,height=1040,left=1160,top=0', 'wide screen: 760 px at the right');
+    eq(f({ availWidth: 1280, availHeight: 760, availLeft: 0, availTop: 0 }), 'popup,width=576,height=760,left=704,top=0', 'laptop: 45%');
+    eq(f({ availWidth: 1920, availHeight: 1080, availLeft: 1920, availTop: 0 }), 'popup,width=760,height=1080,left=3080,top=0', 'second screen');
+  });
+  test('21: the window only on a PC; a blocked window means a normal link', () => {
+    const env = (fine, width, opened) => ({ matchMedia: () => ({ matches: fine }), screen: { availWidth: width, availHeight: 800, availLeft: 0, availTop: 0 },
+      open: () => opened });
+    eq(LexieBlb.canWindow(env(true, 1920)), true, 'PC');
+    eq(LexieBlb.canWindow(env(false, 1920)), false, 'touch screen');
+    eq(LexieBlb.canWindow(env(true, 800)), false, 'narrow screen');
+    eq(LexieBlb.open('https://www.blueletterbible.org/lexicon/g5056/kjv/tr/0-1/', { env: env(false, 1920, {}) }), false, 'phone: a normal link');
+    eq(LexieBlb.open('https://www.blueletterbible.org/lexicon/g5056/kjv/tr/0-1/', { env: env(true, 1920, null) }), false, 'blocked: a normal link');
+    const win = { opener: 'lexie', location: { href: '' }, focus() {}, closed: false };
+    eq(LexieBlb.open('https://www.blueletterbible.org/lexicon/g5056/kjv/tr/0-1/#lexThayers', { env: env(true, 1920, win) }), true, 'opened');
+    eq([win.opener, win.location.href], [null, 'https://www.blueletterbible.org/lexicon/g5056/kjv/tr/0-1/#lexThayers'], 'link back to Lexie cut, then BLB');
+  });
+  test('21: the paste is the word you asked for', () => {
+    eq(LexieBlb.checkStrongs('STRONGS G5056:\nτέλος, -ους, τό; a test;\n1. an end.\n', 'G5056'), { state: 'match', got: 'G5056', lemma: 'τέλος' }, 'match');
+    eq(LexieBlb.checkStrongs('STRONGS G5055:\nτελέω; a test;\n1. to finish.\n', 'G5056').state, 'other', 'a different word');
+    eq(LexieBlb.checkStrongs('STRONGS G0658:\nἀποτελέω; a test;\n', 'G658').state, 'match', 'leading zeros');
+    eq(LexieBlb.checkStrongs('τέλος, -ους, τό; no Strong\'s line\n', 'G5056').state, 'none', 'no STRONGS line');
   });
 
   // Real BLB sample: only on this PC (samples/ is gitignored).
