@@ -469,6 +469,30 @@ The fidelity rule holds throughout: hidden punctuation stays in the page (so `ch
     - **Tests:** one for each rule, on fixtures; and νόμος, φρουρέω, τελέω and εὐαγγελίζω still pass the "every word shown" check.
     - Not a fault: "τος" in τελέω is in the pasted text itself ("ἐν τοῖς ἔτεσι τος δίς ἑπτά"), probably a typo in BLB's copy, so it stays.
 
+18. **Textured themes, matched headings and a new Settings menu** (Luke, 19 Dec 2026: "all of them, it's great"; adjust each theme and heading style to suit it; design two better Settings menus). ✓ Done 19 Dec 2026 (v50). Luke chose Settings design **B, the quick panel**. Added while building (Luke): **Green leather** (dark green leather, ❦ fleurons, gold-leaf headings: a gradient from pale gold to bronze, "golder than yellow"); a **Section headings** choice (Matched, Ledger, Fleuron, Ribbon) with a live sample, and a font sample; **all four tiles exactly the same size** (Say Greek steps ‹ Both / Erasmian / Modern Greek ›, like Text size). Scrolling measured in the app on νόμος (5,900 px) with the window visible: all eight textured themes 16.7 ms a frame, slowest 5% 16.8 ms (Parchment 17.9). Previews: `design/textures.html` (Headings → Matched) and `design/settings.html`.
+    - **Themes** (Settings and the theme menu): Automatic (Paper by day, Lamplight in dark mode), **Paper**, **Parchment**, **Scroll**, **Leather binding**, **Book cloth**, **Clean**, **Modern**, Lamplight and High contrast. Each texture theme has its own colours and its own heading style:
+      - Leather binding: centred headings between gold rules with ❦ (Fleuron); dark;
+      - Scroll: rubric-red small capitals over a double rule (Ledger);
+      - Parchment: rubric-red, centred between rules with ✦ (Fleuron); keeps Codex's wax-seal verse pills and ink on the headword;
+      - Paper: quiet small capitals and a hairline (Ledger);
+      - Book cloth: a maroon silk bookmark ribbon with a cut end (Ribbon); dark;
+      - Clean: plain headings, no ornaments;
+      - Modern: soft rounded tabs, sans-serif headings.
+      Lamplight and High contrast stay plain (no texture), and High contrast keeps its strong colours.
+    - **Old choices carry over:** today's Parchment theme (light, paper grain) becomes **Paper**, and Codex becomes **Parchment**; Automatic and the rest stay as they are.
+    - **Background texture: On / Off** in Settings (`LexiePrefs` `texture`). Off keeps the same colours and layout.
+    - **How textures are drawn:** once per theme, after the page shows (it shows the plain colour first, then the texture fades in), from the browser's noise filters into one picture on the fixed page layer (`body::before`), covering the screen and never repeated. No image files. Cards slightly see-through. Measured 16.7 ms a frame for all seven (step 18 preview).
+    - **One heading for every section:** At a glance, Forms and origin, Meanings, Verses in this entry and Source and copyright all get the same heading structure (name, count, Show/Hide at the end), styled by the theme. The folding ones keep folding.
+    - **Settings menu: the quick panel** (design B in `design/settings.html`), replacing today's ⚙ dialog and the ◐ menu (◐ goes):
+      - on a PC a panel under ⚙ (396 px wide); on a phone a bottom sheet with a grab handle;
+      - **Theme:** all ten as round swatches in two rows of five, the name of the current one beside the heading;
+      - **four matching tiles** in a 2 × 2 grid, each control filling its tile: **Background** (switch; the line under it says what's behind the page: "Leather grain behind the page", "Plain colour behind the page", or "None for this theme" with the switch greyed out for Lamplight and High contrast; Luke: "on/off is too vague"), **Text size** (A− Normal A+), **Say Greek** (Both / Erasmian / Modern) and **Bible for verses** (NET / KJV);
+      - rows one tap deeper (‹ Back): **Reading and text** (font; **Section headings**: Matched (each theme's own style, the default), Ledger, Fleuron or Ribbon in every theme (Luke, 19 Dec 2026); forms table on phones), **Library & backup** (was "Your words": Library, Export, Import), **Link devices** (with its status), **About Lexie** (version, What's new, install, credits);
+      - **toggles in a list are all the same width,** their options sharing it equally (Luke: NET/KJV looked odd shorter than Folded/Open).
+      - **a small live sample under each style choice** (Luke, 19 Dec 2026): a Greek-and-English line in the chosen font, and a mini "Forms and origin" heading in the chosen heading style (Matched shows the current theme's own style);
+      - inside the panel, each label sits above its toggle and every toggle is full width.
+    - Every theme checked at PC and phone width, with scrolling measured in the app itself, and the fidelity check unchanged.
+
 ## Parked: textured section backgrounds and one heading style (Luke, 19 Dec 2026)
 
 Luke wants the entry's sections (At a glance, Forms and origin, Meanings, Verses in this entry, Source and copyright) to look consistent: the same heading style, and backgrounds with texture, for style and clarity.
@@ -476,6 +500,9 @@ Luke wants the entry's sections (At a glance, Forms and origin, Meanings, Verses
 - **Ways to get there without slowing scrolling:** one texture on a fixed full-page layer that shows through slightly see-through section cards (no texture repeats and nothing repaints on scroll); or one large texture per section, drawn once and not repeated. No `background-attachment: fixed`, and no filters on scrolling content.
 - **Headings:** today some sections are folds ("Forms and origin · 8 forms Show ▸", "Source and copyright") and others plain titles; the plan would give every section the same title look (font, size, small caps, rule or ornament, where counts and Show ▸ sit).
 - **First step when it's picked up:** a preview in `design/` with two or three options in each theme, with the scrolling measured for each.
+- **Preview made 19 Dec 2026:** `design/textures.html`. Seven textures, each with its own colours: Leather binding (dark, gold), Scroll (papyrus fibres, darker rolled ends), Parchment, Paper, Book cloth (dark blue linen, brass), Clean, Modern (cool washes, sans-serif headings). Three heading styles: A Ledger (small capitals and a hairline), B Fleuron (centred between rules with ornaments), C Ribbon (a bookmark ribbon on the card's edge). Each texture is drawn once (0.2–1.4 s) as one 1600 × 1600 picture from the browser's noise filters (no image files) on a layer behind the page, shown at cover size (never repeated). Cards are slightly see-through. A **Measure scrolling** button reports frame times (only meaningful with the page on screen; a hidden tab slows its timer). **Measured 19 Dec 2026** with the pane on screen: every texture, and texture off, at PC width, and Leather with Ribbon headings at phone width, scrolled at a median 16.7 ms a frame, slowest 5% 16.8 ms (full 60 fps).
+- **Settings switch (Luke, 19 Dec 2026):** "Background texture: On / Off". Off keeps the same colours and layout, so nothing about using Lexie changes either way.
+- **Still to decide with Luke:** which textures to offer, the heading style, and how textures relate to today's themes (each texture as a theme of its own, or a background choice under each theme).
 
 ## Parked small changes (Luke, 17 Dec 2026)
 

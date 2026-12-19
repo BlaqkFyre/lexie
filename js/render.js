@@ -26,11 +26,23 @@
     return e;
   }
 
+  /* Every section's heading has the same parts (step 18): the name, then for folding sections a count and Show/Hide.
+   * How it looks (Ledger, Fleuron or Ribbon, and each theme's touches) comes from <html data-head data-variant>. */
   function card(cls, heading) {
     const c = document.createElement('section');
     c.className = 'card ' + cls;
-    if (heading) c.append(ui('h3', 'card-title', heading));
+    if (heading) {
+      const h = ui('h3', 'card-title sec-head', '');
+      h.append(ui('span', 'sec-name', heading));
+      c.append(h);
+    }
     return c;
+  }
+  /** Show ▸ / Hide ▾ at the end of a folding section's heading. */
+  function foldChev(d, chev) {
+    const label = () => { chev.textContent = d.open ? 'Hide ▾' : 'Show ▸'; };
+    label();
+    d.addEventListener('toggle', label);
   }
 
   /** The note marker: the Lexie badge with its colours swapped (red badge, parchment λ); light on dark themes via CSS. */
@@ -420,16 +432,15 @@
     const n = formRows(text).filter(r => r.kind === 'lemma' || r.kind === 'form').length;
     const sum = document.createElement('summary');
     sum.setAttribute('data-ui', '');
-    sum.append(ui('span', 'card-title', 'Forms and origin'));
+    sum.className = 'sec-head';
+    sum.append(ui('span', 'card-title sec-name', 'Forms and origin'));
     if (n) sum.append(ui('span', 'forms-count', `· ${n} form${n === 1 ? '' : 's'}`));
-    const chev = ui('span', 'forms-chev', '');
+    const chev = ui('span', 'forms-chev sec-chev', '');
     sum.append(chev);
     d.append(sum, forms);
-    const label = () => { chev.textContent = d.open ? 'Hide ▾' : 'Show ▸'; };
     const phone = global.matchMedia && global.matchMedia('(max-width: 700px)').matches;
     d.open = !phone || pref('forms') === 'open';
-    label();
-    d.addEventListener('toggle', label);
+    foldChev(d, chev);
     return d;
   }
 
@@ -579,7 +590,7 @@
     glanceSenses = senses;
     const c = card('glance', 'At a glance');
     c.setAttribute('data-ui', '');
-    if (glanceLemma) c.querySelector('.card-title').append(ui('span', 'glance-translit', ' · ' + G.info(glanceLemma).translit));
+    if (glanceLemma) c.querySelector('.sec-name').append(ui('span', 'glance-translit', ' · ' + G.info(glanceLemma).translit));
     const ctx = noteCtx;
     const chooser = ctx && ctx.rec.raw ? meaningChooser(ctx) : null; // needs the saved record
     if (chooser) c.append(chooser.box);
@@ -781,7 +792,11 @@
       case 'footer': {
         const d = document.createElement('details');
         d.className = 'card source';
-        d.append(ui('summary', 'card-title', 'Source and copyright'));
+        const sum = ui('summary', 'sec-head', '');
+        const chev = ui('span', 'sec-chev', '');
+        sum.append(ui('span', 'card-title sec-name', 'Source and copyright'), chev);
+        d.append(sum);
+        foldChev(d, chev);
         d.append(src('p', 'plain', text().trim()));
         return d;
       }

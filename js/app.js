@@ -28,6 +28,7 @@
   const VERSION = 'v' + (new URL(document.currentScript.src).searchParams.get('v') || '?');
   // Newest first. Short, plain words: what changed for the reader.
   const CHANGES = [
+    ['19/12/26', 'v50', 'New themes: Paper, Parchment (was Codex), Scroll, Leather binding, Green leather, Book cloth, Clean and Modern, each with its own texture and section headings; a Background switch; the ⚙ quick panel replaces the old Settings and ◐ menu.'],
     ['19/12/26', 'v47', 'Forms and origin: rows named Septuagint, Vulgate, Old and New Testament, In use, with carry-on rows kept together; no more lone “and” rows. Word cards for dictionary forms (τελέω) show the meaning. New grammar cards: imperfect and infinitive.'],
     ['19/12/26', 'v44', 'Link devices: keep your saved words, notes and tags the same on your phone and PC (⚙ Settings → Link devices, with a QR code to scan).'],
     ['18/12/26', 'v40', 'Tags and the Library: tag your words (with suggested topics), filter and sort them on Home and in the new Library page, ⚑ mark an entry that reads wrongly. Saved words show a small tick instead of the date.'],
@@ -782,94 +783,134 @@
     out.textContent = `Exported ${n} saved word${n === 1 ? '' : 's'}. On another device, use Import (or Open file) to bring them in.`;
   });
 
-  /* ---------- Theme menu (◐) ---------- */
+  /* ---------- Settings: the quick panel (⚙), step 18 ----------
+   * What's changed most is up front (theme swatches, Background, text size, Say Greek, Bible); the rest is one tap deeper.
+   * On a PC it opens under ⚙, on a phone as a sheet from the bottom. Every change shows at once. */
   const P = window.LexiePrefs;
-  const SWATCH = { auto: 'linear-gradient(135deg, #f6f1e4 50%, #1b1916 50%)', parchment: '#f6f1e4', lamplight: '#1b1916',
-    codex: '#ecdcb8', contrast: 'linear-gradient(135deg, #fff 50%, #000 50%)' };
-  const THEME_NOTE = { auto: 'Parchment by day, Lamplight in dark mode', codex: 'Parchment and ink' };
-  const themeBtn = $('#themeBtn'), themeMenu = $('#themeMenu');
-  function fillThemeMenu() {
-    const now = P.get().theme;
-    themeMenu.replaceChildren();
-    for (const t of P.CHOICES.theme) {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.setAttribute('role', 'menuitemradio');
-      b.setAttribute('aria-checked', String(t === now));
-      const sw = document.createElement('span');
-      sw.className = 'swatch';
-      sw.style.background = SWATCH[t];
-      const name = document.createElement('span');
-      name.textContent = P.LABELS.theme[t];
-      if (THEME_NOTE[t]) { const n = document.createElement('small'); n.textContent = THEME_NOTE[t]; name.append(n); }
-      b.append(sw, name);
-      if (t === now) { const k = document.createElement('span'); k.className = 'tick'; k.textContent = '✓'; b.append(k); }
-      b.addEventListener('click', () => { P.set('theme', t); closeThemeMenu(); themeBtn.focus(); });
-      themeMenu.append(b);
-    }
-  }
-  function closeThemeMenu() { themeMenu.hidden = true; themeBtn.setAttribute('aria-expanded', 'false'); }
-  themeBtn.addEventListener('click', () => {
-    if (!themeMenu.hidden) { closeThemeMenu(); return; }
-    fillThemeMenu();
-    themeMenu.hidden = false;
-    themeBtn.setAttribute('aria-expanded', 'true');
-    const on = themeMenu.querySelector('[aria-checked="true"]');
-    if (on) on.focus();
-  });
-  document.addEventListener('click', e => { if (!themeMenu.hidden && !e.composedPath().some(n => n === themeMenu || n === themeBtn)) closeThemeMenu(); });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !themeMenu.hidden) { closeThemeMenu(); themeBtn.focus(); } });
-
-  /* ---------- Settings (⚙) ---------- */
   const dlg = $('#settings');
-  const SAMPLE = 'τελέω, ἐτελέσθη · to bring to a close';
-  /** One row of choices: a label and a set of buttons, the current one pressed. */
-  function choiceRow(label, options, current, onPick, note) {
-    const row = document.createElement('div');
-    row.className = 'set-row';
-    const lab = document.createElement('span');
-    lab.textContent = label;
-    const seg = document.createElement('span');
-    seg.className = 'seg';
-    seg.setAttribute('role', 'group');
-    seg.setAttribute('aria-label', label);
+  // Each theme's swatch hints at its texture.
+  const SWATCH = { auto: 'linear-gradient(135deg, #f4efe4 50%, #1b1916 50%)', paper: '#f3eee3',
+    parchment: 'radial-gradient(circle at 30% 30%, #f1e3c2, #d9c193)', scroll: 'repeating-linear-gradient(0deg, #e6d3a3 0 3px, #dcc68f 3px 4px)',
+    leather: 'radial-gradient(circle at 40% 35%, #6a432b, #2b1b12)', green: 'radial-gradient(circle at 40% 35%, #3b6a4b, #12251a)', linen: 'repeating-linear-gradient(90deg, #26333e 0 2px, #22303a 2px 4px)',
+    clean: '#f6f4ef', modern: 'linear-gradient(135deg, #dfe8f5, #eef1f5 55%, #e2efec)', lamplight: '#1b1916',
+    contrast: 'linear-gradient(135deg, #fff 50%, #000 50%)' };
+  const VIEW_TITLE = { main: 'Settings', read: 'Reading and text', words: 'Library & backup', link: 'Link devices', about: 'About Lexie' };
+  const SIZES = P.CHOICES.size;
+
+  /** A toggle: its options share the width equally; the current one is pressed. */
+  function seg(label, options, current, onPick) {
+    const g = ui('span', 'seg');
+    g.setAttribute('role', 'group');
+    g.setAttribute('aria-label', label);
     for (const [value, text] of options) {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.textContent = text;
-      b.className = value === current ? 'on' : '';
+      const b = ui('button', '', text);
       b.setAttribute('aria-pressed', String(value === current));
       b.addEventListener('click', () => { onPick(value); fillSettings(); });
-      seg.append(b);
+      g.append(b);
     }
-    row.append(lab, seg);
-    if (note) { const n = document.createElement('p'); n.className = 'set-sample'; n.textContent = note; row.append(n); }
-    return row;
+    return g;
   }
   const opts = key => P.CHOICES[key].map(v => [v, P.LABELS[key][v]]);
+
   function fillSettings() {
-    const p = P.get();
-    $('#setLook').replaceChildren(
-      choiceRow('Theme', opts('theme'), p.theme, v => P.set('theme', v)),
-      choiceRow('Font', opts('font'), p.font, v => P.set('font', v), SAMPLE),
-      choiceRow('Text size', opts('size'), p.size, v => P.set('size', v)));
-    $('#setReading').replaceChildren(
-      choiceRow('Pronunciation', opts('say'), p.say, v => { P.set('say', v); redraw(); }),
-      choiceRow('Bible for verse cards', Object.keys(LexieVerses.BIBLES).map(b => [b, LexieVerses.BIBLES[b].label]),
-        LexieVerses.preferred(), v => LexieVerses.setPreferred(v)),
-      choiceRow('Forms table on phones', opts('forms'), p.forms, v => P.set('forms', v)));
+    const p = P.get(), shown = P.shown();
+    // Theme: ten swatches, the current one ringed.
+    const sws = $('#qpSwatches');
+    sws.replaceChildren();
+    for (const t of P.CHOICES.theme) {
+      const b = ui('button', 'qp-sw');
+      b.style.background = SWATCH[t];
+      b.title = P.LABELS.theme[t];
+      b.setAttribute('role', 'radio');
+      b.setAttribute('aria-label', P.LABELS.theme[t]);
+      b.setAttribute('aria-checked', String(t === p.theme));
+      b.addEventListener('click', () => { P.set('theme', t); fillSettings(); });
+      sws.append(b);
+    }
+    $('#qpThemeName').textContent = P.LABELS.theme[p.theme] + (p.theme === 'auto' ? ' · ' + P.LABELS.theme[shown] + ' now' : '');
+    // Background: what's behind the page, in plain words.
+    const can = P.TEXTURED.has(shown), tex = $('#qpTexture');
+    tex.disabled = !can;
+    tex.setAttribute('aria-checked', String(can && p.texture === 'on'));
+    $('#qpTextureNote').textContent = !can ? 'None for this theme' : p.texture === 'on' ? P.MATERIAL[shown] + ' behind the page' : 'Plain colour behind the page';
+    // Text size: A− Normal A+
+    const k = SIZES.indexOf(p.size);
+    const minus = ui('button', '', 'A−'), plus = ui('button', '', 'A+');
+    minus.setAttribute('aria-label', 'Smaller text'); plus.setAttribute('aria-label', 'Larger text');
+    minus.disabled = k <= 0; plus.disabled = k >= SIZES.length - 1;
+    minus.addEventListener('click', () => { P.set('size', SIZES[Math.max(0, k - 1)]); fillSettings(); });
+    plus.addEventListener('click', () => { P.set('size', SIZES[Math.min(SIZES.length - 1, k + 1)]); fillSettings(); });
+    const sz = ui('span', '', P.LABELS.size[p.size]);
+    sz.setAttribute('aria-live', 'polite');
+    $('#qpSize').replaceChildren(minus, sz, plus);
+    // Say Greek steps through its three choices, like Text size: ‹ Erasmian ›
+    const SAYS = P.CHOICES.say, si = SAYS.indexOf(p.say);
+    const setSay = d => { P.set('say', SAYS[(si + d + SAYS.length) % SAYS.length]); redraw(); fillSettings(); };
+    const sPrev = ui('button', '', '‹'), sNext = ui('button', '', '›');
+    sPrev.setAttribute('aria-label', 'Previous pronunciation'); sNext.setAttribute('aria-label', 'Next pronunciation');
+    sPrev.addEventListener('click', () => setSay(-1)); sNext.addEventListener('click', () => setSay(1));
+    const sv = ui('span', '', P.LABELS.say[p.say]);
+    sv.setAttribute('aria-live', 'polite');
+    $('#qpSay').replaceChildren(sPrev, sv, sNext);
+    $('#qpBible').replaceChildren(seg('Bible for verses', Object.keys(LexieVerses.BIBLES).map(b => [b, b]), LexieVerses.preferred(), v => LexieVerses.setPreferred(v)));
+    // Reading and text: font, section headings and forms table, each with a sample where it helps.
+    $('#qpFont').replaceChildren(seg('Font', opts('font'), p.font, v => P.set('font', v)));
+    $('#qpHeads').replaceChildren(seg('Section headings', opts('heads'), p.heads, v => P.set('heads', v)));
+    $('#qpHeadsNote').textContent = p.heads === 'matched'
+      ? 'Each theme’s own style (' + P.LABELS.theme[shown] + ': ' + P.LABELS.heads[P.headFor(shown, 'matched').head] + ')'
+      : 'The same style in every theme';
+    $('#qpForms').replaceChildren(seg('Forms table on phones', opts('forms'), p.forms, v => P.set('forms', v)));
+    $('#qpAboutVal').textContent = VERSION;
+    syncValue();
   }
+  /** The Link devices row says whether this device is linked. */
+  function syncValue(i) {
+    i = i || (C ? C.info() : null);
+    const v = $('#qpLinkVal');
+    v.textContent = !i || !i.linked ? 'Not linked' : i.status === 'on' ? '✓ Linked' : 'Linked';
+    v.classList.toggle('ok', !!(i && i.linked && i.status === 'on'));
+  }
+  $('#qpTexture').addEventListener('click', () => { P.set('texture', P.get().texture === 'on' ? 'off' : 'on'); fillSettings(); });
+
+  /** Show the panel's main view or one of the deeper ones. */
+  function showView(view) {
+    dlg.dataset.view = view;
+    dlg.querySelectorAll('.qp-view').forEach(v => { v.hidden = v.dataset.view !== view; });
+    $('#settingsTitle').textContent = VIEW_TITLE[view] || 'Settings';
+    $('#qpBack').hidden = view === 'main';
+    dlg.querySelector('.qp-scroll').scrollTop = 0;
+  }
+  dlg.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => {
+    showView(b.dataset.go);
+    if (b.dataset.go === 'link') fillSync();
+    const first = dlg.querySelector(`.qp-view[data-view="${b.dataset.go}"] button`);
+    if (first) first.focus({ preventScroll: true });
+  }));
+  $('#qpBack').addEventListener('click', () => {
+    const from = dlg.dataset.view;
+    showView('main');
+    const back = dlg.querySelector(`[data-go="${from}"]`);
+    if (back) back.focus({ preventScroll: true });
+  });
   /** Redraw the open entry after a choice that changes what it shows (pronunciation). */
   function redraw() { if (currentId && Store) { const y = scrollY; openSaved(currentId, false); scrollTo(0, y); } }
-  function openSettings() {
-    closeThemeMenu();
+  function openSettings(view) {
     LexiePop.hide();
     fillSettings();
     fillSync();
     $('#settingsMsg').textContent = '';
+    showView(typeof view === 'string' ? view : 'main');
     if (!dlg.open) dlg.showModal();
+    $('#settingsBtn').setAttribute('aria-expanded', 'true');
   }
-  $('#settingsBtn').addEventListener('click', openSettings);
+  dlg.addEventListener('close', () => $('#settingsBtn').setAttribute('aria-expanded', 'false'));
+  // ⚙ opens it, and closes it again if it's open.
+  $('#settingsBtn').addEventListener('click', () => { if (dlg.open) dlg.close(); else openSettings(); });
+  $('#aboutBtn').addEventListener('click', () => {
+    dlg.close();
+    $('#about').open = true;
+    $('#about').scrollIntoView({ block: 'start' });
+  });
 
   /* ---------- Link devices (sync through Firebase; see cloud.js) ---------- */
   const C = window.LexieCloud, SY = window.LexieSync;
@@ -1017,18 +1058,18 @@
   /** A link from another device (…#link=CODE) opened this page. */
   function offerLink(code) {
     const i = C.info();
-    if (i.linked && i.code === code) { openSettings(); return; }
+    if (i.linked && i.code === code) { openSettings('link'); return; }
     const q = i.linked
       ? 'This device is already linked to other words. Switch it to this link?\n\nIts words stay here and are joined with the new ones.'
       : 'Link this device to your saved words?\n\nWords on both devices are joined, and stay the same from now on. Only open Lexie links from your own devices.';
     if (!confirm(q)) return;
     if (i.linked) C.unlink();
-    openSettings();
+    openSettings('link');
     joinCode(code);
   }
 
   if (C && Store) {
-    C.onStatus(i => { if (dlg.open) fillSync(i); });
+    C.onStatus(i => { if (dlg.open) { fillSync(i); syncValue(i); } });
     C.init(Store);
   }
 

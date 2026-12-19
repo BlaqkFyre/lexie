@@ -10,11 +10,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lexie</title>
 <meta name="description" content="Lexie: a reading companion for old Greek lexicon entries.">
-<script src="js/prefs.js?v=47"></script>
+<script src="js/prefs.js?v=50"></script>
 <style>
   /* ---------- Themes ----------
-   * <html data-theme> is set by js/prefs.js before the page is drawn. Automatic = Parchment by day,
-   * Lamplight in dark mode. Textures are drawn in code (SVG noise), so there are no image files. */
+   * <html data-theme> is set by js/prefs.js before the page is drawn. Automatic = Paper by day,
+   * Lamplight in dark mode. Textures are drawn in code (SVG noise), so there are no image files.
+   * Step 18: each texture is one large picture on a fixed layer behind the page (body::before), shown at cover
+   * size and never repeated; <html data-texture="off"> leaves the plain colour. */
   :root {
     --grain: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .42  0 0 0 0 .32  0 0 0 0 .18  0 0 0 .07 0'/></filter><rect width='100%' height='100%' filter='url(%23g)'/></svg>");
     --clouds: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='900' height='900'><filter id='c'><feTurbulence type='fractalNoise' baseFrequency='.006' numOctaves='4' seed='7' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .55  0 0 0 0 .40  0 0 0 0 .18  0 0 0 .55 -.18'/></filter><rect width='100%' height='100%' filter='url(%23c)'/></svg>");
@@ -22,8 +24,8 @@
     --serif: "Palatino Linotype", "Book Antiqua", Palatino, "Noto Serif", serif;
     --sans: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
   }
-  /* Parchment (the default light theme): a quiet paper grain behind everything */
-  :root, [data-theme="parchment"] {
+  /* Paper (the default light theme) */
+  :root, [data-theme="paper"] {
     --bg: #f6f1e4; --card: #fffdf8; --ink: #23201b; --muted: #6d665b; --line: #e2dccf;
     --accent: #7a4b1e; --accent-soft: #f1e6d6; --accent-faint: #f8f1e7; --ok: #2f6b3a; --warn: #9a5a00;
     --greek: #1f4e79; --greek-soft: #e8f0f8; --greek-strong: #cfe0f1; --greek-line: #9bb7d4;
@@ -40,8 +42,8 @@
     --fold: #c9c0b1; --fold-soft: #34302a; --fold-strong: #443e35;
     --page-image: none; --card-bg: var(--card); --icon: #e0a96a; --icon-red: #ef8a78;
   }
-  /* Codex: real-looking parchment, headings in iron-gall ink, rubric red */
-  [data-theme="codex"] {
+  /* Parchment (was Codex): real-looking parchment, headings in iron-gall ink, rubric red, wax-seal verse references */
+  [data-theme="parchment"] {
     --bg: #ecdcb8; --card: #f6ecd2; --ink: #2a1d12; --muted: #6b5232; --line: rgba(110, 70, 25, .3);
     --accent: #a3271c; --accent-soft: rgba(163, 39, 28, .09); --accent-faint: rgba(110, 70, 25, .07); --ok: #3d5f2a; --warn: #8a3b00;
     --greek: #1d1510; --greek-soft: rgba(110, 70, 25, .1); --greek-strong: rgba(110, 70, 25, .18); --greek-line: rgba(163, 39, 28, .6);
@@ -51,6 +53,75 @@
       radial-gradient(ellipse at center, rgba(0,0,0,0) 55%, rgba(110,70,25,.26) 100%), var(--fibres), var(--clouds), var(--grain);
     --card-bg: rgba(250, 240, 214, .38); --icon: #8a5a24; --icon-red: #a3271c;
   }
+  /* Scroll: papyrus, rubric red */
+  [data-theme="scroll"] {
+    --bg: #e3d1a2; --card: #faf3e0; --ink: #2e2115; --muted: #6e5a3e; --line: rgba(110, 70, 25, .22);
+    --accent: #8b3a1a; --accent-soft: rgba(139, 58, 26, .10); --accent-faint: rgba(139, 58, 26, .06); --ok: #3d6b3a; --warn: #8a3b00;
+    --greek: #2a3f6b; --greek-soft: rgba(42, 63, 107, .08); --greek-strong: rgba(42, 63, 107, .16); --greek-line: rgba(42, 63, 107, .45);
+    --term: #5b3d84; --term-soft: rgba(91, 61, 132, .10); --term-strong: rgba(91, 61, 132, .18);
+    --fold: #6e5a3e; --fold-soft: rgba(110, 70, 25, .10); --fold-strong: rgba(110, 70, 25, .18);
+    --page-image: none; --card-bg: rgba(250, 243, 224, .80); --icon: #8b3a1a; --icon-red: #a3271c;
+    --tag: #3d5f2a; --tag-soft: rgba(61, 95, 42, .1); --tag-line: rgba(61, 95, 42, .38);
+  }
+  /* Leather binding: dark brown leather, gold tooling */
+  [data-theme="leather"] {
+    --bg: #2b1b12; --card: #2b1c13; --ink: #efe3cf; --muted: #bfa98a; --line: rgba(216, 164, 68, .22);
+    --accent: #d8a444; --accent-soft: rgba(216, 164, 68, .16); --accent-faint: rgba(216, 164, 68, .08); --ok: #7fc28b; --warn: #f0b45a;
+    --greek: #ead2a0; --greek-soft: rgba(234, 210, 160, .10); --greek-strong: rgba(234, 210, 160, .18); --greek-line: rgba(216, 164, 68, .5);
+    --term: #d9c2ef; --term-soft: rgba(160, 120, 210, .18); --term-strong: rgba(160, 120, 210, .28);
+    --fold: #d8c6a8; --fold-soft: rgba(255, 255, 255, .07); --fold-strong: rgba(255, 255, 255, .12);
+    --page-image: none; --card-bg: rgba(37, 25, 17, .86); --icon: #d8a444; --icon-red: #e07a5f;
+    --tag: #a8d2b2; --tag-soft: rgba(120, 180, 140, .14); --tag-line: rgba(120, 180, 140, .35); --ribbonink: #2b1b12;
+  }
+  /* Green leather: dark green leather, gold headings (Luke, 19 Dec 2026) */
+  [data-theme="green"] {
+    --bg: #13241a; --card: #15281c; --ink: #ece6d2; --muted: #aebba6; --line: rgba(201, 154, 62, .24);
+    --accent: #c99a3e; --accent-soft: rgba(201, 154, 62, .16); --accent-faint: rgba(201, 154, 62, .08); --ok: #8fd3a0; --warn: #f0b45a;
+    --greek: #e6d6a6; --greek-soft: rgba(230, 214, 166, .10); --greek-strong: rgba(230, 214, 166, .18); --greek-line: rgba(201, 154, 62, .5);
+    --term: #d3c4ee; --term-soft: rgba(160, 130, 210, .17); --term-strong: rgba(160, 130, 210, .27);
+    --fold: #ccd6c4; --fold-soft: rgba(255, 255, 255, .07); --fold-strong: rgba(255, 255, 255, .12);
+    --page-image: none; --card-bg: rgba(18, 34, 24, .86); --icon: #c99a3e; --icon-red: #e07a5f; --ribbonink: #13241a;
+    --gold-leaf: linear-gradient(180deg, #f6e2a0 0%, #e0b85c 38%, #b88a33 68%, #8e6420 100%);
+  }
+  /* Book cloth: a dark blue linen weave, brass accents, a maroon bookmark ribbon */
+  [data-theme="linen"] {
+    --bg: #1f2a33; --card: #1d272f; --ink: #e8edf0; --muted: #a8b4bd; --line: rgba(210, 173, 108, .22);
+    --accent: #d2ad6c; --accent-soft: rgba(210, 173, 108, .15); --accent-faint: rgba(210, 173, 108, .07); --ok: #86c79a; --warn: #f0b45a;
+    --greek: #b9d3ee; --greek-soft: rgba(185, 211, 238, .10); --greek-strong: rgba(185, 211, 238, .18); --greek-line: rgba(185, 211, 238, .45);
+    --term: #d6c3f2; --term-soft: rgba(170, 140, 220, .16); --term-strong: rgba(170, 140, 220, .26);
+    --fold: #c4ccd2; --fold-soft: rgba(255, 255, 255, .07); --fold-strong: rgba(255, 255, 255, .12);
+    --page-image: none; --card-bg: rgba(29, 39, 47, .86); --icon: #d2ad6c; --icon-red: #e58a7a;
+    --tag: #a8d2b2; --tag-soft: rgba(120, 180, 140, .14); --tag-line: rgba(120, 180, 140, .35); --ribbon: #7d2430; --ribbonink: #f3e6d0;
+  }
+  /* Clean: almost flat, the faintest grain */
+  [data-theme="clean"] {
+    --bg: #f6f4ef; --card: #fffdf8; --ink: #23201b; --muted: #6d665b; --line: #e2dccf;
+    --accent: #7a4b1e; --accent-soft: #f1e6d6; --accent-faint: #f8f1e7; --ok: #2f6b3a; --warn: #9a5a00;
+    --greek: #1f4e79; --greek-soft: #e8f0f8; --greek-strong: #cfe0f1; --greek-line: #9bb7d4;
+    --term: #563d84; --term-soft: #f0eaf8; --term-strong: #e0d4f2;
+    --fold: #5d564b; --fold-soft: #ece7dd; --fold-strong: #ddd5c6;
+    --page-image: none; --card-bg: #fffdf8; --icon: #7a4b1e; --icon-red: #a3271c;
+    --tag: #3d5f4a; --tag-soft: #e7efe8; --tag-line: #c4d6c8;
+  }
+  /* Modern: cool and light, soft washes of colour, sans-serif headings */
+  [data-theme="modern"] {
+    --bg: #eef1f5; --card: #ffffff; --ink: #1c232b; --muted: #5d6875; --line: rgba(40, 60, 90, .14);
+    --accent: #3a5a8c; --accent-soft: rgba(58, 90, 140, .10); --accent-faint: rgba(58, 90, 140, .05); --ok: #2f7a52; --warn: #9a5a00;
+    --greek: #2b5f8f; --greek-soft: rgba(43, 95, 143, .08); --greek-strong: rgba(43, 95, 143, .16); --greek-line: rgba(43, 95, 143, .4);
+    --term: #6a42a0; --term-soft: rgba(106, 66, 160, .09); --term-strong: rgba(106, 66, 160, .16);
+    --fold: #5d6875; --fold-soft: rgba(40, 60, 90, .07); --fold-strong: rgba(40, 60, 90, .12);
+    --page-image: none; --card-bg: rgba(255, 255, 255, .86); --icon: #3a5a8c; --icon-red: #c0392b;
+    --tag: #2f7a52; --tag-soft: rgba(47, 122, 82, .1); --tag-line: rgba(47, 122, 82, .3); --headfont: var(--sans);
+  }
+  /* The textures, one per theme (drawn once by the browser; see design/textures.html) */
+  [data-theme="paper"] { --tex: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='1600' height='1600'><rect width='100%' height='100%' fill='%23f4efe4'/><filter id='g' x='0' y='0' width='100%' height='100%' color-interpolation-filters='sRGB'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' seed='8' stitchTiles='noStitch'/><feColorMatrix values='0 0 0 0 0.35  0 0 0 0 0.3  0 0 0 0 0.2  0 0 0 0.16 -0.03'/></filter><rect width='100%' height='100%' filter='url(%23g)'/><filter id='fb' x='0' y='0' width='100%' height='100%' color-interpolation-filters='sRGB'><feTurbulence type='fractalNoise' baseFrequency='.01 .25' numOctaves='2' seed='4' stitchTiles='noStitch'/><feColorMatrix values='0 0 0 0 0.5  0 0 0 0 0.42  0 0 0 0 0.3  0 0 0 0.25 -0.12'/></filter><rect width='100%' height='100%' filter='url(%23fb)'/><radialGradient id='v' cx='50%' cy='45%' r='75%'><stop offset='55%' stop-color='%23f4efe4' stop-opacity='0'/><stop offset='100%' stop-color='rgba(120,100,60,.10)'/></radialGradient><rect width='100%' height='100%' fill='url(%23v)'/></svg>"); }
+  [data-theme="parchment"] { --tex: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='1600' height='1600'><rect width='100%' height='100%' fill='%23ecdcb8'/><filter id='c1' x='0' y='0' width='100%' height='100%' color-interpolation-filters='sRGB'><feTurbulence type='fractalNoise' baseFrequency='.006' numOctaves='4' seed='7' stitchTiles='noStitch'/><feColorMatrix values='0 0 0 0 0.55  0 0 0 0 0.4  0 0 0 0 0.18  0 0 0 0.55 -0.18'/></filter><rect width='100%' height='100%' filter='url(%23c1)'/><filter id='f1' x='0' y='0' width='100%' height='100%' color-interpolation-filters='sRGB'><feTurbulence type='fractalNoise' baseFrequency='.002 .09' numOctaves='2' seed='3' stitchTiles='noStitch'/><feColorMatrix values='0 0 0 0 0.45  0 0 0 0 0.33  0 0 0 0 0.16  0 0 0 0.5 -0.25'/></filter><rect width='100%' height='100%' filter='url(%23f1)'/><filter id='g1' x='0' y='0' width='100%' height='100%' color-interpolation-filters='sRGB'><feTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' seed='5' stitchTiles='noStitch'/><feColorMatrix values='0 0 0 0 0.3  0 0 0 0 0.2  0 0 0 0 0.1  0 0 0 0.18 -0.04'/></filter><rect width='100%' height='100%' filter='url(%23g1)'/><radialGradient id='v' cx='50%' cy='45%' r='75%'><stop offset='55%' stop-color='%23ecdcb8' stop-opacity='0'/><stop offset='100%' stop-color='rgba(110,70,25,.30)'/></radialGradient><rect width='100%' height='100%' fill='url(%23v)'/></svg>"); }
+  [data-theme="scroll"] { --tex: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='1600' height='1600'><rect width='100%' height='100%' fill='%23e6d3a3'/><filter id='fa' x='0' y='0' width='100%' height='100%' color-interpolation-filters='sRGB'><feTurbulence type='fractalNoise' baseFrequency='.003 .14' numOctaves='3' seed='4' stitchTiles='noStitch'/><feColorMatrix values='0 0 0 0 0.45  0 0 0 0 0.32  0 0 0 0 0.14  0 0 0 0.55 -0.18'/></filter><rect width='100%' height='100%' filter='url(%23fa)'/><filter id='fd' x='0' y='0' width='100%' height='100%' color-interpolation-filters='sRGB'><feTurbulence type='fractalNoise' baseFrequency='.14 .003' numOctaves='3' seed='9' stitchTiles='noStitch'/><feColorMatrix values='0 0 0 0 0.45  0 0 0 0 0.32  0 0 0 0 0.14  0 0 0 0.28 -0.12'/></filter><rect width='100%' height='100%' filter='url(%23fd)'/><filter id='cl' x='0' y='0' width='100%' height='100%' color-interpolation-filters='sRGB'><feTurbulence type='fractalNoise' baseFrequency='.008' numOctaves='3' seed='2' stitchTiles='noStitch'/><feColorMatrix values='0 0 0 0 0.5  0 0 0 0 0.35  0 0 0 0 0.12  0 0 0 0.45 -0.2'/></filter><rect width='100%' height='100%' filter='url(%23cl)'/><linearGradient id='ends' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='rgba(90,60,20,.35)'/><stop offset='.12' stop-color='rgba(90,60,20,0)'/><stop offset='.88' stop-color='rgba(90,60,20,0)'/><stop offset='1' stop-color='rgba(90,60,20,.35)'/></linearGradient><rect width='100%' height='100%' fill='url(%23ends)'/></svg>"); }
+  [data-theme="leather"] { --tex: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='1600' height='1600'><filter id='peb' x='0' y='0' width='100%' height='100%' color-interpolation-filters='sRGB'><feTurbulence type='fractalNoise' baseFrequency='.055' numOctaves='3' seed='7' result='n'/><feDiffuseLighting in='n' surfaceScale='1.6' lighting-color='%23ffffff' result='l'><feDistantLight azimuth='225' elevation='52'/></feDiffuseLighting><feComposite in='l' in2='SourceGraphic' operator='arithmetic' k1='1' k2='0' k3='0' k4='0'/></filter><rect width='100%' height='100%' fill='%235a3824' filter='url(%23peb)'/><filter id='mot' x='0' y='0' width='100%' height='100%' color-interpolation-filters='sRGB'><feTurbulence type='fractalNoise' baseFrequency='.004' numOctaves='4' seed='11' stitchTiles='noStitch'/><feColorMatrix values='0 0 0 0 0.08  0 0 0 0 0.04  0 0 0 0 0.02  0 0 0 1.4 -0.45'/></filter><rect width='100%' height='100%' filter='url(%23mot)'/><filter id='fine' x='0' y='0' width='100%' height='100%' color-interpolation-filters='sRGB'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' seed='3' stitchTiles='noStitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.35 -0.05'/></filter><rect width='100%' height='100%' filter='url(%23fine)'/><radialGradient id='v' cx='50%' cy='45%' r='75%'><stop offset='55%' stop-color='%231a0f08' stop-opacity='0'/><stop offset='100%' stop-color='rgba(15,8,4,.75)'/></radialGradient><rect width='100%' height='100%' fill='url(%23v)'/></svg>"); }
+  [data-theme="green"] { --tex: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='1600' height='1600'><filter id='peb' x='0' y='0' width='100%' height='100%' color-interpolation-filters='sRGB'><feTurbulence type='fractalNoise' baseFrequency='.055' numOctaves='3' seed='13' result='n'/><feDiffuseLighting in='n' surfaceScale='1.6' lighting-color='%23ffffff' result='l'><feDistantLight azimuth='225' elevation='52'/></feDiffuseLighting><feComposite in='l' in2='SourceGraphic' operator='arithmetic' k1='1' k2='0' k3='0' k4='0'/></filter><rect width='100%' height='100%' fill='%232a4a35' filter='url(%23peb)'/><filter id='mot' x='0' y='0' width='100%' height='100%' color-interpolation-filters='sRGB'><feTurbulence type='fractalNoise' baseFrequency='.004' numOctaves='4' seed='17' stitchTiles='noStitch'/><feColorMatrix values='0 0 0 0 .02  0 0 0 0 .06  0 0 0 0 .03  0 0 0 1.4 -.45'/></filter><rect width='100%' height='100%' filter='url(%23mot)'/><filter id='fine' x='0' y='0' width='100%' height='100%' color-interpolation-filters='sRGB'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' seed='3' stitchTiles='noStitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .35 -.05'/></filter><rect width='100%' height='100%' filter='url(%23fine)'/><radialGradient id='v' cx='50%' cy='45%' r='75%'><stop offset='55%' stop-color='%230b1a11' stop-opacity='0'/><stop offset='100%' stop-color='rgba(4,12,7,.78)'/></radialGradient><rect width='100%' height='100%' fill='url(%23v)'/></svg>"); }
+  [data-theme="linen"] { --tex: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='1600' height='1600'><rect width='100%' height='100%' fill='%2325323d'/><filter id='wa' x='0' y='0' width='100%' height='100%' color-interpolation-filters='sRGB'><feTurbulence type='fractalNoise' baseFrequency='.9 .02' numOctaves='2' seed='3' stitchTiles='noStitch'/><feColorMatrix values='0 0 0 0 0.6  0 0 0 0 0.7  0 0 0 0 0.78  0 0 0 0.35 -0.1'/></filter><rect width='100%' height='100%' filter='url(%23wa)'/><filter id='wb' x='0' y='0' width='100%' height='100%' color-interpolation-filters='sRGB'><feTurbulence type='fractalNoise' baseFrequency='.02 .9' numOctaves='2' seed='6' stitchTiles='noStitch'/><feColorMatrix values='0 0 0 0 0.05  0 0 0 0 0.08  0 0 0 0 0.1  0 0 0 0.5 -0.12'/></filter><rect width='100%' height='100%' filter='url(%23wb)'/><filter id='mo' x='0' y='0' width='100%' height='100%' color-interpolation-filters='sRGB'><feTurbulence type='fractalNoise' baseFrequency='.005' numOctaves='3' seed='9' stitchTiles='noStitch'/><feColorMatrix values='0 0 0 0 0.02  0 0 0 0 0.03  0 0 0 0 0.05  0 0 0 1 -0.35'/></filter><rect width='100%' height='100%' filter='url(%23mo)'/><radialGradient id='v' cx='50%' cy='45%' r='75%'><stop offset='55%' stop-color='%2325323d' stop-opacity='0'/><stop offset='100%' stop-color='rgba(5,10,15,.55)'/></radialGradient><rect width='100%' height='100%' fill='url(%23v)'/></svg>"); }
+  [data-theme="clean"] { --tex: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='1600' height='1600'><rect width='100%' height='100%' fill='%23f6f4ef'/><filter id='g' x='0' y='0' width='100%' height='100%' color-interpolation-filters='sRGB'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' seed='4' stitchTiles='noStitch'/><feColorMatrix values='0 0 0 0 0.3  0 0 0 0 0.28  0 0 0 0 0.25  0 0 0 0.07 -0.01'/></filter><rect width='100%' height='100%' filter='url(%23g)'/></svg>"); }
+  [data-theme="modern"] { --tex: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='1600' height='1600'><rect width='100%' height='100%' fill='%23eef1f5'/><radialGradient id='a' cx='15%' cy='10%' r='55%'><stop offset='0' stop-color='rgba(120,160,220,.35)'/><stop offset='1' stop-color='rgba(120,160,220,0)'/></radialGradient><radialGradient id='b' cx='90%' cy='80%' r='60%'><stop offset='0' stop-color='rgba(150,200,190,.30)'/><stop offset='1' stop-color='rgba(150,200,190,0)'/></radialGradient><radialGradient id='c' cx='75%' cy='15%' r='40%'><stop offset='0' stop-color='rgba(220,170,190,.22)'/><stop offset='1' stop-color='rgba(220,170,190,0)'/></radialGradient><rect width='100%' height='100%' fill='url(%23a)'/><rect width='100%' height='100%' fill='url(%23b)'/><rect width='100%' height='100%' fill='url(%23c)'/><filter id='g' x='0' y='0' width='100%' height='100%' color-interpolation-filters='sRGB'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' seed='2' stitchTiles='noStitch'/><feColorMatrix values='0 0 0 0 0.2  0 0 0 0 0.25  0 0 0 0 0.3  0 0 0 0.06 -0.01'/></filter><rect width='100%' height='100%' filter='url(%23g)'/></svg>"); }
   /* High contrast: black on white, strong lines, nothing faint */
   [data-theme="contrast"] {
     --bg: #ffffff; --card: #ffffff; --ink: #000000; --muted: #2b2b2b; --line: #595959;
@@ -68,13 +139,15 @@
   [data-size="l"] { font-size: 109.375%; }
   [data-size="xl"] { font-size: 118.75%; }
   * { box-sizing: border-box; }
-  body { margin: 0; background-color: var(--bg); background-image: var(--page-image); color: var(--ink); font-family: var(--sans); line-height: 1.5; }
-  /* Codex: the parchment sits on its own fixed layer, painted once; the page scrolls over it like paper on a desk.
+  body { margin: 0; background-color: var(--bg); color: var(--ink); font-family: var(--sans); line-height: 1.5; }
+  /* The theme's texture sits on its own fixed layer, painted once; the page scrolls over it like paper on a desk.
+     One large picture at cover size, never repeated. The layer is as tall as the largest viewport (lvh), so a phone's
+     address bar sliding in and out doesn't make the browser draw it again.
      (A "background-attachment: fixed" page background made the browser repaint everything on every scroll step.) */
-  [data-theme="codex"] body { background-image: none; }
-  [data-theme="codex"] body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; will-change: transform;
-    background-color: var(--bg); background-image: var(--page-image);
-    background-size: 100% 100%, 100% 100%, 600px 600px, 900px 900px, 220px 220px; }
+  [data-texture="on"] body::before { content: ""; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; height: 100lvh; z-index: -1;
+    pointer-events: none; will-change: transform; background: var(--bg) var(--tex, none) center / cover no-repeat; }
+  /* Texture off: the cards keep their colours but needn't let anything show through */
+  [data-texture="off"] { --card-bg: var(--card); }
   [hidden] { display: none !important; }
   button { font: inherit; cursor: pointer; }
 
@@ -253,7 +326,7 @@
   .ink-line { fill: none; stroke: var(--icon); }
   .ink-fill { fill: var(--icon); }
   .ink-knob { fill: var(--icon-red); stroke: var(--bg); stroke-width: 1.6; }
-  [data-theme="codex"] .ink-knob { stroke: #e8d7b2; }
+  [data-theme="parchment"] .ink-knob { stroke: #e8d7b2; }
   .bar-tools { gap: .15rem; }
   .icon-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   @media (max-width: 520px) { .bar .tag { display: none; } }
@@ -279,10 +352,14 @@
   .link-btn { font: inherit; color: var(--accent); background: none; border: 0; padding: 0; text-decoration: underline; cursor: pointer; }
 
   /* ---------- Tags and the Library (step 14a) ---------- */
-  :root, [data-theme="parchment"] { --tag: #3d5f4a; --tag-soft: #e7efe8; --tag-line: #c4d6c8; }
+  :root, [data-theme="paper"] { --tag: #3d5f4a; --tag-soft: #e7efe8; --tag-line: #c4d6c8; }
   [data-theme="lamplight"] { --tag: #a8d2b2; --tag-soft: #26332a; --tag-line: #3d5544; }
-  [data-theme="codex"] { --tag: #3d5f2a; --tag-soft: rgba(61, 95, 42, .1); --tag-line: rgba(61, 95, 42, .38); }
+  [data-theme="parchment"] { --tag: #3d5f2a; --tag-soft: rgba(61, 95, 42, .1); --tag-line: rgba(61, 95, 42, .38); }
   [data-theme="contrast"] { --tag: #00591f; --tag-soft: #e3f2e7; --tag-line: #00591f; }
+  [data-theme="scroll"] { --tag: #3d5f2a; --tag-soft: rgba(61, 95, 42, .1); --tag-line: rgba(61, 95, 42, .38); }
+  [data-theme="leather"], [data-theme="green"], [data-theme="linen"] { --tag: #a8d2b2; --tag-soft: rgba(120, 180, 140, .14); --tag-line: rgba(120, 180, 140, .35); }
+  [data-theme="clean"] { --tag: #3d5f4a; --tag-soft: #e7efe8; --tag-line: #c4d6c8; }
+  [data-theme="modern"] { --tag: #2f7a52; --tag-soft: rgba(47, 122, 82, .1); --tag-line: rgba(47, 122, 82, .3); }
   .chips { display: flex; gap: .35rem; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; scroll-behavior: smooth; padding: .1rem 0; }
   .chips::-webkit-scrollbar { display: none; }
   .chip { font: inherit; font-size: .82rem; white-space: nowrap; padding: .2rem .7rem; border-radius: 999px; border: 1px solid var(--line);
@@ -379,6 +456,49 @@
     .lib-side .chips { flex-direction: row; overflow-x: auto; }
     .lib-side .chip { display: inline-flex; border-radius: 999px; white-space: nowrap; }
   }
+
+  /* ---------- Section headings: one structure for every section, styled by <html data-head data-variant> (step 18) ---------- */
+  .card > .sec-head { display: flex; align-items: center; gap: .55rem; margin: 0 0 .6rem; font-size: 1rem; letter-spacing: 0; text-transform: none;
+    font-weight: 400; color: inherit; list-style: none; position: relative; cursor: default; }
+  .card > summary.sec-head { cursor: pointer; }
+  .card > summary.sec-head::-webkit-details-marker { display: none; }
+  .card:not([open]) > summary.sec-head { margin-bottom: 0; }
+  .card > .sec-head .sec-name { margin: 0; font-family: var(--headfont, var(--serif)); color: var(--accent); font-weight: 700; font-size: 1.02rem;
+    font-variant: small-caps; text-transform: lowercase; letter-spacing: .08em; text-shadow: none; }
+  .card > .sec-head .forms-count { order: 2; font-family: var(--sans); }
+  .card > .sec-head::after { content: ""; order: 5; flex: 1 1 1rem; height: 1px; background: var(--line); }
+  .card > .sec-head .sec-chev { order: 9; margin-left: 0; font-family: var(--sans); font-size: .82rem; color: var(--accent); font-weight: 600; white-space: nowrap; }
+  /* B Fleuron: the name centred between two rules, with ornaments */
+  [data-head="fleuron"] .card > .sec-head { justify-content: center; }
+  [data-head="fleuron"] .card > .sec-head::before { content: ""; order: 0; flex: 0 1 9rem; height: 1px; background: var(--line); }
+  [data-head="fleuron"] .card > .sec-head::after { flex: 0 1 9rem; }
+  [data-head="fleuron"] .card > .sec-head .sec-name { order: 1; }
+  [data-head="fleuron"] .card > .sec-head .sec-name::before { content: var(--orn) "\00a0\00a0"; font-size: .72em; vertical-align: .12em; }
+  [data-head="fleuron"] .card > .sec-head .sec-name::after { content: "\00a0\00a0" var(--orn); font-size: .72em; vertical-align: .12em; }
+  [data-head="fleuron"] .card > .sec-head .forms-count { position: absolute; left: 0; }
+  [data-head="fleuron"] .card > .sec-head .sec-chev { position: absolute; right: 0; }
+  @media (max-width: 700px) { [data-head="fleuron"] .card > .sec-head .forms-count { display: none; } }
+  /* C Ribbon: the name on a ribbon hanging from the card's top edge, like a bookmark */
+  [data-head="ribbon"] .card > .sec-head { margin-top: -.8rem; }
+  [data-head="ribbon"] .card > .sec-head .sec-name { background: var(--ribbon, var(--accent)); color: var(--ribbonink, var(--card)); font-family: var(--sans);
+    font-variant: normal; text-transform: uppercase; font-size: .7rem; letter-spacing: .09em; padding: .42rem .72rem .46rem; border-radius: 0 0 7px 7px;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, .18); }
+  [data-head="ribbon"] .card > .sec-head::after { background: none; }
+  [data-head="ribbon"] .card > .sec-head .glance-translit { color: inherit; }
+  /* Green leather: section headings in gold leaf (pale gold catching the light, down to dark bronze), not flat yellow */
+  [data-theme="green"] .card > .sec-head .sec-name { background-image: var(--gold-leaf); -webkit-background-clip: text; background-clip: text;
+    color: transparent; }
+  [data-theme="green"][data-head="ribbon"] .card > .sec-head .sec-name, [data-theme="green"][data-variant="pill"] .card > .sec-head .sec-name {
+    -webkit-background-clip: border-box; background-clip: border-box; color: #13241a; }
+  /* Each theme's touches (Matched) */
+  [data-variant="rubric"][data-head="ledger"] .card > .sec-head::after { height: 3px; background: none; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  [data-variant="plain"] .card > .sec-head .sec-name { color: var(--ink); font-variant: normal; text-transform: none; letter-spacing: 0; font-family: var(--sans);
+    font-size: .95rem; font-weight: 650; }
+  [data-variant="notch"][data-head="ribbon"] .card > .sec-head .sec-name { border-radius: 0; padding-bottom: .8rem; box-shadow: none;
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 72%, 0 100%); }
+  [data-variant="pill"][data-head="ribbon"] .card > .sec-head { margin-top: 0; }
+  [data-variant="pill"][data-head="ribbon"] .card > .sec-head .sec-name { border-radius: 999px; background: var(--accent-soft); color: var(--accent); box-shadow: none;
+    padding: .25rem .75rem; letter-spacing: .06em; }
 
   /* Link devices (Settings) */
   .sync-status { margin: .1rem 0 .5rem; font-size: .92rem; }
@@ -633,30 +753,30 @@
   .index dt { font-weight: 600; }
   .index dd { margin: 0; font-variant-numeric: tabular-nums; }
 
-  /* ---------- Codex: headings in ink, rubric red, verse references in italic ---------- */
+  /* ---------- Parchment (was Codex): headings in ink, rubric red, verse references in italic ---------- */
   /* Ink: every heading gets the soft ink edge; only the few big ones also get the uneven-edge filter
      (SVG filters are drawn by the processor, so they're kept off long lists). */
-  [data-theme="codex"] .lemma, [data-theme="codex"] .gloss, [data-theme="codex"] .card-title, [data-theme="codex"] .bar h1,
-  [data-theme="codex"] .continue-word, [data-theme="codex"] .saved-lemma, [data-theme="codex"] .welcome h2,
-  [data-theme="codex"] .glance-list a, [data-theme="codex"] .marker {
+  [data-theme="parchment"] .lemma, [data-theme="parchment"] .gloss, [data-theme="parchment"] .card-title, [data-theme="parchment"] .bar h1,
+  [data-theme="parchment"] .continue-word, [data-theme="parchment"] .saved-lemma, [data-theme="parchment"] .welcome h2,
+  [data-theme="parchment"] .glance-list a, [data-theme="parchment"] .marker {
     text-shadow: 0 0 .6px rgba(42, 26, 14, .55), 0 0 1.4px rgba(42, 26, 14, .18); }
-  [data-theme="codex"] .lemma, [data-theme="codex"] .card-title, [data-theme="codex"] .bar h1, [data-theme="codex"] .welcome h2 { filter: url(#ink); }
-  [data-theme="codex"] .bar { background: #e8d7b2; }
-  [data-theme="codex"] .bar .tag { font-family: var(--serif); font-style: italic; }
-  [data-theme="codex"] .card-title { font-family: var(--serif); text-transform: none; font-variant: small-caps; letter-spacing: .05em;
+  [data-theme="parchment"] .lemma, [data-theme="parchment"] .card-title, [data-theme="parchment"] .bar h1, [data-theme="parchment"] .welcome h2 { filter: url(#ink); }
+  [data-theme="parchment"] .bar { background: #e8d7b2; }
+  [data-theme="parchment"] .bar .tag { font-family: var(--serif); font-style: italic; }
+  [data-theme="parchment"] .card-title { font-family: var(--serif); text-transform: none; font-variant: small-caps; letter-spacing: .05em;
     font-size: 1.05rem; color: var(--accent); font-weight: 600; }
-  [data-theme="codex"] .sense { border-left: 1px solid var(--line); }
-  [data-theme="codex"] .sense > summary { background: none; border-bottom: 1px solid var(--line); border-radius: 0; }
-  [data-theme="codex"] .marker { background: none; color: var(--accent); font-family: var(--serif); font-size: 1.15rem; }
+  [data-theme="parchment"] .sense { border-left: 1px solid var(--line); }
+  [data-theme="parchment"] .sense > summary { background: none; border-bottom: 1px solid var(--line); border-radius: 0; }
+  [data-theme="parchment"] .marker { background: none; color: var(--accent); font-family: var(--serif); font-size: 1.15rem; }
   /* Verse references as sealing wax: a deep wax-red pill, gently domed (light top edge, darker bottom), parchment lettering */
-  [data-theme="codex"] .ref { font-family: var(--serif); font-style: italic; font-size: .84em; line-height: 1.5; color: #fbeedd;
+  [data-theme="parchment"] .ref { font-family: var(--serif); font-style: italic; font-size: .84em; line-height: 1.5; color: #fbeedd;
     padding: 0 .55em; border-radius: 999px; background: radial-gradient(120% 140% at 35% 20%, #b8352a 0%, #9a2318 55%, #7e1a12 100%);
     box-shadow: inset 0 1px 0 rgba(255,255,255,.22), inset 0 -1px 1px rgba(0,0,0,.25), 0 0 0 1px rgba(110,20,12,.35), 0 1px 1.5px rgba(60,25,10,.25); }
-  [data-theme="codex"] a.ref:hover, [data-theme="codex"] .ref[aria-expanded="true"] { text-decoration: none; filter: brightness(1.1); }
-  [data-theme="codex"] .term { text-decoration: underline; text-underline-offset: .2em; }
-  [data-theme="codex"] .badge { background: none; border: 1px solid var(--line); }
-  [data-theme="codex"] .continue { background: var(--card-bg); border-left: 4px solid var(--accent); }
-  [data-theme="codex"] .uses > li::before { background: var(--line); }
+  [data-theme="parchment"] a.ref:hover, [data-theme="parchment"] .ref[aria-expanded="true"] { text-decoration: none; filter: brightness(1.1); }
+  [data-theme="parchment"] .term { text-decoration: underline; text-underline-offset: .2em; }
+  [data-theme="parchment"] .badge { background: none; border: 1px solid var(--line); }
+  [data-theme="parchment"] .continue { background: var(--card-bg); border-left: 4px solid var(--accent); }
+  [data-theme="parchment"] .uses > li::before { background: var(--line); }
   /* ---------- High contrast: solid underlines and outlines, nothing that relies on a soft tint ---------- */
   [data-theme="contrast"] .gk { text-decoration-style: solid; text-decoration-thickness: 2px; }
   [data-theme="contrast"] .term { text-decoration: underline; text-underline-offset: .2em; }
@@ -665,33 +785,79 @@
   [data-theme="contrast"] .card, [data-theme="contrast"] .pop, [data-theme="contrast"] .saved-list li { border-color: #000; }
   [data-theme="contrast"] :focus-visible { outline: 3px solid #0033a0 !important; outline-offset: 2px; }
 
-  /* ---------- Theme menu (◐) and Settings (⚙) ---------- */
-  .menu { position: absolute; top: 2.8rem; right: 2.7rem; z-index: 25; min-width: 14.5rem; background: var(--card); color: var(--ink);
-    border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.18); padding: .3rem; }
-  .menu button { display: flex; align-items: center; gap: .5rem; width: 100%; border: 0; background: none; color: var(--ink); font: inherit;
-    font-size: .9rem; text-align: left; padding: .4rem .55rem; border-radius: 6px; cursor: pointer; }
-  .menu button:hover, .menu button:focus-visible { background: var(--accent-soft); outline: none; }
-  .menu .swatch { width: 1rem; height: 1rem; border-radius: 50%; border: 1px solid rgba(0,0,0,.25); flex: none; }
-  .menu .tick { margin-left: auto; color: var(--accent); font-weight: 700; }
-  .menu small { display: block; color: var(--muted); font-size: .75rem; }
-  .settings { width: min(34rem, calc(100vw - 1.5rem)); max-height: calc(100vh - 2rem); padding: 0; border: 1px solid var(--line);
-    border-radius: 14px; background: var(--card); color: var(--ink); box-shadow: 0 12px 40px rgba(0,0,0,.25); }
-  .settings::backdrop { background: rgba(0,0,0,.35); }
-  .settings-head { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between;
-    padding: .7rem 1rem; background: var(--card); border-bottom: 1px solid var(--line); }
-  .settings-head h2 { margin: 0; font-size: 1.1rem; font-family: var(--serif); color: var(--accent); }
-  .settings-body { padding: .3rem 1rem 1rem; }
-  .settings h3 { margin: .9rem 0 .35rem; font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
-  .set-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .3rem .8rem; padding: .35rem 0;
-    border-bottom: 1px solid var(--accent-faint); }
-  .set-row > span { font-size: .92rem; }
-  .set-row .seg { flex-wrap: wrap; border-radius: 12px; }
-  .set-row .seg button { font-size: .82rem; padding: .25rem .65rem; }
-  .set-sample { flex-basis: 100%; margin: .1rem 0 0; font-family: var(--serif); color: var(--muted); font-size: .95rem; }
-  .set-actions { display: flex; flex-wrap: wrap; gap: .4rem; padding: .4rem 0; }
-  .settings .hint { margin: .2rem 0; }
-  @media (max-width: 600px) {
-    .settings { width: 100vw; max-width: 100vw; max-height: 92vh; margin: auto 0 0; border-radius: 16px 16px 0 0; }
+  /* ---------- Settings: the quick panel (⚙), step 18 ----------
+   * A PC gets a panel under ⚙; a phone a sheet from the bottom. The top shows what's changed most (themes, background,
+   * text size, pronunciation, Bible); the rest is one tap deeper (‹ Back). */
+  .qp { position: fixed; inset: auto; top: 3.7rem; right: max(.6rem, calc((100vw - 1000px) / 2 + .6rem)); left: auto; margin: 0;
+    width: min(396px, calc(100vw - 1.2rem)); max-height: calc(100vh - 4.6rem); padding: 0; border: 1px solid var(--line); border-radius: 16px;
+    background: var(--bg); color: var(--ink); box-shadow: 0 16px 50px rgba(0, 0, 0, .3); overflow: hidden; display: none; flex-direction: column; }
+  .qp[open] { display: flex; }
+  .qp::backdrop { background: transparent; }
+  .qp-grab { display: none; width: 40px; height: 5px; border-radius: 3px; background: var(--fold-strong); margin: .5rem auto 0; flex: none; }
+  .qp-bar { display: flex; align-items: center; gap: .3rem; padding: .35rem .5rem .2rem .9rem; flex: none; }
+  .qp-bar h2 { margin: 0; font-size: 1rem; font-family: var(--sans); color: var(--ink); flex: 1; }
+  .qp-back { font: inherit; font-size: .92rem; border: 0; background: none; color: var(--accent); cursor: pointer; padding: .3rem .2rem; margin-left: -.3rem; }
+  .qp-close svg { width: 20px; height: 20px; }
+  .qp-scroll { overflow-y: auto; padding: 0 .9rem 1rem; overscroll-behavior: contain; }
+  .qp-view[hidden] { display: none; }
+  .qp-label { display: flex; align-items: baseline; gap: .5rem; margin: .2rem 0 .45rem; }
+  .qp-label b { font-size: .88rem; }
+  .qp-val { margin-left: auto; color: var(--muted); font-size: .82rem; white-space: nowrap; }
+  .qp-swatches { display: grid; grid-template-columns: repeat(6, 44px); justify-content: space-between; gap: .6rem; padding: .15rem .1rem .3rem; }
+  .qp-sw { width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--card); box-shadow: 0 0 0 1px var(--line); padding: 0; cursor: pointer; }
+  .qp-sw[aria-checked="true"] { box-shadow: 0 0 0 2px var(--accent); }
+  .qp-sw:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  /* Four tiles, all exactly the same size (Luke, 19 Dec 2026): two equal columns, two equal rows */
+  .qp-tiles { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: 1fr; gap: .55rem; margin: .7rem 0; }
+  .qp-tile { justify-content: space-between; }
+  .qp-tile { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: .6rem .65rem; display: flex; flex-direction: column; gap: .45rem; min-width: 0; }
+  .qp-tile b { font-size: .82rem; font-weight: 600; }
+  .qp-tile small { color: var(--muted); font-size: .74rem; line-height: 1.3; }
+  .qp-top { display: flex; align-items: center; justify-content: space-between; gap: .4rem; }
+  /* Toggles: every one fills its tile or row, its options sharing the width equally */
+  .qp .seg { display: flex; width: 100%; padding: 3px; gap: 2px; border-radius: 10px; background: var(--fold-soft); border: 0; }
+  .qp .seg button { flex: 1 1 0; min-width: 0; font: inherit; font-size: .8rem; border: 0; background: none; color: var(--ink); padding: .32rem .15rem;
+    border-radius: 8px; cursor: pointer; white-space: nowrap; }
+  .qp .seg button[aria-pressed="true"] { background: var(--card); box-shadow: 0 1px 3px rgba(0, 0, 0, .15); font-weight: 600; }
+  .qp-stepper { display: flex; align-items: center; width: 100%; border-radius: 10px; background: var(--fold-soft); padding: 3px; }
+  .qp-stepper button { width: 36px; height: 30px; border: 0; border-radius: 8px; background: none; color: var(--ink); cursor: pointer; font: inherit; }
+  .qp-stepper button:hover:not(:disabled) { background: var(--card); }
+  .qp-stepper button:disabled { opacity: .35; cursor: default; }
+  .qp-stepper span { flex: 1; text-align: center; font-size: .82rem; }
+  .qp-switch { position: relative; width: 42px; height: 24px; flex: none; border-radius: 999px; border: 0; background: var(--fold-strong); cursor: pointer; transition: background .15s; }
+  .qp-switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, .3); transition: transform .15s; }
+  .qp-switch[aria-checked="true"] { background: var(--accent); }
+  .qp-switch[aria-checked="true"]::after { transform: translateX(18px); }
+  .qp-switch:disabled { opacity: .4; cursor: default; }
+  .qp-group { background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; margin: .2rem 0 .8rem; }
+  .qp-link { display: flex; align-items: center; gap: .7rem; width: 100%; padding: .65rem .8rem; border: 0; background: none; color: var(--ink); font: inherit;
+    text-align: left; cursor: pointer; min-height: 50px; }
+  .qp-link + .qp-link { border-top: 1px solid var(--line); }
+  .qp-link:hover, .qp-link:focus-visible { background: var(--accent-faint); outline: none; }
+  .qp-link-title { font-weight: 600; font-size: .9rem; }
+  .qp-ico { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); flex: none; }
+  .qp-ico svg { width: 17px; height: 17px; }
+  .qp-chev { color: var(--muted); font-size: 1.15rem; }
+  .qp-row { display: flex; flex-wrap: wrap; align-items: center; gap: .1rem .6rem; padding: .65rem .8rem; }
+  .qp-row + .qp-row, .qp-sample + .qp-row { border-top: 1px solid var(--line); }
+  .qp-row > b { flex-basis: 100%; font-size: .9rem; }
+  .qp-row > small { flex-basis: 100%; color: var(--muted); font-size: .78rem; margin-bottom: .35rem; }
+  .qp-row > span { flex-basis: 100%; }
+  .qp-row-btn { flex-wrap: nowrap; }
+  .qp-row-btn > span { flex: 1; min-width: 0; }
+  .qp-row-btn > span b { display: block; font-size: .9rem; } .qp-row-btn > span small { display: block; color: var(--muted); font-size: .78rem; }
+  /* A small live sample under a style choice, so you can see what it changes */
+  .qp-sample { margin: 0 .8rem .75rem; padding: .55rem .7rem; border-radius: 10px; background: var(--bg); }
+  .qp-font-sample { font-family: var(--serif); font-size: 1rem; }
+  .qp-head-sample { padding: .4rem; }
+  .qp-head-sample .card { margin: 0; padding: .8rem .9rem .5rem; }
+  .qp-head-sample .card > .sec-head { margin-bottom: 0; }
+  .qp .hint { margin: .2rem .1rem .4rem; font-size: .82rem; color: var(--muted); }
+  @media (max-width: 700px) {
+    .qp { top: auto; bottom: 0; left: 0; right: 0; width: 100%; max-width: 100%; max-height: 86vh; border-radius: 18px 18px 0 0; border-bottom: 0; }
+    .qp::backdrop { background: rgba(0, 0, 0, .35); }
+    .qp-grab { display: block; }
   }
 
   @media (max-width: 520px) {
@@ -713,13 +879,9 @@
       <span class="tag">Greek lexicon companion</span>
     </a>
     <span class="bar-tools">
-      <button id="themeBtn" class="icon-btn" type="button" title="Theme" aria-label="Theme" aria-haspopup="menu" aria-expanded="false">
-        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="ink-line" d="M12 3.2 A8.8 8.8 0 0 0 12 20.8" stroke-width="2.6"/><path class="ink-line" d="M12 3.2 A8.8 8.8 0 0 1 12 20.8" stroke-width="1.1"/><path class="ink-fill" d="M12 6.4 A5.6 5.6 0 0 1 12 17.6 Z"/></svg>
-      </button>
       <button id="settingsBtn" class="icon-btn" type="button" title="Settings" aria-label="Settings" aria-haspopup="dialog">
         <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="ink-line" d="M3.5 7 H20.5 M3.5 12 H20.5 M3.5 17 H20.5" stroke-width="1.3" stroke-linecap="round"/><circle class="ink-knob" cx="8.5" cy="7" r="2.6"/><circle class="ink-knob" cx="15.5" cy="12" r="2.6"/><circle class="ink-knob" cx="10.5" cy="17" r="2.6"/></svg>
       </button>
-      <div id="themeMenu" class="menu" role="menu" aria-label="Theme" hidden></div>
     </span>
   </div>
   <div id="updateNote" class="update-note" role="status" hidden>
@@ -737,34 +899,68 @@
   </filter>
 </svg>
 
-<dialog id="settings" class="settings" aria-labelledby="settingsTitle">
-  <div class="settings-head">
+<dialog id="settings" class="settings qp" aria-labelledby="settingsTitle" data-view="main">
+  <div class="qp-grab" aria-hidden="true"></div>
+  <div class="qp-bar">
+    <button id="qpBack" class="qp-back" type="button" hidden>‹ Back</button>
     <h2 id="settingsTitle">Settings</h2>
-    <button id="settingsClose" class="icon-btn" type="button" aria-label="Close settings" title="Close">
+    <button id="settingsClose" class="icon-btn qp-close" type="button" aria-label="Close settings" title="Close">
       <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="ink-line" d="M6.5 6.5 L17.5 17.5" stroke-width="2.4" stroke-linecap="round"/><path class="ink-line" d="M17.5 6.5 L6.5 17.5" stroke-width="1.2" stroke-linecap="round"/></svg>
     </button>
   </div>
-  <div class="settings-body">
-    <h3>Look</h3>
-    <div id="setLook"></div>
-    <h3>Reading</h3>
-    <div id="setReading"></div>
-    <h3>Your words</h3>
-    <div class="set-actions">
-      <button id="exportBtn" class="btn small" type="button" title="Download all saved words as a file">Export</button>
-      <button id="importBtn" class="btn small" type="button" title="Open a Lexie export file (or .txt entries)">Import</button>
-      <button id="libraryBtn" class="btn small" type="button" title="All your words, with tags, filters and search">Library</button>
+  <div class="qp-scroll">
+    <!-- The quick panel (step 18): what's changed most, up front; the rest one tap deeper -->
+    <div class="qp-view" data-view="main">
+      <div class="qp-label"><b id="qpThemeLabel">Theme</b><span id="qpThemeName" class="qp-val"></span></div>
+      <div id="qpSwatches" class="qp-swatches" role="radiogroup" aria-labelledby="qpThemeLabel"></div>
+      <div class="qp-tiles">
+        <div class="qp-tile">
+          <div class="qp-top"><b id="qpBgLabel">Background</b><button id="qpTexture" class="qp-switch" type="button" role="switch" aria-labelledby="qpBgLabel" aria-describedby="qpTextureNote"></button></div>
+          <small id="qpTextureNote"></small>
+        </div>
+        <div class="qp-tile"><b id="qpSizeLabel">Text size</b><span id="qpSize" class="qp-stepper" role="group" aria-labelledby="qpSizeLabel"></span></div>
+        <div class="qp-tile"><b id="qpSayLabel">Say Greek</b><span id="qpSay" class="qp-stepper" role="group" aria-labelledby="qpSayLabel"></span></div>
+        <div class="qp-tile"><b id="qpBibleLabel">Bible for verses</b><span id="qpBible"></span></div>
+      </div>
+      <div class="qp-group">
+        <button class="qp-link" type="button" data-go="read"><span class="qp-ico"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 5.5c3-1 6-1 9 1 3-2 6-2 9-1v13c-3-1-6-1-9 1-3-2-6-2-9-1z"/><path d="M12 6.5v13"/></svg></span><span class="qp-link-title">Reading and text</span><span id="qpReadVal" class="qp-val">Font, headings, forms</span><span class="qp-chev" aria-hidden="true">›</span></button>
+        <button class="qp-link" type="button" data-go="words"><span class="qp-ico"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 4h6l2 2h8v13H4z"/></svg></span><span class="qp-link-title">Library &amp; backup</span><span id="qpWordsVal" class="qp-val">Export, import</span><span class="qp-chev" aria-hidden="true">›</span></button>
+        <button class="qp-link" type="button" data-go="link"><span class="qp-ico"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></span><span class="qp-link-title">Link devices</span><span id="qpLinkVal" class="qp-val"></span><span class="qp-chev" aria-hidden="true">›</span></button>
+        <button class="qp-link" type="button" data-go="about"><span class="qp-ico"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8h.01"/></svg></span><span class="qp-link-title">About Lexie</span><span id="qpAboutVal" class="qp-val"></span><span class="qp-chev" aria-hidden="true">›</span></button>
+      </div>
     </div>
-    <p class="hint">Saved words stay on this device. Export keeps a copy, or moves them to another device (Import there).</p>
-    <p id="settingsMsg" class="status" role="status"></p>
-    <h3>Link devices</h3>
-    <div id="syncBox" class="sync-box"></div>
-    <h3>App</h3>
-    <div class="set-actions">
-      <button id="installBtn" class="btn small" type="button" hidden>Install app</button>
+
+    <div class="qp-view" data-view="read" hidden>
+      <div class="qp-group">
+        <div class="qp-row"><b>Font</b><small>For the lexicon text</small><span id="qpFont"></span></div>
+        <div class="qp-sample qp-font-sample">τελέω, ἐτελέσθη · to bring to a close</div>
+        <div class="qp-row"><b>Section headings</b><small id="qpHeadsNote"></small><span id="qpHeads"></span></div>
+        <div class="qp-sample qp-head-sample"><div class="card"><h3 class="card-title sec-head"><span class="sec-name">Forms and origin</span><span class="forms-count">· 7 forms</span><span class="sec-chev">Hide ▾</span></h3></div></div>
+        <div class="qp-row"><b>Forms table on phones</b><small>When an entry opens</small><span id="qpForms"></span></div>
+      </div>
     </div>
-    <p id="installHint" class="hint">To install Lexie: in Chrome or Edge, use the browser's menu → <i>Install app</i>. On iPhone or iPad, in Safari: <b>Share</b> → <b>Add to Home Screen</b>.</p>
-    <p class="hint">Lexie <b class="app-version"></b> · <button id="whatsNewBtn" class="link-btn" type="button">What's new</button></p>
+
+    <div class="qp-view" data-view="words" hidden>
+      <div class="qp-group">
+        <div class="qp-row qp-row-btn"><span><b>Library</b><small>All your words, with tags, filters and search</small></span><button id="libraryBtn" class="btn small" type="button">Open</button></div>
+        <div class="qp-row qp-row-btn"><span><b>Export</b><small>Download a copy of every word, note and tag</small></span><button id="exportBtn" class="btn small" type="button">Export</button></div>
+        <div class="qp-row qp-row-btn"><span><b>Import</b><small>Bring in a Lexie export or .txt entries</small></span><button id="importBtn" class="btn small" type="button">Import</button></div>
+      </div>
+      <p class="hint">Saved words stay on this device. Export keeps a copy, or moves them to another device (Import there).</p>
+      <p id="settingsMsg" class="status" role="status"></p>
+    </div>
+
+    <div class="qp-view" data-view="link" hidden>
+      <div id="syncBox" class="sync-box"></div>
+    </div>
+
+    <div class="qp-view" data-view="about" hidden>
+      <div class="qp-group">
+        <div class="qp-row qp-row-btn"><span><b>Lexie <span class="app-version"></span></b><small>The newest changes are listed in About</small></span><button id="whatsNewBtn" class="btn small" type="button">What’s new</button></div>
+        <div class="qp-row qp-row-btn"><span><b>Install app</b><small id="installHint">In Chrome or Edge: the browser's menu → Install app. On iPhone or iPad, in Safari: Share → Add to Home Screen.</small></span><button id="installBtn" class="btn small primary" type="button" hidden>Install</button></div>
+        <div class="qp-row qp-row-btn"><span><b>Credits and notices</b><small>Sources, the NET and KJV notices, and how Lexie works</small></span><button id="aboutBtn" class="btn small" type="button">Open</button></div>
+      </div>
+    </div>
   </div>
 </dialog>
 
@@ -915,21 +1111,21 @@
   </div>
 </main>
 
-<script src="js/parse.js?v=47"></script>
-<script src="js/greek.js?v=47"></script>
-<script src="js/glossary.js?v=47"></script>
-<script src="js/tokens.js?v=47"></script>
-<script src="js/layout.js?v=47"></script>
-<script src="js/forms.js?v=47"></script>
-<script src="js/meaning.js?v=47"></script>
-<script src="js/verses.js?v=47"></script>
-<script src="js/pop.js?v=47"></script>
-<script src="js/render.js?v=47"></script>
-<script src="js/store.js?v=47"></script>
-<script src="js/library.js?v=47"></script>
-<script src="js/qrcode.js?v=47"></script>
-<script src="js/sync.js?v=47"></script>
-<script src="js/cloud.js?v=47"></script>
-<script src="js/app.js?v=47"></script>
+<script src="js/parse.js?v=50"></script>
+<script src="js/greek.js?v=50"></script>
+<script src="js/glossary.js?v=50"></script>
+<script src="js/tokens.js?v=50"></script>
+<script src="js/layout.js?v=50"></script>
+<script src="js/forms.js?v=50"></script>
+<script src="js/meaning.js?v=50"></script>
+<script src="js/verses.js?v=50"></script>
+<script src="js/pop.js?v=50"></script>
+<script src="js/render.js?v=50"></script>
+<script src="js/store.js?v=50"></script>
+<script src="js/library.js?v=50"></script>
+<script src="js/qrcode.js?v=50"></script>
+<script src="js/sync.js?v=50"></script>
+<script src="js/cloud.js?v=50"></script>
+<script src="js/app.js?v=50"></script>
 </body>
 </html>

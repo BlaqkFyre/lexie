@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lexie: two designs for Settings (preview)</title>
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/svg+xml" href="../icons/favicon.svg?v=2">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #e4e1da; font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; color: #23201b; line-height: 1.45; }
+  .about { max-width: 1040px; margin: 0 auto; padding: 1rem 1rem .3rem; font-size: .92rem; color: #4d473e; }
+  .about h1 { font-size: 1.2rem; margin: 0 0 .3rem; color: #23201b; }
+  .about ul { margin: .3rem 0; padding-left: 1.2rem; } .about li { margin: .15rem 0; }
+  .controls { display: flex; flex-wrap: wrap; gap: .45rem 1rem; align-items: center; margin: .6rem 0 0; }
+  .ctl { display: inline-flex; gap: .35rem; align-items: center; }
+  .ctl-label { font-size: .78rem; color: #6d665b; font-weight: 600; }
+  .seg0 { display: inline-flex; border: 1px solid #cfc8ba; border-radius: 8px; overflow: hidden; background: #fff; }
+  .seg0 button { font: inherit; font-size: .82rem; border: 0; background: none; padding: .3rem .75rem; cursor: pointer; color: #4d473e; }
+  .seg0 button[aria-pressed="true"] { background: #7a4b1e; color: #fff; }
+
+  /* ---------- the app behind (just enough to show where the menu sits) ---------- */
+  .frame { position: relative; margin: .8rem auto 2rem; max-width: 1040px; height: 720px; border-radius: 12px; overflow: hidden; border: 1px solid #c9c2b2;
+    background: var(--bg); color: var(--ink); --serif: "Palatino Linotype", "Book Antiqua", Palatino, "Noto Serif", serif; --sans: "Segoe UI", system-ui, sans-serif; }
+  .frame.phone { max-width: min(390px, 100%); height: 760px; }
+  .bar { display: flex; align-items: center; gap: .5rem; padding: .6rem 1rem; border-bottom: 1px solid var(--line); background: var(--bg); position: relative; z-index: 3; }
+  .bar img { width: 24px; height: 24px; } .bar b { font-family: var(--serif); color: var(--accent); font-size: 1.3rem; }
+  .bar .tagline { color: var(--muted); font-size: .85rem; } .phone .bar .tagline { display: none; }
+  .bar .tools { margin-left: auto; display: flex; gap: .2rem; }
+  .icon { width: 40px; height: 40px; display: grid; place-items: center; border: 0; background: none; border-radius: 10px; cursor: pointer; color: var(--accent); }
+  .icon:hover, .icon[aria-expanded="true"] { background: var(--accentsoft); }
+  .icon svg { width: 22px; height: 22px; }
+  .hidden { display: none !important; }
+  .page { padding: 1.2rem; max-width: 900px; margin: 0 auto; filter: none; }
+  .hw { font-family: var(--serif); font-size: 2.1rem; margin: 0; }
+  .say { color: var(--muted); margin: 0 0 1rem; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: .8rem 1rem; margin-bottom: .9rem; font-family: var(--serif); }
+  .card h3 { margin: 0 0 .4rem; font-family: var(--sans); font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+  .scrim { position: absolute; inset: 0; background: rgba(20,16,10,.38); z-index: 5; }
+
+  /* ---------- shared controls, in the modern style ---------- */
+  .ui { font-family: var(--sans); color: var(--ink); }
+  .seg { display: inline-flex; padding: 3px; gap: 2px; border-radius: 10px; background: var(--well); }
+  .seg button { flex: 1 1 0; font: inherit; font-size: .82rem; border: 0; background: none; color: var(--ink); padding: .28rem .55rem; border-radius: 8px; cursor: pointer; white-space: nowrap; }
+  .row .seg { width: 17rem; flex: none; }   /* every toggle in a list is the same width */
+  .row .stepper { width: 15rem; justify-content: space-between; flex: none; }
+  .phone .row .seg, .phone .row .stepper { width: 13.5rem; }
+  .phone .row { flex-wrap: wrap; } .phone .row .lab { flex-basis: 100%; } .phone .row .seg, .phone .row .stepper { width: 100%; }
+  /* In the quick panel, a label sits above its toggle and every toggle is full width */
+  .optB .row { flex-wrap: wrap; } .optB .row .lab { flex-basis: 100%; } .optB .row .seg, .optB .row .stepper { width: 100%; }
+  .optB .row:has(.btn) { flex-wrap: nowrap; } .optB .row:has(.btn) .lab { flex-basis: auto; }
+  .seg button[aria-pressed="true"] { background: var(--card); box-shadow: 0 1px 3px rgba(0,0,0,.15); font-weight: 600; }
+  .switch { position: relative; width: 42px; height: 24px; border-radius: 999px; border: 0; background: var(--well2); cursor: pointer; flex: none; transition: background .15s; }
+  .switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.3); transition: transform .15s; }
+  .switch[aria-checked="true"] { background: var(--accent); }
+  .switch[aria-checked="true"]::after { transform: translateX(18px); }
+  .btn { font: inherit; font-size: .85rem; padding: .4rem .8rem; border-radius: 9px; border: 1px solid var(--line); background: var(--card); color: var(--ink); cursor: pointer; }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--card); font-weight: 600; }
+  .row { display: flex; align-items: center; gap: .8rem; padding: .7rem .9rem; min-height: 52px; }
+  .row + .row { border-top: 1px solid var(--line); }
+  .row .lab { flex: 1; min-width: 0; }
+  .row .lab b { display: block; font-weight: 600; font-size: .92rem; }
+  .row .lab small { display: block; color: var(--muted); font-size: .8rem; }
+  .group { background: var(--card); border: 1px solid var(--line); border-radius: 12px; margin: 0 0 1rem; overflow: hidden; }
+  .group-title { font-size: .72rem; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); margin: 0 0 .4rem .2rem; }
+  .chev { color: var(--muted); font-size: 1.1rem; }
+  .val { color: var(--muted); font-size: .85rem; white-space: nowrap; }
+  .ok { color: var(--ok); font-weight: 600; }
+  .stepper { display: inline-flex; align-items: center; border-radius: 10px; background: var(--well); padding: 3px; }
+  .stepper button { width: 34px; height: 30px; border: 0; border-radius: 8px; background: none; cursor: pointer; color: var(--ink); font: inherit; }
+  .stepper button:hover { background: var(--card); }
+  .stepper span { min-width: 4.5rem; text-align: center; font-size: .85rem; }
+  .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: .6rem; padding: .8rem .9rem; }
+  .tile { border: 2px solid transparent; border-radius: 12px; background: none; padding: 0; cursor: pointer; text-align: left; font: inherit; color: var(--ink); }
+  .tile .thumb { display: block; height: 64px; border-radius: 9px; border: 1px solid var(--line); position: relative; overflow: hidden; }
+  .tile .thumb i { position: absolute; left: 10px; right: 10px; bottom: 8px; height: 26px; border-radius: 5px; }
+  .tile .thumb i::before { content: ''; position: absolute; left: 8px; top: 7px; width: 40%; height: 4px; border-radius: 2px; background: var(--tacc); }
+  .tile .thumb i::after { content: ''; position: absolute; left: 8px; top: 15px; width: 65%; height: 3px; border-radius: 2px; background: var(--tink); opacity: .45; }
+  .tile span { display: block; font-size: .8rem; padding: .3rem .2rem 0; }
+  .tile[aria-pressed="true"] { border-color: var(--accent); }
+  .tile[aria-pressed="true"] span { font-weight: 600; }
+  .swatches { display: grid; grid-template-columns: repeat(5, 44px); justify-content: space-between; gap: .55rem; padding: .2rem .1rem .3rem; }
+  .swatches::-webkit-scrollbar { display: none; }
+  .sw { flex: none; width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--card); box-shadow: 0 0 0 1px var(--line); cursor: pointer; padding: 0; }
+  .sw[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--accent); }
+
+  /* ---------- Option A: sectioned settings ---------- */
+  .optA { position: absolute; z-index: 6; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(780px, calc(100% - 2rem)); height: min(560px, calc(100% - 2rem));
+    background: var(--bg); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 20px 60px rgba(0,0,0,.35); display: grid; grid-template-columns: 210px 1fr; overflow: hidden; }
+  .optA nav { background: var(--side); border-right: 1px solid var(--line); padding: .9rem .6rem; display: flex; flex-direction: column; gap: .15rem; }
+  .optA .search { font: inherit; font-size: .85rem; width: 100%; padding: .42rem .6rem .42rem 1.9rem; border-radius: 9px; border: 1px solid var(--line); background: var(--card) url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2.4'><circle cx='11' cy='11' r='7'/><path d='M20 20l-4-4'/></svg>") .6rem 50% no-repeat; color: var(--ink); margin-bottom: .6rem; }
+  .navbtn { display: flex; align-items: center; gap: .6rem; font: inherit; font-size: .9rem; border: 0; background: none; color: var(--ink); text-align: left; padding: .45rem .55rem; border-radius: 8px; cursor: pointer; }
+  .navbtn svg { width: 18px; height: 18px; color: var(--accent); flex: none; }
+  .navbtn:hover { background: var(--well); }
+  .navbtn[aria-current="true"] { background: var(--accentsoft); font-weight: 600; }
+  .navbtn .navval { margin-left: auto; color: var(--muted); font-size: .76rem; font-weight: 400; display: none; }
+  .optA .pane { overflow-y: auto; padding: 1rem 1.2rem; position: relative; }
+  .pane-head { display: flex; align-items: center; gap: .6rem; margin: 0 0 1rem; }
+  .pane-head h2 { margin: 0; font-size: 1.2rem; }
+  .pane-head .back { display: none; }
+  .x { margin-left: auto; width: 34px; height: 34px; border-radius: 50%; border: 0; background: var(--well); color: var(--ink); cursor: pointer; font-size: 1rem; }
+  /* Option A on a phone: a list of sections; each opens as its own page */
+  .phone .optA { left: 0; top: 0; transform: none; width: 100%; height: 100%; border-radius: 0; grid-template-columns: 1fr; }
+  .phone .optA nav { border-right: 0; background: var(--bg); padding: .8rem; }
+  .phone .optA .navbtn { background: var(--card); border-radius: 0; padding: .8rem .9rem; border-bottom: 1px solid var(--line); }
+  .phone .optA .navbtn:first-of-type { border-radius: 12px 12px 0 0; } .phone .optA .navbtn:last-of-type { border-radius: 0 0 12px 12px; border-bottom: 0; }
+  .phone .optA .navbtn .navval { display: inline; } .phone .optA .navbtn::after { content: '›'; color: var(--muted); font-size: 1.2rem; margin-left: .3rem; }
+  .phone .optA .navbtn[aria-current="true"] { background: var(--card); font-weight: 400; }
+  .phone .optA .pane { position: absolute; inset: 0; background: var(--bg); transform: translateX(100%); transition: transform .22s ease; }
+  .phone .optA.open .pane { transform: none; }
+  .phone .optA .pane-head .back { display: inline-flex; }
+  .phone .optA .nav-head { display: flex; }
+  .nav-head { display: none; align-items: center; margin: 0 0 .8rem; } .nav-head h2 { margin: 0; font-size: 1.35rem; }
+  .back { font: inherit; border: 0; background: none; color: var(--accent); cursor: pointer; padding: .2rem .2rem; font-size: .95rem; align-items: center; gap: .15rem; }
+  .phone .optA .gallery { grid-template-columns: repeat(3, 1fr); }
+
+  /* ---------- Option B: quick panel ---------- */
+  .optB { position: absolute; z-index: 6; right: .8rem; top: 58px; width: 396px; max-height: calc(100% - 70px); background: var(--bg); border: 1px solid var(--line);
+    border-radius: 16px; box-shadow: 0 16px 50px rgba(0,0,0,.3); overflow: hidden; display: flex; flex-direction: column; }
+  .optB::before { content: ''; position: absolute; top: -7px; right: 18px; width: 12px; height: 12px; background: var(--bg); border-left: 1px solid var(--line); border-top: 1px solid var(--line); transform: rotate(45deg); }
+  .phone .optB { left: 0; right: 0; top: auto; bottom: 0; width: auto; max-height: 82%; border-radius: 18px 18px 0 0; }
+  .phone .optB::before { display: none; }
+  .grab { display: none; width: 40px; height: 5px; border-radius: 3px; background: var(--well2); margin: .5rem auto 0; }
+  .phone .grab { display: block; }
+  .optB .views { position: relative; overflow: hidden; flex: 1; }
+  .optB .view { padding: .8rem .9rem 1rem; overflow-y: auto; max-height: 100%; }
+  .optB .view.sub { position: absolute; inset: 0; background: var(--bg); transform: translateX(100%); transition: transform .22s ease; }
+  .optB .view.sub.on { transform: none; }
+  .qhead { display: flex; align-items: baseline; gap: .5rem; margin: 0 0 .5rem; }
+  .qhead h2 { margin: 0; font-size: 1rem; } .qhead .val { margin-left: auto; }
+  .tiles2 { display: grid; grid-template-columns: 1fr 1fr; gap: .55rem; margin: .6rem 0; }
+  .qtile { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: .6rem .7rem; display: flex; flex-direction: column; gap: .45rem; }
+  .qtile b { font-size: .82rem; font-weight: 600; } .qtile .top { display: flex; align-items: center; justify-content: space-between; gap: .4rem; }
+  .qtile small { color: var(--muted); font-size: .75rem; }
+  .qtile .seg, .qtile .stepper { width: 100%; }
+  .qtile .stepper { justify-content: space-between; }
+  .qtile .seg button { padding: .3rem .15rem; font-size: .8rem; }
+  .qtile .stepper span { min-width: 0; flex: 1; }
+  .qrow { display: flex; align-items: center; gap: .6rem; margin: .5rem 0; } .qrow b { font-size: .85rem; font-weight: 600; flex: 1; }
+  .links { margin-top: .8rem; }
+  .links .row { cursor: pointer; } .links .row:hover { background: var(--well); }
+  /* A small live sample under a style choice, so you can see what it changes */
+  .sample { margin: -.2rem .9rem .8rem; padding: .55rem .7rem; border-radius: 9px; background: var(--well); font-size: .95rem; }
+  .sample.font { font-family: var(--sfont); color: var(--ink); }
+  .sample .sh { display: flex; align-items: center; gap: .5rem; font-family: var(--sans); }
+  .sample .sh .rule { flex: 1; height: 1px; background: var(--line); }
+  .sample .sh .orn { color: var(--accent); font-size: .75rem; display: none; }
+  .sample .sh .name { color: var(--accent); font-variant: small-caps; text-transform: lowercase; letter-spacing: .08em; font-weight: 700; font-family: var(--serifs); }
+  .sample .sh .cnt { color: var(--muted); font-size: .78rem; }
+  .sample[data-h="fleuron"] .sh { justify-content: center; } .sample[data-h="fleuron"] .sh .orn { display: inline; }
+  .sample[data-h="fleuron"] .sh .rule { max-width: 4rem; } .sample[data-h="fleuron"] .sh .cnt { display: none; }
+  .sample[data-h="fleuron"] .sh .r0 { display: block; } .sample .sh .r0 { display: none; }
+  .sample[data-h="ribbon"] { padding-top: 0; }
+  .sample[data-h="ribbon"] .sh .name { background: var(--accent); color: var(--card); font-variant: normal; text-transform: uppercase; font-family: var(--sans); font-size: .7rem;
+    letter-spacing: .09em; padding: .3rem .6rem .35rem; border-radius: 0 0 6px 6px; }
+  .sample[data-h="ribbon"] .sh .rule { background: none; }
+  .ico { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; background: var(--accentsoft); color: var(--accent); flex: none; }
+  .ico svg { width: 17px; height: 17px; }
+</style>
+</head>
+<body>
+<div class="about">
+  <h1>Two designs for Settings</h1>
+  <p>Both menus are clickable and change the app behind them as you go. Nothing is saved.</p>
+  <ul>
+    <li><b>A, Sectioned settings</b> (like macOS System Settings or VS Code): sections down the side with a search box on a PC; on a phone, a short list where each section opens as its own page (‹ Back). Themes are a gallery of small previews. The ◐ button stays for quick theme changes.</li>
+    <li><b>B, Quick panel</b> (like a phone's Control Center): ⚙ opens a compact panel with the things you change most: theme swatches, texture, text size, pronunciation and Bible. Everything else is one tap deeper. The ◐ button goes, since themes are here.</li>
+  </ul>
+  <div class="controls">
+    <span class="ctl"><span class="ctl-label">Design</span><span class="seg0"><button data-o="A">A Sectioned</button><button data-o="B" aria-pressed="true">B Quick panel (chosen)</button></span></span>
+    <span class="ctl"><span class="ctl-label">Width</span><span class="seg0"><button data-w="pc" aria-pressed="true">PC</button><button data-w="phone">Phone</button></span></span>
+  </div>
+</div>
+
+<div class="frame" id="frame">
+  <div class="bar"><img src="../icons/favicon.svg?v=2" alt=""><b>Lexie</b><span class="tagline">Greek lexicon companion</span>
+    <span class="tools">
+      <button class="icon" id="themeIcon" title="Theme" aria-label="Theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg></button>
+      <button class="icon" id="gear" title="Settings" aria-label="Settings" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="9" cy="7" r="2.3" fill="currentColor"/><circle cx="15" cy="12" r="2.3" fill="currentColor"/><circle cx="11" cy="17" r="2.3" fill="currentColor"/></svg></button>
+    </span>
+  </div>
+  <div class="page">
+    <p class="hw">λόγος</p><p class="say ui"><i>logos</i> · say <b>LOH-gos</b></p>
+    <div class="card"><h3>At a glance</h3>1 · a word spoken, a saying<br>2 · a message, teaching<br>3 · an account, a reckoning</div>
+    <div class="card"><h3>Meanings</h3>of something said, <span style="color:var(--accent)">John 4:37</span> · a saying passed on, <span style="color:var(--accent)">1 Timothy 1:15</span></div>
+  </div>
+  <div class="scrim hidden" id="scrim"></div>
+  <div id="menu"></div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  /* Themes: the seven textures (each its own look), plus Lamplight and High contrast. Thumbnails hint at each texture. */
+  const THEMES = [
+    ['auto', 'Automatic', 'linear-gradient(135deg,#f4efe4 50%,#1b1916 50%)', '#7a4b1e', '#23201b', '#fffdf8'],
+    ['paper', 'Paper', '#f3eee3', '#7a4b1e', '#23201b', '#fffdf8'],
+    ['parchment', 'Parchment', 'radial-gradient(circle at 30% 30%,#f1e3c2,#d9c193)', '#a3271c', '#2a1d12', '#fbf3df'],
+    ['scroll', 'Scroll', 'repeating-linear-gradient(0deg,#e6d3a3 0 3px,#dcc68f 3px 4px)', '#8b3a1a', '#2e2115', '#faf3e0'],
+    ['leather', 'Leather', 'radial-gradient(circle at 40% 35%,#6a432b,#2b1b12)', '#d8a444', '#efe3cf', '#2b1c13'],
+    ['linen', 'Book cloth', 'repeating-linear-gradient(90deg,#26333e 0 2px,#22303a 2px 4px)', '#d2ad6c', '#e8edf0', '#1f2a33'],
+    ['clean', 'Clean', '#f6f4ef', '#7a4b1e', '#23201b', '#fffdf8'],
+    ['modern', 'Modern', 'linear-gradient(135deg,#dfe8f5,#eef1f5 55%,#e2efec)', '#3a5a8c', '#1c232b', '#ffffff'],
+    ['lamplight', 'Lamplight', '#1b1916', '#e0a96a', '#ece6da', '#24211d'],
+    ['contrast', 'High contrast', 'linear-gradient(135deg,#fff 50%,#000 50%)', '#0033a0', '#000', '#fff']
+  ];
+  const PAL = {
+    light: { bg: '#f4efe4', card: '#fffdf8', ink: '#23201b', muted: '#6d665b', line: '#e2dccf', accent: '#7a4b1e', accentsoft: 'rgba(122,75,30,.12)', well: '#ece6da', well2: '#d9d1c2', side: '#efe9dd', ok: '#2f6b3a' },
+    dark: { bg: '#1e1b17', card: '#2a2621', ink: '#ece6da', muted: '#a59d8f', line: '#3a352e', accent: '#e0a96a', accentsoft: 'rgba(224,169,106,.15)', well: '#332e28', well2: '#4a433a', side: '#24211d', ok: '#7fc28b' }
+  };
+  const state = { theme: 'paper', texture: true, size: 1, say: 'both', bible: 'NET', font: 'book', forms: 'folded', heads: 'matched' };
+  // What the background shows, in plain words (Luke, 19 Dec 2026: "on/off is too vague").
+  const MATERIAL = { auto: 'Paper grain by day', paper: 'Paper grain', parchment: 'Parchment', scroll: 'Papyrus fibres', leather: 'Leather grain', linen: 'Cloth weave',
+    clean: 'A faint grain', modern: 'Soft colour washes' };
+  const SIZES = ['Small', 'Normal', 'Large', 'Larger'];
+  const frame = document.getElementById('frame'), menu = document.getElementById('menu'), scrim = document.getElementById('scrim'), gear = document.getElementById('gear');
+  function applyTheme() {
+    const t = THEMES.find(x => x[0] === state.theme);
+    const dark = ['leather', 'linen', 'lamplight'].includes(state.theme);
+    const p = Object.assign({}, dark ? PAL.dark : PAL.light, { accent: t[3], accentsoft: t[3] + '22', ink: t[4], card: t[5] });
+    for (const [k, v] of Object.entries(p)) frame.style.setProperty('--' + k, v);
+    frame.style.background = state.texture && !['clean', 'contrast', 'lamplight', 'auto'].includes(state.theme) ? t[2] : (dark ? p.bg : t[2].startsWith('#') ? t[2] : p.bg);
+    frame.querySelector('.page').style.fontSize = ['.92rem', '1rem', '1.1rem', '1.2rem'][state.size];
+  }
+  const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+  const ICON = {
+    look: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg>',
+    read: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 5.5c3-1 6-1 9 1 3-2 6-2 9-1v13c-3-1-6-1-9 1-3-2-6-2-9-1z"/><path d="M12 6.5v13"/></svg>',
+    words: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 4h6l2 2h8v13H4z"/></svg>',
+    link: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>',
+    about: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8h.01"/></svg>'
+  };
+  const seg = (opts, cur, set) => { const s = el('span', 'seg'); for (const [v, l] of opts) { const b = el('button', '', l); b.setAttribute('aria-pressed', String(v === cur)); b.onclick = () => { set(v); render(); }; s.append(b); } return s; };
+  const sw = (on, set) => { const b = el('button', 'switch'); b.setAttribute('role', 'switch'); b.setAttribute('aria-checked', String(on)); b.onclick = () => { set(!on); render(); }; return b; };
+  const row = (title, sub, control) => { const r = el('div', 'row'); const l = el('div', 'lab', `<b>${title}</b>${sub ? `<small>${sub}</small>` : ''}`); r.append(l); if (control) r.append(control); return r; };
+  const stepper = () => { const s = el('span', 'stepper'); const m = el('button', '', 'A−'), p = el('button', '', 'A+'), v = el('span', '', SIZES[state.size]); m.onclick = () => { state.size = Math.max(0, state.size - 1); render(); }; p.onclick = () => { state.size = Math.min(3, state.size + 1); render(); }; s.append(m, v, p); return s; };
+  const themeName = () => THEMES.find(x => x[0] === state.theme)[1];
+
+  /* ---------- Option A ---------- */
+  let section = 'look', openA = false;
+  const SECTIONS = [['look', 'Appearance'], ['read', 'Reading'], ['words', 'Library & backup'], ['link', 'Link devices'], ['about', 'About Lexie']];
+  const summary = { look: () => themeName(), read: () => state.say === 'both' ? 'Both' : state.say, words: () => '4 saved', link: () => '✓ Linked', about: () => 'v47' };
+  function paneA() {
+    const p = el('div', 'pane');
+    const head = el('div', 'pane-head');
+    const back = el('button', 'back', '‹ Settings'); back.onclick = () => { openA = false; render(); };
+    head.append(back, el('h2', '', SECTIONS.find(s => s[0] === section)[1]));
+    const x = el('button', 'x', '✕'); x.title = 'Close'; x.onclick = close; head.append(x);
+    p.append(head);
+    if (section === 'look') {
+      p.append(el('p', 'group-title', 'Theme'));
+      const g = el('div', 'group'); const gal = el('div', 'gallery');
+      for (const [k, name, bg, acc, ink, card] of THEMES) {
+        const t = el('button', 'tile'); t.setAttribute('aria-pressed', String(k === state.theme));
+        t.innerHTML = `<i class="thumb" style="background:${bg}"><i style="background:${card};--tacc:${acc};--tink:${ink}"></i></i><span>${name}</span>`;
+        t.onclick = () => { state.theme = k; render(); }; gal.append(t);
+      }
+      g.append(gal, row('Background texture', 'Paper grain, leather, cloth… Off keeps the same colours and layout.', sw(state.texture, v => state.texture = v)));
+      p.append(g, el('p', 'group-title', 'Text'));
+      const g2 = el('div', 'group');
+      g2.append(row('Font', 'For lexicon text', seg([['book', 'Book'], ['times', 'Times'], ['clean', 'Clean']], state.font, v => state.font = v)), row('Text size', '', stepper()));
+      p.append(g2);
+    } else if (section === 'read') {
+      const g = el('div', 'group');
+      g.append(row('Pronunciation', 'On word cards and the headword', seg([['both', 'Both'], ['erasmian', 'Erasmian'], ['modern', 'Modern']], state.say, v => state.say = v)),
+        row('Bible for verse cards', 'You can still switch on each card', seg([['NET', 'NET'], ['KJV', 'KJV']], state.bible, v => state.bible = v)),
+        row('Forms table on phones', 'When an entry opens', seg([['folded', 'Folded'], ['open', 'Open']], state.forms, v => state.forms = v)));
+      p.append(g);
+    } else if (section === 'words') {
+      const g = el('div', 'group');
+      g.append(row('Library', 'All your words, tags and filters', el('button', 'btn', 'Open')), row('Export', 'Download a copy of every word, note and tag', el('button', 'btn', 'Export')), row('Import', 'Bring in a Lexie export or .txt entries', el('button', 'btn', 'Import')));
+      p.append(g);
+    } else if (section === 'link') {
+      const g = el('div', 'group');
+      g.append(row('<span class="ok">✓ Linked</span>', '4 words in sync · checked 10:42', el('button', 'btn', 'Link another device…')), row('Unlink this device', 'Its words stay here', el('button', 'btn', 'Unlink')));
+      p.append(g);
+    } else {
+      const g = el('div', 'group');
+      g.append(row('Version', 'Lexie v47', el('button', 'btn', 'What’s new')), row('Install app', 'Open Lexie in its own window, also offline', el('button', 'btn primary', 'Install')), row('Credits and notices', 'Sources, NET and KJV notices', el('span', 'chev', '›')));
+      p.append(g);
+    }
+    return p;
+  }
+  function renderA() {
+    const box = el('div', 'optA' + (openA ? ' open' : ''));
+    box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Settings');
+    const nav = el('nav');
+    const nh = el('div', 'nav-head'); nh.append(el('h2', '', 'Settings')); const x = el('button', 'x', '✕'); x.onclick = close; nh.append(x); nav.append(nh);
+    const search = el('input', 'search'); search.placeholder = 'Search settings'; nav.append(search);
+    for (const [k, name] of SECTIONS) {
+      const b = el('button', 'navbtn', `${ICON[k]}<span>${name}</span><span class="navval">${summary[k]()}</span>`);
+      b.setAttribute('aria-current', String(k === section)); b.onclick = () => { section = k; openA = true; render(); }; nav.append(b);
+    }
+    box.append(nav, paneA());
+    return box;
+  }
+
+  /* ---------- Option B ---------- */
+  let sub = null;
+  function renderB() {
+    const box = el('div', 'optB'); box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Quick settings');
+    box.append(el('div', 'grab'));
+    const views = el('div', 'views');
+    const main = el('div', 'view');
+    const h = el('div', 'qhead'); h.append(el('h2', '', 'Theme'), el('span', 'val', themeName())); main.append(h);
+    const sws = el('div', 'swatches');
+    for (const [k, name, bg] of THEMES) { const s = el('button', 'sw'); s.style.background = bg; s.title = name; s.setAttribute('aria-label', name); s.setAttribute('aria-pressed', String(k === state.theme)); s.onclick = () => { state.theme = k; render(); }; sws.append(s); }
+    main.append(sws);
+    const tiles = el('div', 'tiles2');
+    const t1 = el('div', 'qtile'); const top1 = el('div', 'top');
+    const none = !MATERIAL[state.theme];
+    const s1 = sw(state.texture && !none, v => state.texture = v); if (none) { s1.disabled = true; s1.style.opacity = '.4'; }
+    top1.append(el('b', '', 'Background'), s1);
+    t1.append(top1, el('small', '', none ? 'None for this theme' : state.texture ? MATERIAL[state.theme] + ' behind the page' : 'Plain colour behind the page'));
+    const t2 = el('div', 'qtile'); t2.append(el('b', '', 'Text size'), stepper());
+    const t3 = el('div', 'qtile'); t3.append(el('b', '', 'Say Greek'), seg([['both', 'Both'], ['erasmian', 'Erasmian'], ['modern', 'Modern']], state.say, v => state.say = v));
+    const t4 = el('div', 'qtile'); t4.append(el('b', '', 'Bible for verses'), seg([['NET', 'NET'], ['KJV', 'KJV']], state.bible, v => state.bible = v));
+    tiles.append(t1, t2, t3, t4); main.append(tiles);
+    const links = el('div', 'group links');
+    const link = (k, title, val) => { const r = el('div', 'row'); r.append(el('span', 'ico', ICON[k]), el('div', 'lab', `<b>${title}</b>`), el('span', 'val', val), el('span', 'chev', '›')); r.onclick = () => { sub = k; render(); }; return r; };
+    links.append(link('read', 'Reading and text', 'Font, headings, forms'), link('words', 'Library & backup', 'Export, import'), link('link', 'Link devices', '<span class="ok">✓ Linked</span>'), link('about', 'About Lexie', 'v47'));
+    main.append(links);
+    views.append(main);
+    const s = el('div', 'view sub' + (sub ? ' on' : ''));
+    if (sub) {
+      const hd = el('div', 'qhead'); const back = el('button', 'back', '‹ Back'); back.style.display = 'inline-flex'; back.onclick = () => { sub = null; render(); };
+      hd.append(back, el('h2', '', { read: 'Reading and text', words: 'Library & backup', link: 'Link devices', about: 'About Lexie' }[sub])); s.append(hd);
+      const g = el('div', 'group');
+      if (sub === 'read') {
+        const FONTS = { book: '"Palatino Linotype", "Book Antiqua", Palatino, serif', times: '"Times New Roman", Times, serif', clean: '"Segoe UI", system-ui, sans-serif' };
+        const fs = el('div', 'sample font', 'τελέω, ἐτελέσθη · to bring to a close'); fs.style.setProperty('--sfont', FONTS[state.font]);
+        // Matched shows the current theme's own style (Leather → Fleuron, Book cloth → Ribbon, Paper → Ledger …).
+        const MATCHED = { auto: 'ledger', paper: 'ledger', parchment: 'fleuron', scroll: 'ledger', leather: 'fleuron', linen: 'ribbon', clean: 'ledger', modern: 'ribbon', lamplight: 'ledger', contrast: 'ledger' };
+        const hs = el('div', 'sample'); hs.dataset.h = state.heads === 'matched' ? MATCHED[state.theme] : state.heads; hs.style.setProperty('--serifs', FONTS[state.font]);
+        hs.innerHTML = '<div class="sh"><span class="rule r0"></span><span class="orn">✦</span><span class="name">Forms and origin</span><span class="orn">✦</span><span class="cnt">· 7 forms</span><span class="rule"></span></div>';
+        g.append(row('Font', 'For the lexicon text', seg([['book', 'Book'], ['times', 'Times'], ['clean', 'Clean']], state.font, v => state.font = v)), fs,
+          row('Section headings', state.heads === 'matched' ? 'Each theme’s own style (here: ' + hs.dataset.h + ')' : 'The same style in every theme', seg([['matched', 'Matched'], ['ledger', 'Ledger'], ['fleuron', 'Fleuron'], ['ribbon', 'Ribbon']], state.heads, v => state.heads = v)), hs,
+          row('Forms table on phones', 'When an entry opens', seg([['folded', 'Folded'], ['open', 'Open']], state.forms, v => state.forms = v)));
+      }
+      if (sub === 'words') g.append(row('Library', '', el('button', 'btn', 'Open')), row('Export', 'A copy of everything', el('button', 'btn', 'Export')), row('Import', '', el('button', 'btn', 'Import')));
+      if (sub === 'link') g.append(row('<span class="ok">✓ Linked</span>', '4 words in sync', el('button', 'btn', 'Link another…')), row('Unlink this device', '', el('button', 'btn', 'Unlink')));
+      if (sub === 'about') g.append(row('Lexie v47', '', el('button', 'btn', 'What’s new')), row('Install app', '', el('button', 'btn primary', 'Install')), row('Credits and notices', '', el('span', 'chev', '›')));
+      s.append(g);
+    }
+    views.append(s);
+    box.append(views);
+    return box;
+  }
+
+  /* ---------- wiring ---------- */
+  let design = 'B', isOpen = true;
+  function close() { isOpen = false; render(); }
+  function render() {
+    applyTheme();
+    menu.replaceChildren();
+    document.getElementById('themeIcon').classList.toggle('hidden', design === 'B');
+    gear.setAttribute('aria-expanded', String(isOpen));
+    scrim.classList.toggle('hidden', !isOpen || (design === 'B' && !frame.classList.contains('phone')));
+    if (!isOpen) return;
+    menu.append(design === 'A' ? renderA() : renderB());
+  }
+  gear.onclick = () => { isOpen = !isOpen; sub = null; openA = false; render(); };
+  scrim.onclick = close;
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+  document.addEventListener('click', e => { if (design === 'B' && isOpen && !frame.classList.contains('phone') && !e.composedPath().some(n => n === menu || n === gear || (n.closest && n.closest && n.classList && n.classList.contains('controls')))) { if (frame.contains(e.target)) close(); } });
+  document.querySelectorAll('[data-o]').forEach(b => b.onclick = () => { document.querySelectorAll('[data-o]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); design = b.dataset.o; isOpen = true; sub = null; openA = false; render(); });
+  document.querySelectorAll('[data-w]').forEach(b => b.onclick = () => { document.querySelectorAll('[data-w]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); frame.classList.toggle('phone', b.dataset.w === 'phone'); openA = false; render(); });
+  render();
+})();
+</script>
+</body>
+</html>

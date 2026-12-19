@@ -20,20 +20,20 @@
 <ul id="list"></ul>
 <div id="sandbox"></div>
 
-<script src="js/prefs.js?v=47"></script>
-<script src="js/parse.js?v=47"></script>
-<script src="js/greek.js?v=47"></script>
-<script src="js/glossary.js?v=47"></script>
-<script src="js/tokens.js?v=47"></script>
-<script src="js/layout.js?v=47"></script>
-<script src="js/forms.js?v=47"></script>
-<script src="js/meaning.js?v=47"></script>
-<script src="js/verses.js?v=47"></script>
-<script src="js/pop.js?v=47"></script>
-<script src="js/render.js?v=47"></script>
-<script src="js/store.js?v=47"></script>
-<script src="js/library.js?v=47"></script>
-<script src="js/sync.js?v=47"></script>
+<script src="js/prefs.js?v=50"></script>
+<script src="js/parse.js?v=50"></script>
+<script src="js/greek.js?v=50"></script>
+<script src="js/glossary.js?v=50"></script>
+<script src="js/tokens.js?v=50"></script>
+<script src="js/layout.js?v=50"></script>
+<script src="js/forms.js?v=50"></script>
+<script src="js/meaning.js?v=50"></script>
+<script src="js/verses.js?v=50"></script>
+<script src="js/pop.js?v=50"></script>
+<script src="js/render.js?v=50"></script>
+<script src="js/store.js?v=50"></script>
+<script src="js/library.js?v=50"></script>
+<script src="js/sync.js?v=50"></script>
 <script>
 (async function () {
   'use strict';
@@ -462,23 +462,72 @@
   /* ---------- Walk-through step 13: Settings ---------- */
   test('settings: defaults, saved and read back, bad values ignored', () => {
     const st = LexiePrefs.create(memory());
-    eq(st.get(), { theme: 'auto', font: 'book', size: 'm', say: 'both', forms: 'folded', sort: 'opened' }, 'defaults');
-    st.set('theme', 'codex'); st.set('size', 'l');
-    eq([st.get().theme, st.get().size], ['codex', 'l'], 'saved');
-    st.set('theme', 'neon'); st.set('nonsense', 'x');
-    eq(st.get().theme, 'codex', 'unknown value ignored');
-    const bad = memory(); bad.setItem('lexie_prefs_v1', '{"theme":"<b>","font":"times","size":7}');
-    eq(LexiePrefs.create(bad).get(), { theme: 'auto', font: 'times', size: 'm', say: 'both', forms: 'folded', sort: 'opened' }, 'checked on load');
+    const D = { theme: 'auto', texture: 'on', heads: 'matched', font: 'book', size: 'm', say: 'both', forms: 'folded', sort: 'opened' };
+    eq(st.get(), D, 'defaults');
+    st.set('theme', 'leather'); st.set('size', 'l'); st.set('heads', 'ribbon'); st.set('texture', 'off');
+    eq([st.get().theme, st.get().size, st.get().heads, st.get().texture], ['leather', 'l', 'ribbon', 'off'], 'saved');
+    st.set('theme', 'neon'); st.set('nonsense', 'x'); st.set('heads', 'gothic');
+    eq([st.get().theme, st.get().heads], ['leather', 'ribbon'], 'unknown values ignored');
+    const bad = memory(); bad.setItem('lexie_prefs_v1', '{"v":2,"theme":"<b>","font":"times","size":7}');
+    eq(LexiePrefs.create(bad).get(), Object.assign({}, D, { font: 'times' }), 'checked on load');
     const broken = memory(); broken.setItem('lexie_prefs_v1', 'not json');
     eq(LexiePrefs.create(broken).get().theme, 'auto', 'unreadable falls back');
   });
-  test('settings: Automatic follows the device; the theme goes on the page', () => {
-    eq([LexiePrefs.resolve('auto', false), LexiePrefs.resolve('auto', true), LexiePrefs.resolve('codex', true)],
-      ['parchment', 'lamplight', 'codex'], 'resolve');
+  test('settings: old theme choices carry over once (parchment → Paper, codex → Parchment)', () => {
+    const a = memory(); a.setItem('lexie_prefs_v1', '{"theme":"parchment","font":"times"}');
+    const sa = LexiePrefs.create(a);
+    eq([sa.get().theme, sa.get().font], ['paper', 'times'], 'the old light parchment is now Paper');
+    eq(JSON.parse(a.getItem('lexie_prefs_v1')).v, 2, 'saved with the new mark');
+    sa.set('theme', 'parchment');
+    eq(LexiePrefs.create(a).get().theme, 'parchment', 'a new Parchment choice is not moved again');
+    const b = memory(); b.setItem('lexie_prefs_v1', '{"theme":"codex"}');
+    eq(LexiePrefs.create(b).get().theme, 'parchment', 'Codex is now Parchment');
+  });
+  test('settings: Automatic follows the device; theme, texture and headings go on the page', () => {
+    eq([LexiePrefs.resolve('auto', false), LexiePrefs.resolve('auto', true), LexiePrefs.resolve('scroll', true)],
+      ['paper', 'lamplight', 'scroll'], 'resolve');
     const el = document.createElement('div');
     LexiePrefs.apply(el, LexiePrefs.clean({ theme: 'auto', font: 'clean', size: 'xl' }), true);
-    eq([el.dataset.theme, el.dataset.tone, el.dataset.font, el.dataset.size], ['lamplight', 'dark', 'clean', 'xl'], 'data attributes');
+    eq([el.dataset.theme, el.dataset.tone, el.dataset.font, el.dataset.size, el.dataset.texture], ['lamplight', 'dark', 'clean', 'xl', 'off'], 'Lamplight: dark, no texture');
+    LexiePrefs.apply(el, LexiePrefs.clean({ theme: 'linen' }), false);
+    eq([el.dataset.tone, el.dataset.texture, el.dataset.head, el.dataset.variant], ['dark', 'on', 'ribbon', 'notch'], 'Book cloth: dark, texture, its maroon ribbon');
+    LexiePrefs.apply(el, LexiePrefs.clean({ theme: 'leather', heads: 'ledger', texture: 'off' }), false);
+    eq([el.dataset.texture, el.dataset.head, el.dataset.variant], ['off', 'ledger', ''], 'texture off; one heading style chosen for every theme');
+    LexiePrefs.apply(el, LexiePrefs.clean({ theme: 'leather' }), false);
+    eq(el.style.getPropertyValue('--orn'), '"❦"', 'Leather’s fleuron ornament');
     ok(document.documentElement.dataset.theme, 'this page has a theme');
+  });
+  await atest('settings: every theme has its own colours, and each textured theme a texture (in the app\'s own CSS)', async () => {
+    const f = document.createElement('iframe');
+    f.style.cssText = 'position:absolute;left:-9999px;width:800px;height:600px';
+    document.body.append(f);
+    await new Promise(r => { f.onload = r; f.src = 'index.html?test=themes'; });
+    try {
+      const d = f.contentDocument, w = f.contentWindow;
+      // The page around the test element has no texture, since CSS values like --tex pass down to what's inside.
+      d.documentElement.dataset.theme = 'contrast';
+      const el = d.createElement('div');
+      d.body.append(el);
+      const seen = new Set();
+      for (const t of LexiePrefs.CHOICES.theme.filter(x => x !== 'auto')) {
+        LexiePrefs.apply(el, LexiePrefs.clean({ theme: t }), false);
+        const cs = w.getComputedStyle(el);
+        const look = ['--bg', '--accent', '--card-bg', '--ink'].map(v => cs.getPropertyValue(v).trim()).join('|');
+        ok(look.split('|').every(Boolean), t + ': colours');
+        ok(!seen.has(look), t + ': its own colours');
+        seen.add(look);
+        eq(!!cs.getPropertyValue('--tex').trim(), LexiePrefs.TEXTURED.has(t), t + ': texture ' + (LexiePrefs.TEXTURED.has(t) ? 'present' : 'absent'));
+      }
+    } finally { f.remove(); }
+  });
+  test('section headings: every section has the same parts', () => {
+    const art = renderEntry(parseEntry(BASIC));
+    const heads = [...art.querySelectorAll('.card > .sec-head')];
+    ok(heads.length >= 3, heads.length + ' section headings');
+    ok(heads.every(h => h.querySelector('.sec-name')), 'each has its name');
+    const folding = [...art.querySelectorAll('details.card > summary.sec-head')];
+    ok(folding.length && folding.every(s => /Show|Hide/.test(s.querySelector('.sec-chev').textContent)), 'folding ones say Show or Hide');
+    ok(checkFidelity(art, BASIC).ok, 'every word still shown');
   });
 
   /* ---------- Walk-through step 12: cards ---------- */

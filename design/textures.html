@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lexie: textured backgrounds and section headings (preview)</title>
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/svg+xml" href="../icons/favicon.svg?v=2">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #e4e1da; font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; color: #23201b; line-height: 1.5; }
+  .about { max-width: 1040px; margin: 0 auto; padding: 1rem 1rem .3rem; font-size: .92rem; color: #4d473e; }
+  .about h1 { font-size: 1.2rem; margin: 0 0 .3rem; color: #23201b; }
+  .about ul { margin: .3rem 0; padding-left: 1.2rem; } .about li { margin: .1rem 0; }
+  .controls { display: flex; flex-wrap: wrap; gap: .45rem 1rem; align-items: center; margin: .6rem 0 0; }
+  .ctl { display: inline-flex; gap: .35rem; align-items: center; flex-wrap: wrap; }
+  .ctl-label { font-size: .78rem; color: #6d665b; font-weight: 600; }
+  .seg { display: inline-flex; border: 1px solid #cfc8ba; border-radius: 8px; overflow: hidden; background: #fff; flex-wrap: wrap; }
+  .seg button { font: inherit; font-size: .82rem; border: 0; background: none; padding: .3rem .7rem; cursor: pointer; color: #4d473e; }
+  .seg button[aria-pressed="true"] { background: #7a4b1e; color: #fff; }
+  .meter { font: inherit; font-size: .82rem; padding: .3rem .7rem; border-radius: 8px; border: 1px solid #7a4b1e; background: #fff; color: #7a4b1e; cursor: pointer; }
+  #meterOut { font-size: .82rem; color: #4d473e; }
+  .note { font-size: .82rem; color: #6d665b; margin: .4rem 0 0; }
+
+  /* ---------- the app frame: a fixed texture layer behind a scrolling page (as Lexie's body::before) ---------- */
+  .frame { position: relative; margin: .8rem auto 2rem; max-width: 1040px; height: 78vh; min-height: 520px; border-radius: 12px; overflow: hidden;
+    border: 1px solid #c9c2b2; background: var(--bg); color: var(--ink); }
+  .frame.phone { max-width: min(390px, 100%); height: 740px; }
+  .tex { position: absolute; inset: 0; background-color: var(--bg); background-size: cover; background-position: center; pointer-events: none; }
+  .frame:not(.textured) .tex { background-image: none !important; }
+  .scroller { position: relative; height: 100%; overflow-y: auto; overscroll-behavior: contain; }
+  .bar { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: .5rem; padding: .6rem 1rem; background: var(--barbg); border-bottom: 1px solid var(--line); }
+  .bar img { width: 24px; height: 24px; }
+  .bar b { font-family: var(--serif); color: var(--accent); font-size: 1.3rem; }
+  .bar .tagline { color: var(--muted); font-size: .85rem; }
+  .phone .bar .tagline { display: none; }
+  .page { max-width: 1000px; margin: 0 auto; padding: 1rem 1rem 3rem; }
+  .phone .page { padding: .8rem .7rem 3rem; }
+
+  /* Lexie's look, using each texture's colours */
+  .hw { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; margin: .3rem 0 .1rem; }
+  .hw .w { font-family: var(--serif); font-size: 2.2rem; color: var(--ink); line-height: 1.1; }
+  .badge { font-size: .8rem; padding: .1rem .5rem; border-radius: 999px; background: var(--accentsoft); color: var(--accent); font-weight: 600; }
+  .tick { width: 1.2rem; height: 1.2rem; border-radius: 50%; background: var(--ok); display: inline-grid; place-items: center; color: var(--card); font-size: .75rem; font-weight: 700; }
+  .say { color: var(--muted); font-size: .92rem; margin: 0; } .say i { font-family: var(--serif); }
+  .facts { color: var(--muted); font-size: .86rem; margin: .2rem 0 .9rem; } .facts a { color: var(--accent); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: .8rem 1rem .9rem; margin: 0 0 1rem; box-shadow: var(--shadow); }
+  .gk { font-family: var(--serif); color: var(--greek); text-decoration: underline dotted var(--greekline); text-underline-offset: .2em; }
+  .chip { display: inline-block; font-family: var(--sans); font-size: .78rem; padding: 0 .5rem; border-radius: 999px; background: var(--chip); color: var(--chipink); white-space: nowrap; }
+  .pill { font-family: var(--sans); font-size: .82rem; padding: 0 .35rem; border-radius: 5px; background: var(--termsoft); color: var(--term); }
+  .fold { font-family: var(--sans); font-size: .74rem; padding: 0 .45rem; border-radius: 999px; background: var(--foldsoft); color: var(--muted); }
+  .glance { list-style: none; margin: 0; padding: 0; font-family: var(--serif); }
+  .glance li { display: flex; gap: .5rem; align-items: baseline; margin: .25rem 0; }
+  .num { flex: none; min-width: 1.9rem; text-align: center; border-radius: 6px; background: var(--accentsoft); color: var(--accent); font-family: var(--sans); font-weight: 700; font-size: .85rem; }
+  .forms { display: grid; grid-template-columns: fit-content(12rem) fit-content(16rem) 1fr; column-gap: 1rem; font-family: var(--serif); }
+  .forms > div { padding: .25rem 0; border-bottom: 1px solid var(--line); }
+  .forms .lab { font-family: var(--sans); font-size: .82rem; color: var(--muted); }
+  .forms .tr { font-family: var(--sans); font-size: .75rem; color: var(--muted); font-style: italic; margin-left: .3rem; }
+  .phone .forms { grid-template-columns: fit-content(9rem) 1fr; } .phone .forms .nt { grid-column: 1 / -1; }
+  .band { display: flex; align-items: baseline; gap: .55rem; background: var(--band); border-left: 3px solid var(--accent); border-radius: 0 8px 8px 0;
+    padding: .45rem .75rem; font-family: var(--serif); font-weight: 700; font-size: 1.05rem; margin: .7rem 0 .35rem; }
+  .band .num { background: none; min-width: 0; }
+  .uses { list-style: none; margin: 0; padding: 0 0 0 .9rem; font-family: var(--serif); font-size: 1.03rem; line-height: 1.65; }
+  .uses li { padding: .15rem 0; border-bottom: 1px dashed var(--line); }
+  .verses { font-family: var(--serif); } .verses b { font-family: var(--sans); font-size: .82rem; color: var(--muted); display: block; margin-top: .4rem; }
+  .src { font-size: .85rem; color: var(--muted); }
+
+  /* ---------- section headings: one look for every section ---------- */
+  .sh { display: flex; align-items: center; gap: .6rem; margin: 0 0 .65rem; }
+  .sh .name { font-family: var(--headfont); color: var(--accent); }
+  .sh .extra { color: var(--muted); font-size: .82rem; font-family: var(--sans); }
+  .sh .rule { flex: 1; height: 1px; background: var(--line); }
+  .sh .tog { font: inherit; font-family: var(--sans); font-size: .8rem; font-weight: 600; color: var(--accent); background: none; border: 0; padding: .1rem .2rem; cursor: pointer; white-space: nowrap; }
+  .sh .orn { display: none; color: var(--accent); font-size: .8rem; }
+  .card.folded > :not(.sh) { display: none; }
+  .card.folded .sh { margin: 0; }
+  /* A: Ledger: small capitals, a hairline running to the edge, count and Show at the end */
+  [data-head="ledger"] .sh .name { font-variant: small-caps; letter-spacing: .08em; font-size: 1.02rem; font-weight: 700; text-transform: lowercase; }
+  /* B: Fleuron: the name centred between two rules, with small ornaments */
+  [data-head="fleuron"] .sh { justify-content: center; position: relative; }
+  [data-head="fleuron"] .sh .orn { display: inline; }
+  [data-head="fleuron"] .sh .name { font-variant: small-caps; letter-spacing: .1em; font-size: 1.05rem; font-weight: 700; text-transform: lowercase; }
+  [data-head="fleuron"] .sh .rule { flex: 1 1 2rem; max-width: 12rem; }
+  [data-head="fleuron"] .sh .rule.r1 { order: -2; } [data-head="fleuron"] .sh .orn.o1 { order: -1; }
+  [data-head="fleuron"] .sh .extra { position: absolute; left: 0; } [data-head="fleuron"] .sh .tog { position: absolute; right: 0; }
+  .phone[data-head="fleuron"] .sh .extra { display: none; }
+  /* C: Ribbon: the name on a ribbon at the card's top edge, like a bookmark */
+  [data-head="ribbon"] .card { padding-top: 0; }
+  [data-head="ribbon"] .sh .name { background: var(--accent); color: var(--ribbonink); font-family: var(--sans); font-size: .72rem; font-weight: 700; letter-spacing: .09em;
+    text-transform: uppercase; padding: .35rem .7rem .4rem; border-radius: 0 0 7px 7px; box-shadow: 0 2px 4px rgba(0,0,0,.18); }
+  [data-head="ribbon"] .sh .rule { background: none; }
+  [data-head="ribbon"] .card.folded { padding-bottom: .4rem; }
+  .sh .rule.r1 { display: none; } [data-head="fleuron"] .sh .rule.r1 { display: block; }
+  [data-head="ribbon"] .sh .name { background: var(--ribbon, var(--accent)); }
+  /* Matched variants */
+  [data-variant="rubric"] .sh .name { color: var(--accent); }
+  [data-variant="rubric"][data-head="ledger"] .sh .rule { height: 3px; background: none; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  [data-variant="plain"] .sh .name { color: var(--ink); font-variant: normal; text-transform: none; letter-spacing: 0; font-family: var(--sans); font-size: .95rem; font-weight: 650; }
+  [data-variant="notch"][data-head="ribbon"] .sh .name { border-radius: 0; padding: .35rem .8rem .75rem; box-shadow: none;
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 72%, 0 100%); }
+  [data-variant="notch"][data-head="ribbon"] .card { padding-top: 0; }
+  [data-variant="pill"][data-head="ribbon"] .card { padding-top: .8rem; }
+  [data-variant="pill"][data-head="ribbon"] .sh .name { border-radius: 999px; background: var(--accentsoft); color: var(--accent); box-shadow: none;
+    padding: .25rem .75rem; letter-spacing: .06em; }
+  .sh .orn.o1 { }
+</style>
+</head>
+<body>
+<div class="about">
+  <h1>Textured backgrounds and one heading style for every section</h1>
+  <p>A preview with made-up entry text (nothing from Blue Letter Bible). Each texture is drawn once as one large picture on its own layer behind the page, so it never repeats and nothing is redrawn while you scroll. Cards are slightly see-through, so the texture shows mostly in the margins. Try <b>Measure scrolling</b> for each one.</p>
+  <ul>
+    <li><b>Texture</b>: the feel (each brings its own colours). <b>Texture on/off</b>: the Settings switch; off keeps the same colours and layout.</li>
+    <li><b>Headings</b>: <b>Matched</b> gives each texture its own heading style (Luke, 19 Dec 2026). Or try one style everywhere: A Ledger (small capitals and a hairline), B Fleuron (centred between rules with ornaments), C Ribbon (a bookmark ribbon on the card's edge). Every section uses the same one, including the folding ones (Forms and origin, Source).</li>
+  </ul>
+  <div class="controls">
+    <span class="ctl"><span class="ctl-label">Texture</span><span class="seg" id="texSeg"></span></span>
+    <span class="ctl"><span class="ctl-label">Texture</span><span class="seg"><button data-on="1" aria-pressed="true">On</button><button data-on="0">Off</button></span></span>
+    <span class="ctl"><span class="ctl-label">Headings</span><span class="seg"><button data-h="matched" aria-pressed="true">Matched</button><button data-h="ledger">A Ledger</button><button data-h="fleuron">B Fleuron</button><button data-h="ribbon">C Ribbon</button></span></span>
+    <span class="ctl"><span class="ctl-label">Width</span><span class="seg"><button data-w="pc" aria-pressed="true">PC</button><button data-w="phone">Phone</button></span></span>
+    <span class="ctl"><button class="meter" id="meter">Measure scrolling</button><span id="meterOut"></span></span>
+  </div>
+  <p class="note" id="texNote"></p>
+</div>
+
+<div class="frame textured" id="frame" data-head="fleuron">
+  <div class="tex" id="tex"></div>
+  <div class="scroller" id="scroller">
+    <div class="bar"><img src="../icons/favicon.svg?v=2" alt=""><b>Lexie</b><span class="tagline">Greek lexicon companion</span></div>
+    <div class="page" id="page"></div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  /* ---------- Textures: drawn once from the browser's own noise filters into one large picture ---------- */
+  const W = 1600, H = 1600;
+  const svg = body => `<svg xmlns='http://www.w3.org/2000/svg' width='${W}' height='${H}'>${body}</svg>`;
+  const noise = (id, freq, oct, seed, matrix, type) => `<filter id='${id}' x='0' y='0' width='100%' height='100%' color-interpolation-filters='sRGB'>
+    <feTurbulence type='${type || 'fractalNoise'}' baseFrequency='${freq}' numOctaves='${oct}' seed='${seed}' stitchTiles='noStitch'/>
+    <feColorMatrix values='${matrix}'/></filter><rect width='100%' height='100%' filter='url(#${id})'/>`;
+  // A colour at an alpha taken from the noise: rgb (0–1), and how strong (alpha scale, offset).
+  const tint = (r, g, b, k, o) => `0 0 0 0 ${r}  0 0 0 0 ${g}  0 0 0 0 ${b}  0 0 0 ${k} ${o}`;
+  const vignette = (id, inner, outer) => `<radialGradient id='${id}' cx='50%' cy='45%' r='75%'><stop offset='55%' stop-color='${inner}' stop-opacity='0'/><stop offset='100%' stop-color='${outer}'/></radialGradient><rect width='100%' height='100%' fill='url(#${id})'/>`;
+
+  const TEX = {
+    leather: {
+      head: 'fleuron', orn: '❦', why: 'Centred headings between gold rules with a ❦ fleuron, like gold tooling on a spine.',
+      label: 'Leather binding', note: 'Dark brown leather with a pebbled grain and gold-tooled accents, like a bound lexicon.',
+      vars: { bg: '#2b1b12', barbg: 'rgba(36,23,15,.92)', card: 'rgba(37,25,17,.86)', ink: '#efe3cf', muted: '#bfa98a', accent: '#d8a444', accentsoft: 'rgba(216,164,68,.16)', ribbonink: '#2b1b12',
+        line: 'rgba(216,164,68,.22)', greek: '#ead2a0', greekline: 'rgba(216,164,68,.5)', chip: 'rgba(216,164,68,.16)', chipink: '#e6c47e', term: '#d9c2ef', termsoft: 'rgba(160,120,210,.18)',
+        foldsoft: 'rgba(255,255,255,.07)', band: 'rgba(216,164,68,.10)', ok: '#7fc28b', shadow: '0 2px 10px rgba(0,0,0,.35)' },
+      draw: () => svg(`<rect width='100%' height='100%' fill='#5a3824'/>
+        <filter id='peb' x='0' y='0' width='100%' height='100%' color-interpolation-filters='sRGB'>
+          <feTurbulence type='fractalNoise' baseFrequency='.055' numOctaves='3' seed='7' result='n'/>
+          <feDiffuseLighting in='n' surfaceScale='1.6' lighting-color='#ffffff' result='l'><feDistantLight azimuth='225' elevation='52'/></feDiffuseLighting>
+          <feComposite in='l' in2='SourceGraphic' operator='arithmetic' k1='1' k2='0' k3='0' k4='0'/></filter>
+        <rect width='100%' height='100%' fill='#5a3824' filter='url(#peb)'/>
+        ${noise('mot', '.004', 4, 11, tint(.08, .04, .02, 1.4, -.45))}
+        ${noise('fine', '.9', 2, 3, tint(0, 0, 0, .35, -.05))}
+        ${vignette('v', '#1a0f08', 'rgba(15,8,4,.75)')}`)
+    },
+    scroll: {
+      head: 'ledger', orn: '', variant: 'rubric', why: 'Rubric-red small capitals over a double rule, like a scribe’s heading.',
+      label: 'Scroll', note: 'Papyrus-like scroll: fibres running across and down, the ends a little darker where it rolls.',
+      vars: { bg: '#e3d1a2', barbg: 'rgba(233,218,180,.93)', card: 'rgba(250,243,224,.80)', ink: '#2e2115', muted: '#6e5a3e', accent: '#8b3a1a', accentsoft: 'rgba(139,58,26,.10)', ribbonink: '#f7eed6',
+        line: 'rgba(110,70,25,.22)', greek: '#2a3f6b', greekline: 'rgba(42,63,107,.45)', chip: 'rgba(139,58,26,.10)', chipink: '#7a3216', term: '#5b3d84', termsoft: 'rgba(91,61,132,.10)',
+        foldsoft: 'rgba(110,70,25,.10)', band: 'rgba(139,58,26,.07)', ok: '#3d6b3a', shadow: '0 1px 6px rgba(80,50,10,.12)' },
+      draw: () => svg(`<rect width='100%' height='100%' fill='#e6d3a3'/>
+        ${noise('fa', '.003 .14', 3, 4, tint(.45, .32, .14, .55, -.18))}
+        ${noise('fd', '.14 .003', 3, 9, tint(.45, .32, .14, .28, -.12))}
+        ${noise('cl', '.008', 3, 2, tint(.5, .35, .12, .45, -.2))}
+        <linearGradient id='ends' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='rgba(90,60,20,.35)'/><stop offset='.12' stop-color='rgba(90,60,20,0)'/><stop offset='.88' stop-color='rgba(90,60,20,0)'/><stop offset='1' stop-color='rgba(90,60,20,.35)'/></linearGradient>
+        <rect width='100%' height='100%' fill='url(#ends)'/>`)
+    },
+    parchment: {
+      head: 'fleuron', orn: '✦', variant: 'rubric', why: 'Rubric-red headings centred between rules with ✦, like an illuminated page.',
+      label: 'Parchment', note: 'Warm, mottled parchment with soft darker edges (close to today’s Codex, but lighter).',
+      vars: { bg: '#ead9b4', barbg: 'rgba(236,222,188,.93)', card: 'rgba(253,247,232,.80)', ink: '#2a1d12', muted: '#6b5232', accent: '#a3271c', accentsoft: 'rgba(163,39,28,.09)', ribbonink: '#fbf3df',
+        line: 'rgba(110,70,25,.22)', greek: '#1f4e79', greekline: 'rgba(31,78,121,.45)', chip: 'rgba(163,39,28,.09)', chipink: '#8e2418', term: '#563d84', termsoft: 'rgba(86,61,132,.09)',
+        foldsoft: 'rgba(110,70,25,.10)', band: 'rgba(163,39,28,.06)', ok: '#3d5f2a', shadow: '0 1px 6px rgba(80,50,10,.10)' },
+      draw: () => svg(`<rect width='100%' height='100%' fill='#ecdcb8'/>
+        ${noise('c1', '.006', 4, 7, tint(.55, .40, .18, .55, -.18))}
+        ${noise('f1', '.002 .09', 2, 3, tint(.45, .33, .16, .5, -.25))}
+        ${noise('g1', '.8', 2, 5, tint(.3, .2, .1, .18, -.04))}
+        ${vignette('v', '#ecdcb8', 'rgba(110,70,25,.30)')}`)
+    },
+    paper: {
+      head: 'ledger', orn: '', why: 'Quiet small capitals and a hairline, like a printed book’s section heads.',
+      label: 'Paper', note: 'Cream book paper: a fine grain you mostly feel rather than see.',
+      vars: { bg: '#f3eee3', barbg: 'rgba(246,242,233,.94)', card: 'rgba(255,253,248,.88)', ink: '#23201b', muted: '#6d665b', accent: '#7a4b1e', accentsoft: '#f1e6d6', ribbonink: '#fffdf8',
+        line: '#e2dccf', greek: '#1f4e79', greekline: '#9bb7d4', chip: '#f1e6d6', chipink: '#7a4b1e', term: '#563d84', termsoft: '#f0eaf8',
+        foldsoft: '#ece7dd', band: '#f6ede0', ok: '#2f6b3a', shadow: '0 1px 4px rgba(0,0,0,.05)' },
+      draw: () => svg(`<rect width='100%' height='100%' fill='#f4efe4'/>
+        ${noise('g', '.85', 3, 8, tint(.35, .3, .2, .16, -.03))}
+        ${noise('fb', '.01 .25', 2, 4, tint(.5, .42, .3, .25, -.12))}
+        ${vignette('v', '#f4efe4', 'rgba(120,100,60,.10)')}`)
+    },
+    linen: {
+      head: 'ribbon', orn: '', variant: 'notch', why: 'A maroon silk bookmark ribbon with a cut end, hanging from each card.',
+      label: 'Book cloth', note: 'Dark blue book cloth (a linen weave), like a hardback’s cover, with brass-coloured accents.',
+      vars: { bg: '#1f2a33', barbg: 'rgba(28,37,45,.93)', card: 'rgba(29,39,47,.86)', ink: '#e8edf0', muted: '#a8b4bd', accent: '#d2ad6c', accentsoft: 'rgba(210,173,108,.15)', ribbonink: '#f3e6d0', ribbon: '#7d2430',
+        line: 'rgba(210,173,108,.22)', greek: '#b9d3ee', greekline: 'rgba(185,211,238,.45)', chip: 'rgba(210,173,108,.15)', chipink: '#e0c28c', term: '#d6c3f2', termsoft: 'rgba(170,140,220,.16)',
+        foldsoft: 'rgba(255,255,255,.07)', band: 'rgba(210,173,108,.09)', ok: '#86c79a', shadow: '0 2px 10px rgba(0,0,0,.35)' },
+      draw: () => svg(`<rect width='100%' height='100%' fill='#25323d'/>
+        ${noise('wa', '.9 .02', 2, 3, tint(.6, .7, .78, .35, -.1))}
+        ${noise('wb', '.02 .9', 2, 6, tint(.05, .08, .1, .5, -.12))}
+        ${noise('mo', '.005', 3, 9, tint(.02, .03, .05, 1, -.35))}
+        ${vignette('v', '#25323d', 'rgba(5,10,15,.55)')}`)
+    },
+    clean: {
+      head: 'ledger', orn: '', variant: 'plain', why: 'Plain small capitals, no ornaments: nothing in the way.',
+      label: 'Clean', note: 'Almost flat: the faintest grain, for when you want calm.',
+      vars: { bg: '#f6f4ef', barbg: 'rgba(246,244,239,.95)', card: '#fffdf8', ink: '#23201b', muted: '#6d665b', accent: '#7a4b1e', accentsoft: '#f1e6d6', ribbonink: '#fffdf8',
+        line: '#e2dccf', greek: '#1f4e79', greekline: '#9bb7d4', chip: '#f1e6d6', chipink: '#7a4b1e', term: '#563d84', termsoft: '#f0eaf8',
+        foldsoft: '#ece7dd', band: '#f6ede0', ok: '#2f6b3a', shadow: 'none' },
+      draw: () => svg(`<rect width='100%' height='100%' fill='#f6f4ef'/>${noise('g', '.9', 2, 4, tint(.3, .28, .25, .07, -.01))}`)
+    },
+    modern: {
+      head: 'ribbon', orn: '', variant: 'pill', why: 'Soft rounded tabs in the accent colour, like a modern app.',
+      label: 'Modern', note: 'Cool and light: soft washes of colour, no paper feel, a clean sans-serif for headings.',
+      vars: { bg: '#eef1f5', barbg: 'rgba(240,243,247,.92)', card: 'rgba(255,255,255,.86)', ink: '#1c232b', muted: '#5d6875', accent: '#3a5a8c', accentsoft: 'rgba(58,90,140,.10)', ribbonink: '#ffffff',
+        line: 'rgba(40,60,90,.14)', greek: '#2b5f8f', greekline: 'rgba(43,95,143,.4)', chip: 'rgba(58,90,140,.10)', chipink: '#34507d', term: '#6a42a0', termsoft: 'rgba(106,66,160,.09)',
+        foldsoft: 'rgba(40,60,90,.07)', band: 'rgba(58,90,140,.06)', ok: '#2f7a52', shadow: '0 2px 12px rgba(30,50,80,.08)', headfont: '"Segoe UI", system-ui, sans-serif' },
+      draw: () => svg(`<rect width='100%' height='100%' fill='#eef1f5'/>
+        <radialGradient id='a' cx='15%' cy='10%' r='55%'><stop offset='0' stop-color='rgba(120,160,220,.35)'/><stop offset='1' stop-color='rgba(120,160,220,0)'/></radialGradient>
+        <radialGradient id='b' cx='90%' cy='80%' r='60%'><stop offset='0' stop-color='rgba(150,200,190,.30)'/><stop offset='1' stop-color='rgba(150,200,190,0)'/></radialGradient>
+        <radialGradient id='c' cx='75%' cy='15%' r='40%'><stop offset='0' stop-color='rgba(220,170,190,.22)'/><stop offset='1' stop-color='rgba(220,170,190,0)'/></radialGradient>
+        <rect width='100%' height='100%' fill='url(#a)'/><rect width='100%' height='100%' fill='url(#b)'/><rect width='100%' height='100%' fill='url(#c)'/>
+        ${noise('g', '.9', 2, 2, tint(.2, .25, .3, .06, -.01))}`)
+    }
+  };
+  const ORDER = ['leather', 'scroll', 'parchment', 'paper', 'linen', 'clean', 'modern'];
+  const made = {};
+  async function picture(key) {
+    if (made[key]) return made[key];
+    const img = new Image();
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(TEX[key].draw());
+    await img.decode();
+    const c = document.createElement('canvas');
+    c.width = W; c.height = H;
+    c.getContext('2d').drawImage(img, 0, 0);
+    // One JPEG, drawn once: the page only ever shows this picture, scaled to cover (never repeated).
+    made[key] = await new Promise(r => c.toBlob(b => r(URL.createObjectURL(b)), 'image/jpeg', .9));
+    return made[key];
+  }
+
+  /* ---------- Made-up entry content ---------- */
+  const page = document.getElementById('page');
+  function section(title, extra, body, foldable) {
+    const s = document.createElement('section');
+    s.className = 'card';
+    const h = document.createElement('div');
+    h.className = 'sh';
+    h.innerHTML = `<span class="rule r1"></span><span class="orn o1">✦</span><span class="name">${title}</span><span class="orn">✦</span>${extra ? `<span class="extra">${extra}</span>` : ''}<span class="rule"></span>${foldable ? '<button class="tog" type="button">Hide ▾</button>' : ''}`;
+    s.append(h);
+    s.insertAdjacentHTML('beforeend', body);
+    if (foldable) {
+      const t = h.querySelector('.tog');
+      t.addEventListener('click', () => { s.classList.toggle('folded'); t.textContent = s.classList.contains('folded') ? 'Show ▸' : 'Hide ▾'; });
+    }
+    return s;
+  }
+  const v = r => `<span class="chip">${r}</span>`;
+  page.innerHTML = `<div class="hw"><span class="w">λόγος</span><span class="badge">G0000</span><span class="tick">✓</span></div>
+    <p class="say"><i>logos</i> · say <b>LOH-gos</b></p>
+    <p class="facts">3 meanings · 24 verse references · <a href="#" onclick="return false">Open on Blue Letter Bible ↗</a></p>`;
+  page.append(
+    section('At a glance', '· logos', `<ul class="glance">
+      <li><span class="num">1</span>a word spoken, a saying</li><li><span class="num">2</span>a message, teaching</li>
+      <li><span class="num">3</span>an account, a reckoning</li></ul>`),
+    section('Forms and origin', '· 3 forms', `<div class="forms">
+      <div class="lab">Dictionary form</div><div><span class="gk">λόγος, λόγου, ὁ</span><span class="tr">logos, logou, ho</span></div><div class="nt"></div>
+      <div class="lab">Comes from</div><div><span class="gk">λέγω</span><span class="tr">legō</span></div><div class="nt">to say, to speak</div>
+      <div class="lab">In use</div><div></div><div class="nt">from Homer down</div>
+      <div class="lab">Septuagint</div><div></div><div class="nt">the <span class="pill">Sept.</span> for a Hebrew word</div></div>`, true),
+    section('Meanings', '', [1, 2, 3].map(n => `<div class="band"><span class="num">${n}.</span>${['a word spoken, a saying', 'a message, teaching', 'an account, a reckoning'][n - 1]} <span class="fold">outside NT</span></div>
+      <ul class="uses">
+        <li>of something said: <span class="gk">ὁ λόγος οὗτος</span>, ${v('John 4:37')} ${v('4:39')} ${v('4:41')}</li>
+        <li>with the <span class="pill">genitive</span> of the speaker, ${v('Matthew 7:24')} ${v('7:26')} <span class="pill">cf.</span> ${v('Luke 6:47')}</li>
+        <li>a saying passed on: <span class="gk">πιστὸς ὁ λόγος</span>, ${v('1 Timothy 1:15')} ${v('3:1')} ${v('4:9')}</li>
+        <li>of teaching heard and kept, ${v('Acts 2:41')} ${v('4:4')} ${v('Colossians 3:16')}</li>
+        <li>with the <span class="pill">accusative</span>, <span class="gk">τὸν λόγον ἀκούειν</span>, ${v('Mark 4:20')} ${v('Luke 8:12')}</li></ul>`).join('')),
+    section('Verses in this entry', '', `<div class="verses"><b>Matthew</b>${v('7:24')} ${v('7:26')} ${v('12:37')}<b>Mark</b>${v('4:20')}<b>Luke</b>${v('6:47')} ${v('8:12')}<b>John</b>${v('4:37')} ${v('4:39')} ${v('4:41')}<b>Acts</b>${v('2:41')} ${v('4:4')}</div>`),
+    section('Source and copyright', '', `<p class="src">The publisher’s notice from the paste goes here.</p>`, true)
+  );
+
+  /* ---------- Controls ---------- */
+  const frame = document.getElementById('frame'), tex = document.getElementById('tex');
+  const seg = document.getElementById('texSeg');
+  let current = 'parchment';
+  for (const k of ORDER) {
+    const b = document.createElement('button');
+    b.textContent = TEX[k].label;
+    b.dataset.t = k;
+    b.addEventListener('click', () => pick(k));
+    seg.append(b);
+  }
+  async function pick(k) {
+    current = k;
+    seg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.t === k)));
+    const vars = Object.assign({ serif: '"Palatino Linotype", "Book Antiqua", Palatino, "Noto Serif", serif', sans: '"Segoe UI", system-ui, sans-serif',
+      headfont: 'var(--serif)' }, TEX[k].vars);
+    for (const [n, val] of Object.entries(vars)) frame.style.setProperty('--' + n, val);
+    applyHead();
+    const why = headMode === 'matched' ? ' Headings: ' + TEX[k].why : '';
+    document.getElementById('texNote').textContent = TEX[k].note + why;
+    document.getElementById('meterOut').textContent = '';
+    const t0 = performance.now();
+    const url = await picture(k);
+    if (current !== k) return;
+    tex.style.backgroundImage = `url("${url}")`;
+    document.getElementById('texNote').textContent = TEX[k].note + why + ` (texture drawn once in ${Math.round(performance.now() - t0)} ms)`;
+  }
+  const group = (attr, fn) => document.querySelectorAll(`[data-${attr}]`).forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll(`[data-${attr}]`).forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    fn(b.dataset[attr]);
+  }));
+  group('on', v => frame.classList.toggle('textured', v === '1'));
+  let headMode = 'matched';
+  function applyHead() {
+    const t = TEX[current];
+    if (headMode === 'matched') {
+      frame.dataset.head = t.head;
+      frame.dataset.variant = t.variant || '';
+      frame.querySelectorAll('.orn').forEach(o => { o.textContent = t.orn || '✦'; });
+    } else {
+      frame.dataset.head = headMode;
+      frame.dataset.variant = '';
+      frame.querySelectorAll('.orn').forEach(o => { o.textContent = '✦'; });
+    }
+  }
+  group('h', v => { headMode = v; applyHead(); pick(current); });
+  group('w', v => frame.classList.toggle('phone', v === 'phone'));
+
+  /* ---------- Scroll meter: 25px a frame for 3 seconds; the median frame time (16.7 ms = smooth at 60 fps) ---------- */
+  document.getElementById('meter').addEventListener('click', () => {
+    const sc = document.getElementById('scroller'), out = document.getElementById('meterOut');
+    sc.scrollTop = 0;
+    const times = []; let last = 0, dir = 1;
+    const end = performance.now() + 3000;
+    out.textContent = 'Measuring…';
+    const step = t => {
+      if (last) times.push(t - last);
+      last = t;
+      if (sc.scrollTop + sc.clientHeight >= sc.scrollHeight - 2) dir = -1; else if (sc.scrollTop <= 0) dir = 1;
+      sc.scrollTop += 25 * dir;
+      if (t < end) requestAnimationFrame(step);
+      else {
+        times.sort((a, b) => a - b);
+        const med = times[Math.floor(times.length / 2)], p95 = times[Math.floor(times.length * .95)];
+        out.textContent = `median ${med.toFixed(1)} ms a frame, slowest 5% ${p95.toFixed(1)} ms (${times.length} frames)`;
+      }
+    };
+    requestAnimationFrame(step);
+  });
+
+  pick('parchment');
+})();
+</script>
+</body>
+</html>
