@@ -325,8 +325,10 @@
     /** The saved entry for a Strong's number ("G2424G" also finds "G2424"), or null. */
     function byStrongs(strongs) {
       if (!strongs) return null;
-      const base = strongs.replace(/[A-Za-z]$/, '');
-      const e = read().find(x => x.strongs === strongs || x.strongs === base);
+      // STEP writes G0976 and G2424G; a saved entry has G976 / G2424. Compare without leading zeros or a letter after.
+      const norm = s => String(s || '').replace(/^([GH])0+(?=\d)/i, '$1').replace(/(\d)[A-Za-z]$/, '$1').toUpperCase();
+      const want = norm(strongs);
+      const e = read().find(x => x.strongs && norm(x.strongs) === want);
       return e ? withMeaning(e) : null;
     }
 

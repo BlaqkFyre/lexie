@@ -92,5 +92,33 @@
     return { readings: (codes || []).slice(0, 4).map(explain), more: codes ? Math.max(0, codes.length - 4) : 0, loose };
   }
 
-  global.LexieForms = { lookup, key, plainPhrase, load, glossFor, ready: () => !!LEMMAS };
+  /* Dictionary forms (step 17): τελέω, ἀποτελέω … are how dictionaries list a word, but that exact spelling may
+   * never occur in the New Testament text, so lookup() finds nothing. STEP's list of dictionary forms does. */
+  let LEMMA_KEYS = null, LEMMA_BARE = null;
+  function lemmaIndex() {
+    if (LEMMA_KEYS) return;
+    LEMMA_KEYS = new Map();
+    LEMMA_BARE = new Map();
+    const add = (m, k, s) => { if (!m.has(k)) m.set(k, []); m.get(k).push(s); };
+    for (const [s, l] of Object.entries(LEMMAS)) {
+      if (!Array.isArray(l) || !l[0]) continue;
+      const k = key(l[0]);
+      add(LEMMA_KEYS, k, s);
+      add(LEMMA_BARE, bare(k), s);
+    }
+  }
+  /**
+   * Is this word a dictionary form of a New Testament word? Resolves to
+   * { entries: [{ strongs, lemma, gloss }], loose } (loose = matched only without accent marks); entries is empty if not.
+   */
+  async function dictionary(word) {
+    await load();
+    lemmaIndex();
+    const k = key(word);
+    let ids = LEMMA_KEYS.get(k) || [], loose = false;
+    if (!ids.length) { ids = LEMMA_BARE.get(bare(k)) || []; loose = ids.length > 0; }
+    return { entries: ids.slice(0, 4).map(s => ({ strongs: s, lemma: LEMMAS[s][0], gloss: LEMMAS[s][1] })), loose };
+  }
+
+  global.LexieForms = { lookup, dictionary, key, plainPhrase, load, glossFor, ready: () => !!LEMMAS };
 })(window);

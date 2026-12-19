@@ -452,6 +452,31 @@ The fidelity rule holds throughout: hidden punctuation stays in the page (so `ch
       1. A **QR code** to scan from the PC screen is the easiest way to link a phone. It needs a small QR library (e.g. Kazuhiko Arase's qrcode-generator, MIT licence, one file) downloaded into `js/` with your OK. Or: no QR, just Copy/Share the link.
       2. Should **Settings** (theme, font, text size) sync too? Suggested: no, since phone and PC often want different ones.
 
+17. ✓ Done 19 Dec 2026 (v47). **Forms and origin: clearer rows and labels** (from `ENTRY-REPORT.md`, 19 Dec 2026; Luke approved all six). As built: `NOTE_KINDS`, `sentencePieces` and the joiner rule in `formRows` (`js/render.js`); a group heading shows once, coming back to it gets a plain line; `LexieForms.dictionary(word)` for dictionary forms; `LexieStore.byStrongs` now matches G0976 with G976 (STEP pads numbers under 1000), which also fixes "Open …" on cards for saved words under G1000; the imperfect and infinitive cards use 2 Corinthians 11:32 (ἐφρούρει V-IAI-3S, πιάσαι V-AAN), checked on BibleGateway (SBLGNT, KJV) and in STEP's data, and UGG's tense_imperfect and mood_infinitive pages. 6 new tests (135 pass). Files: `js/layout.js` and/or `js/render.js` (`renderForms`), `js/forms.js` or `js/render.js` (word cards), `index.html`, `sw.js`, `tests.html`. Test entries: `samples/G3551.txt` (νόμος) and `samples/G5432.txt` (φρουρέω), added 19 Dec 2026 from Luke's export, plus made-up fixtures in `tests.html` with the same patterns. Hidden or moved text stays in the page, so the fidelity check and Original are unchanged.
+    1. **A lone "and" joins the row before.** νόμος's head ends "…a command, law; and" before meaning 1, so "and" is a row of its own. A head piece that is only a joining word (and, or, also, but) joins the row before, like "etc." does.
+    2. **Rows get labels for what they say,** instead of "Note" for everything:
+       - **Septuagint**: a row starting "the Sept." / "in the Sept." (εὐαγγελίζω, νόμος);
+       - **Vulgate**: "Vulg." (εὐαγγελίζω);
+       - **Old Testament**: "used in the O. T. …" (εὐαγγελίζω);
+       - **New Testament**: "in the N. T. …" (εὐαγγελίζω, νόμος);
+       - **In use**: any "from … down" (today only "from Homer down"), so φρουρέω's "from Aeschylus and Herodotus down" and νόμος's "in secular authors from Hesiod down" count too;
+       - rows that carry on the one above ("of the joyful tidings …", "in particular, …", a Greek phrase with its verse) stay under that label without repeating it, with a faint line joining them;
+       - anything else keeps "Note".
+    3. **A new sentence starts a new row:** in νόμος, ". In the N. T. a command, law" sits inside the Septuagint row; a sentence starting "In the N. T." (or "In the O. T.") after a full stop gets its own row.
+    4. **The dictionary-form row is split like the others:** νόμος's row holds "νόμος, νόμου, ὁ (νέμω to divide, distribute, apportion), in secular authors from Hesiod down, anything established …, law". The bracketed origin becomes **Comes from** (as εὐαγγελίζω's already is), and the classical use becomes **In use**.
+    5. **Word cards for dictionary forms:** a card for τελέω, ἀποτελέω, ἐπιτελέω … says "Not a New Testament form", which is true of the spelling but confusing. When the word is a dictionary form in STEP's list (`data/lemmas.json`), the card says "Dictionary form" with its short meaning and Strong's number instead.
+    6. **Grammar cards for *imperfect* and *infinitive*** (underlined only today; 4 times in Luke's words). Sources checked first (UGG's tense and mood pages, Smyth), as for the other cards. Can be left for a later step.
+    - **Tests:** one for each rule, on fixtures; and νόμος, φρουρέω, τελέω and εὐαγγελίζω still pass the "every word shown" check.
+    - Not a fault: "τος" in τελέω is in the pasted text itself ("ἐν τοῖς ἔτεσι τος δίς ἑπτά"), probably a typo in BLB's copy, so it stays.
+
+## Parked: textured section backgrounds and one heading style (Luke, 19 Dec 2026)
+
+Luke wants the entry's sections (At a glance, Forms and origin, Meanings, Verses in this entry, Source and copyright) to look consistent: the same heading style, and backgrounds with texture, for style and clarity.
+- **Musts:** smooth scrolling at full frame rate (measure it: a requestAnimationFrame loop scrolling 25px a frame, median 16.7 ms, as for Codex in step 13b), and **no visible tiling** (no repeating pattern or seams).
+- **Ways to get there without slowing scrolling:** one texture on a fixed full-page layer that shows through slightly see-through section cards (no texture repeats and nothing repaints on scroll); or one large texture per section, drawn once and not repeated. No `background-attachment: fixed`, and no filters on scrolling content.
+- **Headings:** today some sections are folds ("Forms and origin · 8 forms Show ▸", "Source and copyright") and others plain titles; the plan would give every section the same title look (font, size, small caps, rule or ornament, where counts and Show ▸ sit).
+- **First step when it's picked up:** a preview in `design/` with two or three options in each theme, with the scrolling measured for each.
+
 ## Parked small changes (Luke, 17 Dec 2026)
 
 ✓ All three done 17 Dec 2026 (v34), together with a fourth from Luke: the status line became a small green tick (hover or tap explains it). Step 15's update notice was built on 18 Dec 2026 (v38).

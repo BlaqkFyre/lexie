@@ -36,6 +36,10 @@
     smyth542: { title: 'H. W. Smyth, Greek Grammar (1920)', where: '§542, the first aorist', url: 'https://ccel.org/s/smyth/grammar/html/smyth_2Vt_uni.htm' },
     smyth356: { title: 'H. W. Smyth, Greek Grammar (1920)', where: '§356 a–c, voices and deponent verbs', url: 'https://www.perseus.tufts.edu/hopper/text?doc=Perseus:text:1999.04.0007:smythp=356' },
     gatewayDep: { title: 'SBLGNT (Greek) and KJV (English) on BibleGateway', where: 'Luke 9:6 and 2 Corinthians 12:9', url: 'https://www.biblegateway.com/passage/?search=Luke%209%3A6%3B%202%20Corinthians%2012%3A9&version=SBLGNT;KJV' },
+    imperfect: UGG('Tense imperfect', 'tense_imperfect.html'),
+    infinitive: UGG('Mood infinitive', 'mood_infinitive.html'),
+    gateway2co1132: { title: 'SBLGNT (Greek) and KJV (English) on BibleGateway', where: '2 Corinthians 11:32', url: 'https://www.biblegateway.com/passage/?search=2%20Corinthians%2011%3A32&version=SBLGNT;KJV' },
+    step2co1132: { title: 'STEP Bible (TAGNT)', where: 'in 2 Corinthians 11:32, ἐφρούρει = V-IAI-3S (imperfect active indicative) and πιάσαι = V-AAN (aorist active infinitive)', url: 'https://www.stepbible.org/?q=version=NET2full@reference=2Cor.11.32' },
     stepDep: { title: 'STEP Bible (TAGNT)', where: 'εὐαγγελιζόμενοι in Luke 9:6 = V-PMP-NPM, a present middle participle', url: 'https://www.stepbible.org/?q=version=NET2full@reference=Luke.9.6' },
     thayerAbbr: { title: 'Thayer’s Greek-English Lexicon (1889)', where: 'Explanations and Abbreviations', url: 'https://archive.org/details/thayersgreekengl0000thay' },
     thayerBooks: { title: 'Thayer’s Greek-English Lexicon (1889)', where: 'List of Books', url: 'https://archive.org/details/thayersgreekengl0000thay' }
@@ -178,10 +182,26 @@
     { key: 'homer', kind: 'abbrev', match: ['from Homer down'], short: 'used in Greek from Homer onward', plain: 'The word is found in Greek writing from Homer (the Iliad and the Odyssey) onward: an old, well-established word, not one new to the New Testament. Thayer doesn’t list this phrase; it’s plain English for his “fr. Hom. down”.', sources: [S.thayerAbbr] },
 
     /* ---------- Known grammar words with no checked explanation yet ---------- */
-    { key: 'imperfect', kind: 'grammar', match: ['imperfect', 'impf.'], pending: true },
+    {
+      key: 'imperfect', kind: 'grammar', match: ['imperfect', 'impf.'],
+      short: 'imperfect: was doing, kept doing (in the past)',
+      plain: 'The imperfect tells of a past action as going on, not as one finished event: “was guarding”, “kept preaching”. It can mean something repeated, usual, or just beginning (“began to …”). It is only used for statements (the indicative), and its forms usually start with an added ε-, like the aorist’s (ἔλυον, “I was loosing”).',
+      example: { greek: 'ἐφρούρει', english: 'was guarding', ref: ref('2co', '2 Corinthians', 11, 32),
+        quote: 'ὁ ἐθνάρχης Ἁρέτα τοῦ βασιλέως ἐφρούρει τὴν πόλιν Δαμασκηνῶν', quoteEnglish: 'the governor under Aretas the king kept the city of the damascenes with a garrison',
+        note: 'One of the verses Thayer gives for φρουρέω: the guard went on, day after day, while Paul was there.' },
+      sources: [S.imperfect, S.gateway2co1132, S.step2co1132]
+    },
     { key: 'pluperfect', kind: 'grammar', match: ['pluperfect', 'plpf.'], pending: true },
     { key: 'active', kind: 'grammar', match: ['active', 'act.'], context: 'grammar', pending: true },
-    { key: 'infinitive', kind: 'grammar', match: ['infinitive', 'inf.'], pending: true },
+    {
+      key: 'infinitive', kind: 'grammar', match: ['infinitive', 'inf.'],
+      short: 'infinitive: the “to …” form of a verb',
+      plain: 'An infinitive is a verb used like a noun, much like English “to seize”, “to eat”. It shows the kind of action (ongoing, or one event) and its voice, but not who does it: no person or number.',
+      example: { greek: 'πιάσαι', english: 'to seize, to apprehend', ref: ref('2co', '2 Corinthians', 11, 32),
+        quote: 'ἐφρούρει τὴν πόλιν Δαμασκηνῶν πιάσαι με', quoteEnglish: 'kept the city of the damascenes with a garrison, desirous to apprehend me',
+        note: 'πιάσαι is an aorist infinitive: “to seize” as one event. (“desirous” in the KJV comes from a word some manuscripts add.)' },
+      sources: [S.infinitive, S.gateway2co1132, S.step2co1132]
+    },
     { key: 'imperative', kind: 'grammar', match: ['imperative', 'impv.'], pending: true },
     { key: 'optative', kind: 'grammar', match: ['optative', 'opt.'], pending: true },
     { key: 'indicative', kind: 'grammar', match: ['indicative', 'indic.'], pending: true },

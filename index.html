@@ -10,7 +10,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lexie</title>
 <meta name="description" content="Lexie: a reading companion for old Greek lexicon entries.">
-<script src="js/prefs.js?v=44"></script>
+<script src="js/prefs.js?v=47"></script>
 <style>
   /* ---------- Themes ----------
    * <html data-theme> is set by js/prefs.js before the page is drawn. Automatic = Parchment by day,
@@ -471,11 +471,16 @@
   .forms-ui-label { font-family: var(--sans); font-size: .82rem; color: var(--muted); }
   .forms-translit { font-family: var(--sans); font-size: .76rem; color: var(--muted); font-style: italic; margin-left: .35rem; white-space: nowrap; }
   .forms-notes { color: var(--ink); font-size: .94rem; }
+  /* A row that carries on the one above (step 17): no label of its own, a faint line joins it to its label */
+  .forms-cont > .forms-label { border-left: 2px solid var(--line); margin-left: .45rem; align-self: stretch; }
   @media (max-width: 700px) {
     .forms { grid-template-columns: fit-content(11rem) 1fr; column-gap: .6rem; }
     .forms-head > :last-child { display: none; }
     .forms-notes { grid-column: 1 / -1; }
     .forms-notes.is-empty { display: none; }
+    /* Phones: a carry-on row's text runs full width, so the joining line sits beside the text */
+    .forms-cont > .forms-label { border-left: 0; margin-left: 0; }
+    .forms-cont > .forms-notes { border-left: 2px solid var(--line); padding-left: .55rem; margin-left: .45rem; }
   }
 
   /* Rows: one use per line */
@@ -910,21 +915,21 @@
   </div>
 </main>
 
-<script src="js/parse.js?v=44"></script>
-<script src="js/greek.js?v=44"></script>
-<script src="js/glossary.js?v=44"></script>
-<script src="js/tokens.js?v=44"></script>
-<script src="js/layout.js?v=44"></script>
-<script src="js/forms.js?v=44"></script>
-<script src="js/meaning.js?v=44"></script>
-<script src="js/verses.js?v=44"></script>
-<script src="js/pop.js?v=44"></script>
-<script src="js/render.js?v=44"></script>
-<script src="js/store.js?v=44"></script>
-<script src="js/library.js?v=44"></script>
-<script src="js/qrcode.js?v=44"></script>
-<script src="js/sync.js?v=44"></script>
-<script src="js/cloud.js?v=44"></script>
-<script src="js/app.js?v=44"></script>
+<script src="js/parse.js?v=47"></script>
+<script src="js/greek.js?v=47"></script>
+<script src="js/glossary.js?v=47"></script>
+<script src="js/tokens.js?v=47"></script>
+<script src="js/layout.js?v=47"></script>
+<script src="js/forms.js?v=47"></script>
+<script src="js/meaning.js?v=47"></script>
+<script src="js/verses.js?v=47"></script>
+<script src="js/pop.js?v=47"></script>
+<script src="js/render.js?v=47"></script>
+<script src="js/store.js?v=47"></script>
+<script src="js/library.js?v=47"></script>
+<script src="js/qrcode.js?v=47"></script>
+<script src="js/sync.js?v=47"></script>
+<script src="js/cloud.js?v=47"></script>
+<script src="js/app.js?v=47"></script>
 </body>
 </html>

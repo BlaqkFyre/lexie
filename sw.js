@@ -10,7 +10,7 @@
  * The page asks this helper its version (message 'version') to tell whether Lexie was
  * updated while it was open.
  */
-const CACHE = 'lexie-v44';
+const CACHE = 'lexie-v47';
 const DATA = ['data/forms.json?v=2', 'data/morph.json?v=2', 'data/lemmas.json?v=1', 'manifest.webmanifest'];
 
 self.addEventListener('install', event => {
@@ -47,6 +47,9 @@ self.addEventListener('fetch', event => {
   const path = url.pathname;
   if (!path.startsWith(scope.pathname)) return;
   if (path.includes('/samples/') || path.endsWith('/tests.html') || path.endsWith('/sw.js')) return;   // the helper never keeps a copy of itself
+
+  // The page fetched by a script (the tests read it) always comes from the server, never a kept copy.
+  if (req.mode !== 'navigate' && (path === scope.pathname || path === scope.pathname + 'index.html')) return;
 
   if (req.mode === 'navigate') {
     const isApp = path === scope.pathname || path === scope.pathname + 'index.html';

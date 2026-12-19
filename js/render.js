@@ -251,11 +251,60 @@
     return { kind, pre, greek, post };
   }
 
+  /* What a head row is about, from how it starts (instead of "Note" for everything). Step 17. */
+  const NOTE_KINDS = [
+    ['sept', /^(?:in\s+)?(?:the\s+)?Sept\./i],                       // "the Sept. for …", "in the Sept. very often for …"
+    ['vulg', /^Vulg\./],                                              // "Vulg. evangelizo"
+    ['ot', /^(?:used\s+)?in\s+the\s+O\.\s*T\./i],                    // "used in the O. T. of …"
+    ['nt', /^(?:used\s+)?in\s+the\s+N\.\s*T\./i],                    // "in the N. T. used especially …", "In the N. T. a command"
+    // "from Homer down", "from Aeschylus and Herodotus down", "in secular authors from Hesiod down"
+    ['inuse', /^(?:in\s+(?:secular|profane|classical|Greek)\s+(?:authors|writers|writings)\b|from\s+[A-Z][\w.]*(?:\s+(?:and|&)\s+[A-Z][\w.]*)?\s+down\b)/]
+  ];
+  const HISTORY = new Set(['origin', 'inuse', 'sept', 'vulg', 'ot', 'nt', 'cont']);
+  // A joining word alone ("…, law; and" right before meaning 1) belongs to the row before.
+  const RE_JOINER = /^\s*(?:and|or|also|but)\s*[.;:,]?\s*$/i;
+
+  /** Cut a head piece where a new sentence starts "In the N. T." / "In the O. T." (outside brackets). */
+  function sentencePieces(text) {
+    const out = [];
+    const groups = LexieLayout.topGroups(text);
+    const inGroup = i => groups.some(g => i > g.start && i < g.end);
+    let from = 0;
+    for (const m of text.matchAll(/\.(?=\s+In\s+the\s+[NO]\.\s*T\.)/g)) {
+      if (inGroup(m.index)) continue;
+      out.push(text.slice(from, m.index + 1));
+      from = m.index + 1;
+    }
+    out.push(text.slice(from));
+    return out.filter(x => x);
+  }
+
   function formRows(text) {
     const rows = [];
-    for (const r of LexieLayout.splitRows(text)) {
+    for (const piece of LexieLayout.splitRows(text).flatMap(r => sentencePieces(r.text).map(t => ({ text: t })))) {
+      const r = piece;
       if (!r.text.trim()) continue;
+      // A lone "and" joins the row before (νόμος: "…a command, law; and").
+      if (rows.length && RE_JOINER.test(r.text)) {
+        const prev = rows[rows.length - 1];
+        prev.post += r.text;
+        prev.text += r.text;
+        continue;
+      }
       const row = Object.assign(splitFormRow(r.text), { text: r.text });
+      // "νόμος, νόμου, ὁ (νέμω to divide …), in secular authors from Hesiod down, …": the bracket is where the
+      // word comes from, and what follows is its own row.
+      if (!rows.length && row.kind === 'lemma') {
+        const lead = row.post.match(/^\s*/)[0].length;
+        const g = LexieLayout.topGroups(row.post)[0];
+        if (g && g.start === lead && RE_GK_CHAR.test(row.post.slice(g.start, g.end)) && row.post.slice(g.end).replace(/[\s;:,.]/g, '')) {
+          const origin = row.post.slice(0, g.end), rest = row.post.slice(g.end);
+          rows.push(Object.assign({}, row, { post: '', text: row.pre + row.greek }));
+          rows.push(Object.assign(splitFormRow(origin), { text: origin }));
+          rows.push(Object.assign(splitFormRow(rest), { text: rest, lead: true }));
+          continue;
+        }
+      }
       // "εὐαγγελίζω: 1 aorist …": the word, then a colon, then the first form. Give that form its own row.
       const colon = row.post.match(/^\s*:/);
       if (!rows.length && row.kind === 'lemma' && colon && row.post.slice(colon[0].length).trim()) {
@@ -266,11 +315,19 @@
       }
       rows.push(row);
     }
-    let lemmaSeen = false;
+    let lemmaSeen = false, prevKind = null;
     for (const r of rows) {
       if (r.kind === 'lemma') { if (lemmaSeen) r.kind = 'other'; lemmaSeen = true; }
-      // "from Homer down": the word is found in Greek writing from Homer on (its history of use).
-      if (r.kind === 'note' && /^\s*from\s+[A-Z][\w.]*\s+down\b/.test(r.text)) r.kind = 'inuse';
+      // Name what a note is about: Septuagint, Vulgate, Old or New Testament use, or its history in Greek ("In use").
+      if (r.kind === 'note') {
+        const t = r.text.replace(/^[\s,;:.]+/, '');
+        const hit = NOTE_KINDS.find(([, re]) => re.test(t));
+        if (hit) r.kind = hit[0];
+      }
+      // A row that carries on the one above ("of the joyful tidings …", "in particular, …", a Greek phrase with
+      // its verse) stays under that label, without repeating it.
+      if ((r.kind === 'note' || r.kind === 'other') && prevKind && HISTORY.has(prevKind) && prevKind !== 'origin') r.kind = 'cont';
+      prevKind = r.kind;
       r.voice = null;
     }
     // Thayer lists active forms first, then "passive, …" (or "middle, …") and the forms of that voice.
@@ -297,17 +354,23 @@
     head.append(ui('div', '', 'Type'), ui('div', '', 'Greek form'), ui('div', '', 'Notes & verses'));
     box.append(head);
     let group = null;
+    const shown = new Set();
     const divider = (key, label) => {
       if (group === key) return;
       group = key;
-      box.append(ui('div', 'forms-group' + (label ? '' : ' forms-group-line'), label || ''));
+      // A heading shows once; coming back to the same group later gets a plain line.
+      const named = label && !shown.has(label);
+      if (named) shown.add(label);
+      box.append(ui('div', 'forms-group' + (named ? '' : ' forms-group-line'), named ? label : ''));
     };
-    const LABEL = { lemma: 'Dictionary form', origin: 'Comes from', inuse: 'In use', meaning: 'Meaning', note: 'Note', other: '' };
+    const LABEL = { lemma: 'Dictionary form', origin: 'Comes from', inuse: 'In use', meaning: 'Meaning', note: 'Note', other: '',
+      sept: 'Septuagint', vulg: 'Vulgate', ot: 'Old Testament', nt: 'New Testament', cont: '' };
     for (const r of rows) {
       // Slim dividers: Active / Passive (when both are there), then Origin & history.
       const many = voices.size > 1;
       if (r.kind === 'form') divider(many ? r.voice : 'forms', many ? FORM_GROUP[r.voice] : null);
-      else if (r.kind === 'origin' || r.kind === 'inuse' || (r.kind === 'note' && group === 'history')) divider('history', 'Origin & history');
+      else if (r.kind === 'cont') { /* stays with the row above */ }
+      else if (HISTORY.has(r.kind) || (r.kind === 'note' && group === 'history')) divider('history', 'Origin & history');
       else if (group && r.kind !== 'lemma') divider('rest', null);
       const row = document.createElement('div');
       row.className = 'forms-row forms-' + r.kind;
@@ -338,7 +401,8 @@
       }
       hideStray(notes);
       // A "," that only follows the Greek form, now in its own column: "τό σωτήριον Θεοῦ | , Psalm 95:2".
-      const lead = r.greek && notes.firstChild;
+      // Also the "," left at the start of a row split off the dictionary form (νόμος: "…), in secular authors …").
+      const lead = (r.greek || r.lead) && notes.firstChild;
       if (isText(lead) && /^\s*,/.test(lead.nodeValue)) { const i = lead.nodeValue.indexOf(','); hideChars(lead, i, i + 1); }
       // Only hidden marks left? Then the cell takes no room on a phone.
       if (!visibleText(notes).trim()) notes.classList.add('is-empty');
@@ -913,11 +977,17 @@
     form.setAttribute('data-ui', '');
     form.append(ui('div', 'pop-label', 'Form'), ui('p', 'pop-small', 'Looking it up…'));
     f.append(form);
-    LexieForms.lookup(word).then(res => {
+    LexieForms.lookup(word).then(async res => {
+      // Not a form in the New Testament text: it may still be a word's dictionary form (τελέω, ἀποτελέω …).
+      const dict = res.readings.length ? null : await LexieForms.dictionary(word).catch(() => null);
       if (LexiePop.current() !== el) return;
-      fillMeaning(meaning, res.readings, openSlot);
+      fillMeaning(meaning, res.readings.length ? res.readings : (dict ? dict.entries : []), openSlot);
       form.replaceChildren(ui('div', 'pop-label', 'Form'));
-      if (!res.readings.length) {
+      if (dict && dict.entries.length) {
+        form.append(ui('p', 'pop-small', 'Dictionary form: the spelling dictionaries list this word under. The New Testament uses the word, but not this exact spelling, so there are no grammar details.'));
+        if (dict.loose) form.append(ui('p', 'pop-note', 'Matched without accent marks, since the paste has none or different ones.'));
+        form.append(ui('p', 'pop-credit', 'From STEP Bible (Tyndale House), CC BY 4.0'));
+      } else if (!res.readings.length) {
         form.append(ui('p', 'pop-small', 'Not a New Testament form, so no grammar details.'));
       } else {
         if (res.readings.length > 1) form.append(ui('p', 'pop-small', 'This spelling can be read more than one way:'));

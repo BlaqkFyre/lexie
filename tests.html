@@ -20,20 +20,20 @@
 <ul id="list"></ul>
 <div id="sandbox"></div>
 
-<script src="js/prefs.js?v=44"></script>
-<script src="js/parse.js?v=44"></script>
-<script src="js/greek.js?v=44"></script>
-<script src="js/glossary.js?v=44"></script>
-<script src="js/tokens.js?v=44"></script>
-<script src="js/layout.js?v=44"></script>
-<script src="js/forms.js?v=44"></script>
-<script src="js/meaning.js?v=44"></script>
-<script src="js/verses.js?v=44"></script>
-<script src="js/pop.js?v=44"></script>
-<script src="js/render.js?v=44"></script>
-<script src="js/store.js?v=44"></script>
-<script src="js/library.js?v=44"></script>
-<script src="js/sync.js?v=44"></script>
+<script src="js/prefs.js?v=47"></script>
+<script src="js/parse.js?v=47"></script>
+<script src="js/greek.js?v=47"></script>
+<script src="js/glossary.js?v=47"></script>
+<script src="js/tokens.js?v=47"></script>
+<script src="js/layout.js?v=47"></script>
+<script src="js/forms.js?v=47"></script>
+<script src="js/meaning.js?v=47"></script>
+<script src="js/verses.js?v=47"></script>
+<script src="js/pop.js?v=47"></script>
+<script src="js/render.js?v=47"></script>
+<script src="js/store.js?v=47"></script>
+<script src="js/library.js?v=47"></script>
+<script src="js/sync.js?v=47"></script>
 <script>
 (async function () {
   'use strict';
@@ -218,6 +218,55 @@
   test('forms: lemma, origin and note rows', () => {
     const rows = LexieRender.formRows(headText(parseEntry(BASIC)));
     eq(rows.map(r => r.kind), ['lemma', 'origin', 'note'], 'kinds');
+  });
+  /* ---------- Step 17: Forms and origin rows and labels (made-up text in Thayer's patterns) ---------- */
+  const NOUN = 'STRONGS G0001:\nλόγος, λόγου, ὁ (λέγω to say, to speak), in secular authors from Homer down, a word, speech; in the Sept. for דָּבָר, etc. In the N. T. a saying, a word; and\n1. a word: Matthew 5:37.\n';
+  const VERB = 'STRONGS G0002:\nλέγω: 1 aorist εἶπον; the Sept. for אָמַר; to say, to speak; Vulg. dico (etc.); used in the O. T. of any kind of speech: Genesis 1:3; of the word of God, Psalm 33:6; τὸ ῥῆμα Θεοῦ, Psalm 33:9; in the N. T. used especially of teaching.\n1. to say: Matthew 5:22.\n';
+  test('forms: a lone "and" joins the row before; "In the N. T." starts a row; the origin bracket splits off', () => {
+    const rows = LexieRender.formRows(headText(parseEntry(NOUN)));
+    eq(rows.map(r => r.kind), ['lemma', 'origin', 'inuse', 'sept', 'nt'], 'kinds');
+    eq(rows[0].text, 'λόγος, λόγου, ὁ', 'dictionary form on its own');
+    ok(/^\s*In the N\. T\. a saying, a word; and\s*$/.test(rows[4].text), 'the "and" joined the New Testament row: ' + rows[4].text);
+    const art = renderEntry(parseEntry(NOUN));
+    ok(checkFidelity(art, NOUN).ok, 'every word still shown');
+    const inuse = [...art.querySelectorAll('.forms-inuse .forms-notes')][0];
+    const vis = inuse ? LexieRender.visibleText(inuse).replace(/\s+/g, ' ').trim() : '';
+    ok(/^in secular authors/.test(vis), 'the leading comma is hidden: ' + vis);
+  });
+  test('forms: rows named Septuagint, Vulgate, Old and New Testament; carry-on rows stay with their label', () => {
+    const rows = LexieRender.formRows(headText(parseEntry(VERB)));
+    eq(rows.map(r => r.kind), ['lemma', 'form', 'sept', 'meaning', 'vulg', 'ot', 'cont', 'cont', 'nt'], 'kinds');
+    const art = renderEntry(parseEntry(VERB));
+    ok(checkFidelity(art, VERB).ok, 'every word still shown');
+    eq([...art.querySelectorAll('.forms-group')].filter(g => g.textContent).map(g => g.textContent), ['Origin & history'], 'the heading shows once, though Meaning comes between');
+    eq([...art.querySelectorAll('.forms-ui-label')].map(l => l.textContent).filter(l => !/Dictionary/.test(l)), ['Septuagint', 'Meaning', 'Vulgate', 'Old Testament', 'New Testament'], 'labels');
+  });
+  test('forms: "from … down" with any names counts as In use', () => {
+    for (const t of ['from Homer down;', 'from Aeschylus and Herodotus down;', 'in secular authors from Hesiod down, law;']) {
+      const rows = LexieRender.formRows('φρουρέω, φρούρω: future φρουρήσω; ' + t);
+      eq(rows[rows.length - 1].kind, 'inuse', t);
+    }
+    eq(LexieRender.formRows('φρουρέω; a remark about Homer;').slice(-1)[0].kind, 'note', 'a plain remark stays Note');
+  });
+  await atest('word cards: dictionary forms are found; principal parts not in the NT are not', async () => {
+    const d = await LexieForms.dictionary('τελέω');
+    ok(d.entries.some(e => e.strongs === 'G5055'), 'τελέω → G5055');
+    eq((await LexieForms.lookup('τελέω')).readings.length, 0, 'not an exact New Testament spelling');
+    eq((await LexieForms.dictionary('ἀποτελεω')).loose, true, 'found without accents, and says so');
+    eq((await LexieForms.dictionary('ἐτελεσα')).entries.length, 0, 'ἐτελεσα is not a dictionary form');
+  });
+  test('grammar cards: imperfect and infinitive have cards now', () => {
+    for (const [text, key] of [['imperfect ἐφρούρουν', 'imperfect'], ['followed by an infinitive', 'infinitive']]) {
+      const h = LexieGlossary.find(text).find(x => x.term.key === key);
+      ok(h && !h.term.pending && h.term.sources.length >= 2, key + ': a card with sources');
+    }
+  });
+  test('store: Strong\'s numbers match with or without leading zeros (G0976 = G976)', () => {
+    const st = LexieStore.create(memory());
+    st.save('STRONGS G976:\nβίβλος, βίβλου, ἡ, a book.\n');
+    eq(st.byStrongs('G0976') && st.byStrongs('G0976').id, 'G976', 'STEP\'s G0976 finds the saved G976');
+    eq(st.byStrongs('G976X') && st.byStrongs('G976X').id, 'G976', 'a letter after is ignored');
+    eq(st.byStrongs('G97'), null, 'a different number doesn\'t match');
   });
   /* ---------- Walk-through step 10: stray punctuation, forms table ---------- */
   const shown = el => LexieRender.visibleText(el).replace(/\s+/g, ' ').trim();
@@ -404,7 +453,7 @@
   });
   test('forms: an origin with a gloss inside its brackets', () => {
     const head = 'λύω; (λυτός loosed); the Sept. for a Hebrew word;';
-    eq(LexieRender.formRows(head).map(r => r.kind), ['lemma', 'origin', 'note'], 'kinds');
+    eq(LexieRender.formRows(head).map(r => r.kind), ['lemma', 'origin', 'sept'], 'kinds (the Sept. row is named Septuagint since step 17)');
     const box = LexieRender.renderForms(head);
     const o = shown(box.querySelector('.forms-origin'));
     ok(o.startsWith('Comes from') && o.includes('λυτός') && o.endsWith('loosed') && !/[();]/.test(o), 'origin row: ' + o);

@@ -28,6 +28,7 @@
   const VERSION = 'v' + (new URL(document.currentScript.src).searchParams.get('v') || '?');
   // Newest first. Short, plain words: what changed for the reader.
   const CHANGES = [
+    ['19/12/26', 'v47', 'Forms and origin: rows named Septuagint, Vulgate, Old and New Testament, In use, with carry-on rows kept together; no more lone “and” rows. Word cards for dictionary forms (τελέω) show the meaning. New grammar cards: imperfect and infinitive.'],
     ['19/12/26', 'v44', 'Link devices: keep your saved words, notes and tags the same on your phone and PC (⚙ Settings → Link devices, with a QR code to scan).'],
     ['18/12/26', 'v40', 'Tags and the Library: tag your words (with suggested topics), filter and sort them on Home and in the new Library page, ⚑ mark an entry that reads wrongly. Saved words show a small tick instead of the date.'],
     ['18/12/26', 'v38', 'When a new version of Lexie arrives while it’s open, a small “Lexie was updated · Reload” note appears; one reload is now enough.'],
