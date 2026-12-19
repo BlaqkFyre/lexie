@@ -20,20 +20,20 @@
 <ul id="list"></ul>
 <div id="sandbox"></div>
 
-<script src="js/prefs.js?v=50"></script>
-<script src="js/parse.js?v=50"></script>
-<script src="js/greek.js?v=50"></script>
-<script src="js/glossary.js?v=50"></script>
-<script src="js/tokens.js?v=50"></script>
-<script src="js/layout.js?v=50"></script>
-<script src="js/forms.js?v=50"></script>
-<script src="js/meaning.js?v=50"></script>
-<script src="js/verses.js?v=50"></script>
-<script src="js/pop.js?v=50"></script>
-<script src="js/render.js?v=50"></script>
-<script src="js/store.js?v=50"></script>
-<script src="js/library.js?v=50"></script>
-<script src="js/sync.js?v=50"></script>
+<script src="js/prefs.js?v=54"></script>
+<script src="js/parse.js?v=54"></script>
+<script src="js/greek.js?v=54"></script>
+<script src="js/glossary.js?v=54"></script>
+<script src="js/tokens.js?v=54"></script>
+<script src="js/layout.js?v=54"></script>
+<script src="js/forms.js?v=54"></script>
+<script src="js/meaning.js?v=54"></script>
+<script src="js/verses.js?v=54"></script>
+<script src="js/pop.js?v=54"></script>
+<script src="js/render.js?v=54"></script>
+<script src="js/store.js?v=54"></script>
+<script src="js/library.js?v=54"></script>
+<script src="js/sync.js?v=54"></script>
 <script>
 (async function () {
   'use strict';
@@ -240,6 +240,24 @@
     ok(checkFidelity(art, VERB).ok, 'every word still shown');
     eq([...art.querySelectorAll('.forms-group')].filter(g => g.textContent).map(g => g.textContent), ['Origin & history'], 'the heading shows once, though Meaning comes between');
     eq([...art.querySelectorAll('.forms-ui-label')].map(l => l.textContent).filter(l => !/Dictionary/.test(l)), ['Septuagint', 'Meaning', 'Vulgate', 'Old Testament', 'New Testament'], 'labels');
+  });
+  /* ---------- Step 19: κηρύσσω (G2784): meanings lettered a., b.; several definitions in the head ---------- */
+  const LETTERED = 'STRONGS G0003:\nκηρύσσω; future κηρύξω; (κῆρυξ, which see); from Homer down; the Sept. for a Hebrew word; to be a herald; to officiate as herald; to proclaim; always with a suggestion of formality;\na. to publish, proclaim openly: Mark 7:36.\nb. used of the public proclamation of the gospel: Matthew 3:1.\n';
+  test('senses: an entry whose meanings are only lettered (a., b.) still has meanings', () => {
+    const e = parseEntry(LETTERED);
+    eq(e.senses.map(s => s.label), ['a', 'b'], 'meanings a and b');
+    eq(rebuild(e), LETTERED, 'rebuilds exactly');
+    const art = renderEntry(e);
+    ok(art.querySelector('.glance') && art.querySelectorAll('.card.senses > .sense').length === 2, 'At a glance and two meanings');
+    ok(checkFidelity(art, LETTERED).ok, 'every word still shown');
+    eq(parseEntry('STRONGS G0004:\nλόγος, a word;\n1. a saying: John 4:37.\na. here a sub-meaning: John 4:39.\n').senses.map(s => s.label + s.children.map(c => c.label).join('')), ['1a'], 'a. after 1. still nests under it');
+  });
+  test('forms: several "to …" definitions and the remark after them stay under one Meaning label', () => {
+    const rows = LexieRender.formRows(headText(parseEntry(LETTERED)));
+    eq(rows.map(r => r.kind), ['lemma', 'form', 'origin', 'inuse', 'sept', 'meaning', 'cont', 'cont', 'cont'], 'kinds');
+    eq(rows.filter(r => r.contMeaning).length, 2, 'the two more definitions are bold like the first');
+    const box = LexieRender.renderForms(headText(parseEntry(LETTERED)));
+    ok(box.querySelectorAll('.forms-row.no-greek').length >= 5, 'rows with no Greek form start right after their label');
   });
   test('forms: "from … down" with any names counts as In use', () => {
     for (const t of ['from Homer down;', 'from Aeschylus and Herodotus down;', 'in secular authors from Hesiod down, law;']) {

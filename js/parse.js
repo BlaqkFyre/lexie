@@ -117,7 +117,7 @@
 
   /**
    * Try to read `line` as a new sense. Returns false if it isn't one (then it's a continuation).
-   * starting: true before any sense, when only the first of a top sequence (A., I., 1.) may start them.
+   * starting: true before any sense, when only the first of a top sequence (A., I., 1., a., α.) may start them.
    */
   function addSense(root, stack, line, starting) {
     const t = line.text;
@@ -155,7 +155,8 @@
       const at = placeFor(root, stack, type.kind);
       if (!follows(at.siblings, label, type.kind)) continue;
       const continues = at.siblings.some(s => s.kind === type.kind);
-      if (starting && !(type.rank <= 2 && !continues)) continue; // senses start with A., I. or 1.
+      // Senses start with A., I., 1., or (G2784 κηρύσσω, 19 Dec 2026) a. or α. when an entry's meanings are only lettered.
+      if (starting && (continues || type.kind === 'double')) continue;
       // A new top-level sequence can't begin after other top-level meanings ("A. V. it is…" isn't sense A).
       if (!starting && !at.depth && at.siblings.length && !continues) continue;
       options.push({ type, m, at, continues });

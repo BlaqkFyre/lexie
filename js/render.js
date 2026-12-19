@@ -327,7 +327,7 @@
       }
       rows.push(row);
     }
-    let lemmaSeen = false, prevKind = null;
+    let lemmaSeen = false, prevKind = null, inMeaning = false;
     for (const r of rows) {
       if (r.kind === 'lemma') { if (lemmaSeen) r.kind = 'other'; lemmaSeen = true; }
       // Name what a note is about: Septuagint, Vulgate, Old or New Testament use, or its history in Greek ("In use").
@@ -338,7 +338,11 @@
       }
       // A row that carries on the one above ("of the joyful tidings …", "in particular, …", a Greek phrase with
       // its verse) stays under that label, without repeating it.
-      if ((r.kind === 'note' || r.kind === 'other') && prevKind && HISTORY.has(prevKind) && prevKind !== 'origin') r.kind = 'cont';
+      // Several "to …" definitions in a row (κηρύσσω: "to be a herald; to officiate as herald; …"), and a remark right after
+      // them, stay under one Meaning label.
+      if (inMeaning && (r.kind === 'meaning' || r.kind === 'note' || r.kind === 'other')) { r.contMeaning = r.kind === 'meaning'; r.kind = 'cont'; }
+      else if ((r.kind === 'note' || r.kind === 'other') && prevKind && HISTORY.has(prevKind) && prevKind !== 'origin') r.kind = 'cont';
+      inMeaning = r.kind === 'meaning' || (inMeaning && r.kind === 'cont');
       prevKind = r.kind;
       r.voice = null;
     }
@@ -385,7 +389,7 @@
       else if (HISTORY.has(r.kind) || (r.kind === 'note' && group === 'history')) divider('history', 'Origin & history');
       else if (group && r.kind !== 'lemma') divider('rest', null);
       const row = document.createElement('div');
-      row.className = 'forms-row forms-' + r.kind;
+      row.className = 'forms-row forms-' + r.kind + (r.contMeaning ? ' forms-cont-meaning' : '') + (r.greek ? '' : ' no-greek');
       const label = document.createElement('div');
       label.className = 'forms-label';
       const greek = document.createElement('div');

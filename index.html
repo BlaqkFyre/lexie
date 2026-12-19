@@ -10,7 +10,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lexie</title>
 <meta name="description" content="Lexie: a reading companion for old Greek lexicon entries.">
-<script src="js/prefs.js?v=50"></script>
+<script src="js/prefs.js?v=54"></script>
 <style>
   /* ---------- Themes ----------
    * <html data-theme> is set by js/prefs.js before the page is drawn. Automatic = Paper by day,
@@ -331,18 +331,26 @@
   .icon-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   @media (max-width: 520px) { .bar .tag { display: none; } }
   /* Bottom of every page: About (and, in an entry, Source and copyright) as compact pills, side by side on wide screens */
-  .foot { display: grid; grid-template-columns: 1fr; gap: .45rem 1.4rem; margin-top: 1.4rem; align-items: start; }
-  @media (min-width: 900px) { .foot { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
-  .foot details { margin: 0; padding: 0; border-radius: 10px; }
-  .foot details > summary { display: flex; align-items: center; min-height: 2.6rem; margin: 0; padding: .45rem .9rem; cursor: pointer;
-    list-style: none; line-height: 1.2; }
-  .foot details > summary::-webkit-details-marker { display: none; }
-  .foot details > summary::before { content: "▸"; margin-right: .5rem; font-size: .8rem; }
-  .foot details[open] > summary::before { content: "▾"; }
-  .foot details[open] > summary { border-bottom: 1px solid var(--line); }
-  .foot details > :not(summary) { margin: 0; padding: .6rem .9rem .8rem; }
-  .foot .about { order: 2; }
-  #footSource { display: contents; } /* the entry's Source card sits in the grid beside About */
+  /* The page's last line: Source and copyright · About Lexie (step 19) */
+  .foot-line { text-align: center; margin: 2.2rem 0 1.2rem; font-size: .86rem; color: var(--muted); }
+  .foot-link { font: inherit; border: 0; background: none; padding: .3rem .2rem; color: var(--muted); cursor: pointer; }
+  .foot-link:hover, .foot-link:focus-visible { color: var(--accent); text-decoration: underline; text-underline-offset: .2em; }
+  .foot-sep { margin: 0 .5rem; }
+  /* Sheets: a centred card on a PC, a sheet from the bottom on a phone */
+  .sheet { width: min(44rem, calc(100vw - 2rem)); max-height: min(82vh, 48rem); padding: 0; border: 1px solid var(--line); border-radius: 16px;
+    background: var(--bg); color: var(--ink); box-shadow: 0 16px 50px rgba(0, 0, 0, .3); overflow: hidden; }
+  .sheet[open] { display: flex; flex-direction: column; }
+  .sheet::backdrop { background: rgba(0, 0, 0, .35); }
+  .sheet-bar { display: flex; align-items: center; gap: .5rem; padding: .45rem .5rem .4rem 1rem; border-bottom: 1px solid var(--line); flex: none; }
+  .sheet-bar h2 { margin: 0; flex: 1; font-family: var(--sans); font-size: 1rem; color: var(--ink); }
+  .sheet-close svg { width: 20px; height: 20px; }
+  .sheet-body { overflow-y: auto; padding: .8rem 1.1rem 1.3rem; overscroll-behavior: contain; }
+  #footSource .card { border: 0; background: none; padding: 0; margin: 0; box-shadow: none; }
+  #footSource .card > summary { display: none; }
+  #footSource .plain { margin: 0; white-space: pre-line; }
+  @media (max-width: 700px) {
+    .sheet { margin: auto 0 0; width: 100%; max-width: 100%; max-height: 86vh; border-radius: 18px 18px 0 0; border-bottom: 0; }
+  }
   .about-body { font-size: .9rem; max-width: 90ch; }
   .about-body h4 { margin: .9rem 0 .2rem; font-size: .9rem; }
   .about-body p, .about-body li { margin: .25rem 0; }
@@ -525,10 +533,26 @@
   .update-close:hover { color: var(--accent); }
 
   /* ↑ Top: back to the top of a long entry */
-  .to-top { position: fixed; right: max(1rem, env(safe-area-inset-right)); bottom: max(1rem, env(safe-area-inset-bottom)); z-index: 20;
+  /* Bottom right: Sections (PC) above ↑ Top */
+  .float-tools { position: fixed; right: max(1rem, env(safe-area-inset-right)); bottom: max(1rem, env(safe-area-inset-bottom)); z-index: 20;
+    display: flex; flex-direction: column; align-items: flex-end; gap: .5rem; pointer-events: none; }
+  .float-tools > * { pointer-events: auto; }
+  .to-top { z-index: 20;
     font: 600 .85rem var(--sans); color: var(--accent); background: var(--card); border: 1px solid var(--line); border-radius: 999px;
     padding: .5rem .9rem; min-height: 40px; box-shadow: 0 2px 10px rgba(0,0,0,.15); cursor: pointer; }
   .to-top:hover { border-color: var(--accent); }
+  .sections-btn { display: inline-flex; align-items: center; gap: .35rem; }
+  .sections-btn svg { width: 16px; height: 16px; }
+  .sections-btn[aria-expanded="true"] { border-color: var(--accent); background: var(--accent-soft); }
+  .sections-menu { width: 19rem; max-height: min(62vh, 30rem); overflow-y: auto; background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, .22); padding: .35rem; font-family: var(--sans); }
+  .sections-menu button { display: block; width: 100%; text-align: left; font: inherit; font-size: .88rem; border: 0; background: none; color: var(--ink);
+    padding: .42rem .6rem; border-radius: 7px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sections-menu button.sub { padding-left: 1.5rem; font-size: .84rem; color: var(--muted); }
+  .sections-menu button:hover, .sections-menu button:focus-visible { background: var(--accent-soft); color: var(--ink); outline: none; }
+  .sections-menu .sec-mark { color: var(--accent); font-weight: 700; margin-right: .35rem; }
+  /* The bookmark is for PCs; phones have At a glance and ↑ Top */
+  @media (max-width: 899px) { .sections-btn, .sections-menu { display: none !important; } }
 
   /* Copy all, above the Original view */
   .original-bar { display: flex; align-items: center; gap: .6rem; margin: 0 0 .45rem; }
@@ -743,7 +767,10 @@
   .sense-children { margin-left: .3rem; }
   .sense.level-2 { border-left-color: var(--line); }
   .sense.level-3, .sense.level-4, .sense.level-5, .sense.level-6 { border-left-style: dashed; border-left-color: var(--line); }
-  .forms-meaning .forms-notes { font-weight: 700; }
+  .forms-meaning .forms-notes, .forms-cont-meaning .forms-notes { font-weight: 700; }
+  /* A row with no Greek form: its text starts right after the label, not two columns along (step 19) */
+  .forms-row.no-greek > .forms-greek { display: none; }
+  .forms-row.no-greek > .forms-notes { grid-column: 2 / -1; }
   .glance-level-4 { padding-left: 4.8rem; }
 
   .source .plain { font-family: var(--sans); font-size: .85rem; color: var(--muted); }
@@ -1077,12 +1104,25 @@
     </div>
   </section>
 
-  <button id="toTop" class="to-top" type="button" hidden title="Back to the top" aria-label="Back to the top of the entry">↑ Top</button>
+  <!-- Bottom right: Sections (a bookmark, PC only) above ↑ Top -->
+  <div class="float-tools">
+    <div id="sectionsMenu" class="sections-menu" role="menu" aria-label="Go to a section" hidden></div>
+    <button id="sectionsBtn" class="to-top sections-btn" type="button" hidden aria-haspopup="menu" aria-expanded="false" title="Go to a section"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M7 3.5h10v17l-5-3.6-5 3.6z"/></svg><span>Sections</span></button>
+    <button id="toTop" class="to-top" type="button" hidden title="Back to the top" aria-label="Back to the top of the entry">↑ Top</button>
+  </div>
 
-  <div class="foot">
-  <div id="footSource"></div>
-  <details id="about" class="card about">
-    <summary class="card-title">About Lexie, credits and notices</summary>
+  <!-- The page ends with one quiet line; each link opens its text in a card (a sheet on phones). Step 19. -->
+  <p class="foot-line">
+    <button id="footSourceBtn" class="foot-link" type="button" hidden>Source and copyright</button><span id="footSep" class="foot-sep" aria-hidden="true" hidden>·</span><button id="footAboutBtn" class="foot-link" type="button">About Lexie, credits and notices</button>
+  </p>
+  <dialog id="sourceDlg" class="sheet" aria-labelledby="sourceTitle">
+    <div class="sheet-bar"><h2 id="sourceTitle">Source and copyright</h2><button class="icon-btn sheet-close" type="button" aria-label="Close" title="Close"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="ink-line" d="M6.5 6.5 L17.5 17.5" stroke-width="2.4" stroke-linecap="round"/><path class="ink-line" d="M17.5 6.5 L6.5 17.5" stroke-width="1.2" stroke-linecap="round"/></svg></button></div>
+    <!-- The entry's own Source section lives here (still in the page, so the "every word shown" check reads it) -->
+    <div id="footSource" class="sheet-body"></div>
+  </dialog>
+  <dialog id="aboutDlg" class="sheet" aria-labelledby="aboutTitle">
+    <div class="sheet-bar"><h2 id="aboutTitle">About Lexie, credits and notices</h2><button class="icon-btn sheet-close" type="button" aria-label="Close" title="Close"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="ink-line" d="M6.5 6.5 L17.5 17.5" stroke-width="2.4" stroke-linecap="round"/><path class="ink-line" d="M17.5 6.5 L6.5 17.5" stroke-width="1.2" stroke-linecap="round"/></svg></button></div>
+    <div class="sheet-body">
     <div class="about-body">
       <p>Lexie lays out old Greek lexicon entries that you paste (starting with Thayer's, as read on Blue Letter Bible): one use per line, grammar shorthand explained in plain English, every Greek word with its pronunciation, and every verse one tap away. Lexie never changes the lexicon's words; the Original view always shows your paste exactly.</p>
 
@@ -1107,25 +1147,25 @@
         <li><b>Link devices:</b> Google Firebase (Cloud Firestore, anonymous sign-in). QR codes: <a href="https://github.com/kazuhikoarase/qrcode-generator" target="_blank" rel="noopener">qrcode-generator</a> by Kazuhiko Arase, MIT licence.</li>
       </ul>
     </div>
-  </details>
-  </div>
+    </div>
+  </dialog>
 </main>
 
-<script src="js/parse.js?v=50"></script>
-<script src="js/greek.js?v=50"></script>
-<script src="js/glossary.js?v=50"></script>
-<script src="js/tokens.js?v=50"></script>
-<script src="js/layout.js?v=50"></script>
-<script src="js/forms.js?v=50"></script>
-<script src="js/meaning.js?v=50"></script>
-<script src="js/verses.js?v=50"></script>
-<script src="js/pop.js?v=50"></script>
-<script src="js/render.js?v=50"></script>
-<script src="js/store.js?v=50"></script>
-<script src="js/library.js?v=50"></script>
-<script src="js/qrcode.js?v=50"></script>
-<script src="js/sync.js?v=50"></script>
-<script src="js/cloud.js?v=50"></script>
-<script src="js/app.js?v=50"></script>
+<script src="js/parse.js?v=54"></script>
+<script src="js/greek.js?v=54"></script>
+<script src="js/glossary.js?v=54"></script>
+<script src="js/tokens.js?v=54"></script>
+<script src="js/layout.js?v=54"></script>
+<script src="js/forms.js?v=54"></script>
+<script src="js/meaning.js?v=54"></script>
+<script src="js/verses.js?v=54"></script>
+<script src="js/pop.js?v=54"></script>
+<script src="js/render.js?v=54"></script>
+<script src="js/store.js?v=54"></script>
+<script src="js/library.js?v=54"></script>
+<script src="js/qrcode.js?v=54"></script>
+<script src="js/sync.js?v=54"></script>
+<script src="js/cloud.js?v=54"></script>
+<script src="js/app.js?v=54"></script>
 </body>
 </html>

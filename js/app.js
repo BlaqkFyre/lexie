@@ -28,6 +28,7 @@
   const VERSION = 'v' + (new URL(document.currentScript.src).searchParams.get('v') || '?');
   // Newest first. Short, plain words: what changed for the reader.
   const CHANGES = [
+    ['19/12/26', 'v54', 'Entries whose meanings are lettered a., b. (like κηρύσσω) now show At a glance and Meanings; tidier Forms and origin; the page ends with one quiet line (Source and copyright · About); on a PC, a Sections bookmark above ↑ Top jumps to any part of the entry.'],
     ['19/12/26', 'v50', 'New themes: Paper, Parchment (was Codex), Scroll, Leather binding, Green leather, Book cloth, Clean and Modern, each with its own texture and section headings; a Background switch; the ⚙ quick panel replaces the old Settings and ◐ menu.'],
     ['19/12/26', 'v47', 'Forms and origin: rows named Septuagint, Vulgate, Old and New Testament, In use, with carry-on rows kept together; no more lone “and” rows. Word cards for dictionary forms (τελέω) show the meaning. New grammar cards: imperfect and infinitive.'],
     ['19/12/26', 'v44', 'Link devices: keep your saved words, notes and tags the same on your phone and PC (⚙ Settings → Link devices, with a QR code to scan).'],
@@ -66,9 +67,77 @@
 
   /* ---------- ↑ Top: shown in an entry once you've scrolled down ---------- */
   const toTop = $('#toTop');
-  const topCheck = () => { toTop.hidden = (result.hidden && libSec.hidden) || scrollY < 600; };
+  const topCheck = () => {
+    toTop.hidden = (result.hidden && libSec.hidden) || scrollY < 600;
+    const secBtn = document.getElementById('sectionsBtn');
+    if (secBtn) { secBtn.hidden = result.hidden; if (result.hidden) closeSections(); }
+  };
   addEventListener('scroll', topCheck, { passive: true });
   toTop.addEventListener('click', () => scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }));
+
+  /* ---------- The page's last line and its sheets (step 19) ---------- */
+  function setFootSource(source) {
+    const box = $('#footSource');
+    box.replaceChildren();
+    if (source) { source.open = true; box.append(source); }
+    $('#footSourceBtn').hidden = $('#footSep').hidden = !source;
+  }
+  function openSheet(d) { LexiePop.hide(); closeSections(); if (!d.open) d.showModal(); }
+  for (const d of document.querySelectorAll('dialog.sheet')) {
+    d.querySelector('.sheet-close').addEventListener('click', () => d.close());
+    d.addEventListener('click', e => { if (e.target === d) d.close(); }); // a tap on the dimmed backdrop
+  }
+  $('#footSourceBtn').addEventListener('click', () => openSheet($('#sourceDlg')));
+  $('#footAboutBtn').addEventListener('click', () => openSheet($('#aboutDlg')));
+
+  /* ---------- Sections (PC): a bookmark above ↑ Top that jumps to any part of the entry ---------- */
+  const secBtn = $('#sectionsBtn'), secMenu = $('#sectionsMenu');
+  function closeSections() {
+    if (!secMenu || secMenu.hidden) return;
+    secMenu.hidden = true;
+    secBtn.setAttribute('aria-expanded', 'false');
+  }
+  /** Every section of the open entry, with each meaning under Meanings. */
+  function sectionItems() {
+    const items = [];
+    for (const c of clean.querySelectorAll('.entry > .card')) {
+      const name = c.querySelector(':scope > .sec-head .sec-name');
+      if (!name) continue;
+      items.push({ label: name.firstChild ? name.firstChild.textContent.trim() : name.textContent.trim(), el: c });
+      if (!c.classList.contains('senses')) continue;
+      for (const s of c.querySelectorAll(':scope > .sense')) {
+        const sum = s.querySelector(':scope > summary');
+        const m = sum && sum.querySelector('.marker'), g = sum && sum.querySelector('.gloss');
+        items.push({ sub: true, mark: m ? m.textContent.trim() : '', label: g ? g.textContent.replace(/\s+/g, ' ').trim() : '', el: s });
+      }
+    }
+    if (!$('#footSourceBtn').hidden) items.push({ label: 'Source and copyright', sheet: $('#sourceDlg') });
+    return items;
+  }
+  function jumpTo(el) {
+    // Open the section (and any folded meaning around it) first.
+    for (let d = el; d; d = d.parentElement && d.parentElement.closest('details')) if (d.tagName === 'DETAILS') d.open = true;
+    el.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+  }
+  secBtn.addEventListener('click', () => {
+    if (!secMenu.hidden) { closeSections(); return; }
+    secMenu.replaceChildren();
+    for (const it of sectionItems()) {
+      const b = ui('button', it.sub ? 'sub' : '');
+      b.setAttribute('role', 'menuitem');
+      if (it.mark) b.append(ui('span', 'sec-mark', it.mark));
+      b.append(it.label);
+      b.title = (it.mark ? it.mark + ' ' : '') + it.label;
+      b.addEventListener('click', () => { closeSections(); if (it.sheet) openSheet(it.sheet); else jumpTo(it.el); });
+      secMenu.append(b);
+    }
+    secMenu.hidden = false;
+    secBtn.setAttribute('aria-expanded', 'true');
+    const first = secMenu.querySelector('button');
+    if (first) first.focus({ preventScroll: true });
+  });
+  document.addEventListener('click', e => { if (!secMenu.hidden && !e.composedPath().some(n => n === secMenu || n === secBtn)) closeSections(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !secMenu.hidden) { closeSections(); secBtn.focus(); } });
 
   /* ---------- Reading view ---------- */
   function render(raw, saved, saveError) {
@@ -115,10 +184,9 @@
     }
 
     // The entry's "Source and copyright" sits at the bottom, beside About (the fidelity check above has already read it).
-    const foot = $('#footSource');
-    foot.replaceChildren();
+    // The entry's "Source and copyright" moves into its sheet (opened from the page's last line; the fidelity check has already read it).
     const source = art.querySelector(':scope > .source');
-    if (source) foot.append(source);
+    setFootSource(source);
 
     currentId = saved ? saved.id : null;
     if (saved) Store.setLast(saved.id);
@@ -425,7 +493,7 @@
   /* ---------- Start screen ---------- */
   function showStart(push) {
     LexiePop.hide();
-    $('#footSource').replaceChildren();
+    setFootSource(null);
     result.hidden = true;
     libSec.hidden = true;
     topCheck();
@@ -543,7 +611,7 @@
 
   function showLibrary(push) {
     LexiePop.hide();
-    $('#footSource').replaceChildren();
+    setFootSource(null);
     result.hidden = true;
     start.hidden = true;
     libSec.hidden = false;
@@ -906,11 +974,7 @@
   dlg.addEventListener('close', () => $('#settingsBtn').setAttribute('aria-expanded', 'false'));
   // ⚙ opens it, and closes it again if it's open.
   $('#settingsBtn').addEventListener('click', () => { if (dlg.open) dlg.close(); else openSettings(); });
-  $('#aboutBtn').addEventListener('click', () => {
-    dlg.close();
-    $('#about').open = true;
-    $('#about').scrollIntoView({ block: 'start' });
-  });
+  $('#aboutBtn').addEventListener('click', () => { dlg.close(); openSheet($('#aboutDlg')); });
 
   /* ---------- Link devices (sync through Firebase; see cloud.js) ---------- */
   const C = window.LexieCloud, SY = window.LexieSync;
@@ -1089,7 +1153,7 @@
   // "What's new" in Settings: close Settings and open About at the version list.
   $('#whatsNewBtn').addEventListener('click', () => {
     dlg.close();
-    $('#about').open = true;
+    openSheet($('#aboutDlg'));
     $('#whatsNew').scrollIntoView({ block: 'start' });
   });
   dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); }); // a tap on the dimmed backdrop

@@ -493,6 +493,13 @@ The fidelity rule holds throughout: hidden punctuation stays in the page (so `ch
       - inside the panel, each label sits above its toggle and every toggle is full width.
     - Every theme checked at PC and phone width, with scrolling measured in the app itself, and the fidelity check unchanged.
 
+19. ✓ Done 19 Dec 2026 (v54). **κηρύσσω, a tidier Forms and origin, the page's last line, and a Sections bookmark** (Luke: "b … go").
+    - **κηρύσσω (G2784) had no At a glance or Meanings:** its meanings are lettered a., b., and a list of meanings could only start at A., I. or 1., so the whole entry fell into the forms table. A list may now also start at a. or α. (still only at a line start and in sequence; "aa." can't start one). All 8 of Luke's words were checked: every one has its meanings and passes the "every word shown" check.
+    - **Forms and origin:** several "to …" definitions in a row (and a remark right after them) stay under one Meaning label, all bold; rows with no Greek form start their text right after the label instead of two columns along.
+    - **The page's last line** (Luke chose option B): "Source and copyright · About Lexie, credits and notices", each opening its text in a sheet (a centred card on a PC, a bottom sheet on a phone). The entry's Source section lives inside its sheet (`#footSource`), so it's still in the page for the fidelity check. Footer items never take the section heading styles (that caused the misplaced ribbon).
+    - **Sections bookmark (PC, 900 px and wider):** a button above ↑ Top in the same corner, shown whenever an entry is open; its menu lists every section with each meaning under Meanings, and jumps there (opening anything folded). Source and copyright opens its sheet.
+    - Test entries added to `samples/` from Luke's export: G2784 κηρύσσω, G5273 ὑποκριτής, G5485 χάρις, G602 ἀποκάλυψις.
+
 ## Parked: textured section backgrounds and one heading style (Luke, 19 Dec 2026)
 
 Luke wants the entry's sections (At a glance, Forms and origin, Meanings, Verses in this entry, Source and copyright) to look consistent: the same heading style, and backgrounds with texture, for style and clarity.
