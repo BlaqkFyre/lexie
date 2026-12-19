@@ -20,20 +20,21 @@
 <ul id="list"></ul>
 <div id="sandbox"></div>
 
-<script src="js/prefs.js?v=54"></script>
-<script src="js/parse.js?v=54"></script>
-<script src="js/greek.js?v=54"></script>
-<script src="js/glossary.js?v=54"></script>
-<script src="js/tokens.js?v=54"></script>
-<script src="js/layout.js?v=54"></script>
-<script src="js/forms.js?v=54"></script>
-<script src="js/meaning.js?v=54"></script>
-<script src="js/verses.js?v=54"></script>
-<script src="js/pop.js?v=54"></script>
-<script src="js/render.js?v=54"></script>
-<script src="js/store.js?v=54"></script>
-<script src="js/library.js?v=54"></script>
-<script src="js/sync.js?v=54"></script>
+<script src="js/prefs.js?v=55"></script>
+<script src="js/parse.js?v=55"></script>
+<script src="js/greek.js?v=55"></script>
+<script src="js/glossary.js?v=55"></script>
+<script src="js/tokens.js?v=55"></script>
+<script src="js/layout.js?v=55"></script>
+<script src="js/forms.js?v=55"></script>
+<script src="js/meaning.js?v=55"></script>
+<script src="js/verses.js?v=55"></script>
+<script src="js/pop.js?v=55"></script>
+<script src="js/render.js?v=55"></script>
+<script src="js/store.js?v=55"></script>
+<script src="js/library.js?v=55"></script>
+<script src="js/family.js?v=55"></script>
+<script src="js/sync.js?v=55"></script>
 <script>
 (async function () {
   'use strict';
@@ -1155,6 +1156,91 @@
       tell('v' + (Number(mine) + 2));
       ok(note.hidden, 'stays hidden after ✕ until the next load');
     } finally { f.remove(); }
+  });
+
+  /* ---------- Step 14b: backup reminder, study sets, related words ---------- */
+  const DAY = 864e5, T0 = new Date(2026, 11, 19, 12).getTime();
+  test('14b: backup reminder only when due', () => {
+    const base = { count: 5, firstSaved: T0 - 40 * DAY, lastChange: T0 - DAY, lastExport: null, snoozedUntil: null, linked: false, now: T0 };
+    const due = o => LexieLibrary.backupDue(Object.assign({}, base, o));
+    eq(due({}), true, 'never exported, first word 40 days ago');
+    eq(due({ firstSaved: T0 - 10 * DAY }), false, 'never exported, first word 10 days ago');
+    eq(due({ lastExport: T0 - 35 * DAY }), true, 'exported 35 days ago, changed since');
+    eq(due({ lastExport: T0 - 35 * DAY, lastChange: T0 - 36 * DAY }), false, 'nothing changed since that export');
+    eq(due({ lastExport: T0 - 5 * DAY }), false, 'exported 5 days ago');
+    eq(due({ linked: true }), false, 'a linked device');
+    eq(due({ count: 0 }), false, 'no words');
+    eq(due({ snoozedUntil: T0 + DAY }), false, 'snoozed (✕)');
+    eq(due({ snoozedUntil: T0 - DAY }), true, 'the snooze is over');
+  });
+  test('14b: "12 days ago" and study-set file names', () => {
+    eq([T0, T0 - DAY, T0 - 12 * DAY].map(t => LexieLibrary.daysAgo(t, T0)), ['today', 'yesterday', '12 days ago'], 'days ago');
+    eq(LexieLibrary.setFileName('Grace', T0), 'lexie-grace-2026-12-19.json', 'Grace');
+    eq(LexieLibrary.setFileName('Sermon: John 3', T0), 'lexie-sermon-john-3-2026-12-19.json', 'spaces and colon');
+    eq(LexieLibrary.setFileName('Χάρις', T0), 'lexie-χάρις-2026-12-19.json', 'Greek kept');
+    eq(LexieLibrary.setFileName('!!', T0), 'lexie-set-2026-12-19.json', 'nothing left');
+  });
+  test('14b: a study set has only those words, no ⚑ or dates, and notes only when asked', () => {
+    const st = LexieStore.create(memory());
+    st.save(BASIC); st.save(ROMANS);
+    st.setNote('G0000', '1', 'my note'); st.setPick('G0000', { type: 'note' }); st.addTag('G0000', 'Grace'); st.setFlag('G0000', true); st.markOpened('G0000', true);
+    const plain = JSON.parse(st.exportJSON({ ids: ['G0000'], set: 'Grace' }));
+    eq(plain.set, 'Grace', 'set name');
+    eq(plain.entries.map(e => e.id), ['G0000'], 'only that word');
+    const e = plain.entries[0];
+    eq([e.flag, e.openedAt, e.whole], [undefined, undefined, undefined], 'no ⚑, opened date or tick');
+    eq([e.notes, e.pick, e.tags], [{}, null, ['Grace']], 'no notes; a "My note" pick falls back; tags kept');
+    const withNotes = JSON.parse(st.exportJSON({ ids: ['G0000'], notes: true, set: 'Grace' })).entries[0];
+    eq([withNotes.notes, withNotes.pick], [{ 1: 'my note' }, { type: 'note' }], 'with notes');
+    const full = JSON.parse(st.exportJSON());
+    eq([full.entries.length, full.set], [2, undefined], 'the full export is unchanged');
+    ok(full.entries.find(x => x.id === 'G0000').flag === true, 'full export keeps ⚑');
+    const b = LexieStore.create(memory());
+    eq(b.importJSON(st.exportJSON({ ids: ['G0000'], notes: true, set: 'Grace' })), { added: 1, updated: 0, skipped: 0 }, 'imports like any export');
+    eq([b.get('G0000').notes, b.get('G0000').tags], [{ 1: 'my note' }, ['Grace']], 'notes and tags arrive');
+  });
+  test('14b: last export, snooze and what changed', () => {
+    const st = LexieStore.create(memory());
+    eq(st.lastExport(), null, 'never');
+    st.save(BASIC);
+    st.exportJSON({ ids: ['G0000'] });
+    st.exportJSON();
+    eq(st.lastExport(), null, 'exporting alone doesn\'t mark it (the app marks a full export once it\'s downloaded)');
+    st.markExported(T0);
+    eq(st.lastExport(), T0, 'marked');
+    st.snoozeBackup(T0 + DAY);
+    eq(st.backupSnooze(), T0 + DAY, 'snoozed');
+    const f = st.backupFacts();
+    eq([f.count, f.lastExport, f.snoozedUntil], [1, T0, T0 + DAY], 'facts');
+    const before = f.lastChange;
+    st.save(ROMANS); st.remove(st.list().find(x => x.id !== 'G0000').id);
+    ok(st.backupFacts().lastChange >= before, 'a removal counts as a change');
+  });
+
+  // Related words: made-up fixtures with real Greek words, so they match STEP's list.
+  const FAM_TELEO = 'STRONGS G5055:\nτελέω, τέλω; (τέλος); a test head;\n1. to finish (see εἰς, A. I. 5 b.): Revelation 20:3. (Compare: ἀποτελέω, ἐπιτελέω.)\n';
+  const FAM_TELOS = 'STRONGS G5056:\nτέλος, -ους, τό (a test bracket); a test head;\n1. an end: Romans 10:4.\n';
+  const FAM_HYPO = 'STRONGS G5273:\nὑποκριτής, -οῦ, ὁ (ὑποκρίνομαι, which see);\n1. an actor.\n';
+  const FAM_NOMOS = 'STRONGS G3551:\nνόμος, νόμου, ὁ (νέμω to divide), a test head;\n1. a law.\n';
+  test('14b: related words named in an entry: Comes from and Compare, not "see …"', () => {
+    eq(LexieFamily.named(FAM_TELEO), [{ word: 'τέλος', how: 'from' }, { word: 'ἀποτελέω', how: 'compare' }, { word: 'ἐπιτελέω', how: 'compare' }], 'τελέω');
+    eq(LexieFamily.named(FAM_TELOS), [], 'a bracket without Greek isn\'t Comes from');
+    eq(LexieFamily.named(FAM_HYPO), [{ word: 'ὑποκρίνομαι', how: 'from' }], 'ὑποκριτής');
+  });
+  await atest('14b: related words matched to STEP (with the other ending), saved ones marked, both ways', async () => {
+    const d = await LexieForms.dictionary('ὑποκρίνομαι');
+    eq([d.entries[0] && d.entries[0].strongs, LexieParse.matchKey(d.listedAs || '')], ['G5271', LexieParse.matchKey('ὑποκρίνω')], 'ὑποκρίνομαι is STEP\'s ὑποκρίνω');
+    eq(await LexieFamily.resolve('νέμω'), null, 'νέμω isn\'t a New Testament word');
+    eq(await LexieFamily.forEntry({ raw: FAM_NOMOS, strongs: 'G3551' }, []), [], 'so νόμος has no related words');
+    const st = LexieStore.create(memory());
+    st.save(FAM_TELEO); st.save(FAM_TELOS);
+    const saved = st.list();
+    const teleo = await LexieFamily.forEntry({ raw: FAM_TELEO, strongs: 'G5055' }, saved);
+    eq(teleo.map(r => [r.word, r.how, r.strongs, !!r.saved]), [['τέλος', 'from', 'G5056', true], ['ἀποτελέω', 'compare', 'G658', false], ['ἐπιτελέω', 'compare', 'G2005', false]], 'τελέω');
+    const telos = await LexieFamily.forEntry({ raw: FAM_TELOS, strongs: 'G5056' }, saved);
+    eq(telos.map(r => [r.word, r.how, r.strongs, !!r.saved]), [['τελέω', 'to', 'G5055', true]], 'τέλος: τελέω comes from it');
+    const n = await LexieFamily.counts(saved);
+    eq([n.get('G5055'), n.get('G5056')], [1, 1], 'Library: family: 1 each');
   });
 
   // Real BLB sample: only on this PC (samples/ is gitignored).

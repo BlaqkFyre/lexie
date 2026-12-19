@@ -10,7 +10,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lexie</title>
 <meta name="description" content="Lexie: a reading companion for old Greek lexicon entries.">
-<script src="js/prefs.js?v=54"></script>
+<script src="js/prefs.js?v=55"></script>
 <style>
   /* ---------- Themes ----------
    * <html data-theme> is set by js/prefs.js before the page is drawn. Automatic = Paper by day,
@@ -579,6 +579,47 @@
   .lemma-say b { font-weight: 600; letter-spacing: .02em; }
   .entry-facts { flex-basis: 100%; margin: .1rem 0 0; color: var(--muted); font-size: .88rem; }
   .entry-facts a { color: var(--accent); font-weight: 600; }
+  /* Related words (step 14b): one line under the headword; Show ▸ opens the full list under it */
+  .related { flex-basis: 100%; margin: .1rem 0 0; }
+  .related-line { margin: 0; color: var(--muted); font-size: .9rem; line-height: 1.75; }
+  .related-label { font-family: var(--sans); font-size: .7rem; letter-spacing: .06em; text-transform: uppercase; font-weight: 700; margin-right: .2rem; }
+  .related-from { font-style: italic; }
+  .related-sep { color: var(--line); }
+  .related-line .gk { font-family: var(--serif); font-size: 1rem; }
+  .related-saved { color: var(--ok); font-size: .75rem; margin-left: .1rem; }
+  .related-toggle { font: inherit; font-family: var(--sans); font-size: .78rem; color: var(--accent); background: none; border: 1px solid var(--line);
+    border-radius: 999px; padding: .05rem .6rem; margin-left: .3rem; cursor: pointer; white-space: nowrap; }
+  .related-toggle:hover { background: var(--accent-faint); }
+  .related-list { list-style: none; margin: .35rem 0 .2rem; padding: .2rem .8rem; border: 1px solid var(--line); border-radius: 10px;
+    background: var(--card-bg); max-width: 62ch; font-size: .9rem; }
+  .related-list li { display: grid; grid-template-columns: minmax(7rem, auto) minmax(0, 1fr) auto; gap: .15rem .7rem; align-items: baseline;
+    padding: .4rem 0; border-top: 1px dashed var(--line); }
+  .related-list li:first-child { border-top: 0; }
+  .related-word { display: flex; flex-direction: column; align-items: flex-start; }
+  .related-word .gk { font-family: var(--serif); font-size: 1.08rem; }
+  .related-tr { color: var(--muted); font-size: .78rem; font-style: italic; }
+  .related-how { font-family: var(--sans); font-size: .64rem; letter-spacing: .05em; text-transform: uppercase; color: var(--muted);
+    border: 1px solid var(--line); border-radius: 999px; padding: 0 .45em; margin-right: .3em; white-space: nowrap; }
+  .related-mean { font-family: var(--serif); }
+  .related-src { font-family: var(--sans); color: var(--muted); font-size: .72rem; }
+  .related-act { font-size: .82rem; white-space: nowrap; }
+  .related-act a, .related-act button { color: var(--accent); font-weight: 600; text-decoration: none; }
+  @media (max-width: 520px) {
+    .related-list li { grid-template-columns: minmax(0, 1fr) auto; }
+    .related-mean { grid-column: 1 / -1; grid-row: 2; }
+  }
+  /* Backup reminder (Home), "Last export" lines, and exporting a study set (Library) */
+  .backup-note { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .6rem; margin: .5rem 0 .2rem; padding: .5rem .7rem;
+    border: 1px solid var(--line); border-left: 3px solid var(--warn); border-radius: 8px; background: var(--accent-faint); font-size: .88rem; }
+  .backup-note .backup-text { flex: 1 1 14rem; }
+  .backup-close { font: inherit; border: 0; background: none; color: var(--muted); cursor: pointer; min-width: 32px; min-height: 32px; border-radius: 8px; }
+  .backup-close:hover { background: var(--accent-soft); color: var(--accent); }
+  .backup-line { color: var(--muted); font-size: .82rem; margin: 0; }
+  .qp-view .backup-line { margin: 0 0 .5rem; }
+  .lib-backup { flex-basis: 100%; }
+  .lib-export { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .8rem; margin: 0 0 .6rem; font-size: .88rem; }
+  .lib-export label { display: inline-flex; align-items: center; gap: .3rem; color: var(--muted); }
+  .lib-export .status { flex-basis: 100%; margin: 0; }
 
   /* At a glance */
   .glance-list { list-style: none; margin: 0; padding: 0; }
@@ -968,12 +1009,13 @@
     </div>
 
     <div class="qp-view" data-view="words" hidden>
+      <p id="qpBackupLine" class="backup-line"></p>
       <div class="qp-group">
         <div class="qp-row qp-row-btn"><span><b>Library</b><small>All your words, with tags, filters and search</small></span><button id="libraryBtn" class="btn small" type="button">Open</button></div>
         <div class="qp-row qp-row-btn"><span><b>Export</b><small>Download a copy of every word, note and tag</small></span><button id="exportBtn" class="btn small" type="button">Export</button></div>
         <div class="qp-row qp-row-btn"><span><b>Import</b><small>Bring in a Lexie export or .txt entries</small></span><button id="importBtn" class="btn small" type="button">Import</button></div>
       </div>
-      <p class="hint">Saved words stay on this device. Export keeps a copy, or moves them to another device (Import there).</p>
+      <p class="hint">Saved words stay on this device. Export keeps a copy, or moves them to another device (Import there).<span class="ios-only" hidden> On iPhone and iPad, the installed app and Safari keep separate copies, and iOS can clear them.</span></p>
       <p id="settingsMsg" class="status" role="status"></p>
     </div>
 
@@ -1020,6 +1062,7 @@
             <button id="libOpenBtn" class="btn small" type="button" title="All your words, with tags, filters and search">Library</button>
           </span>
         </div>
+        <div id="backupNote" class="backup-note" role="note" hidden></div>
         <input id="savedFilter" class="saved-filter" type="search" placeholder="Find a saved word (Greek, transliteration or G-number)" hidden>
         <div id="homeTags"></div>
         <ul id="savedList" class="saved-list"></ul>
@@ -1071,6 +1114,7 @@
       <span id="libCount" class="lib-count"></span>
       <span class="grow"></span>
       <button id="libStartBtn" class="btn" type="button">⌂ Start</button>
+      <p id="libBackup" class="backup-line lib-backup"></p>
     </div>
     <div class="lib-tools">
       <label class="sr-only" for="libSearch">Search saved words</label>
@@ -1098,6 +1142,11 @@
         <div id="libManage" class="card lib-manage" hidden></div>
       </div>
       <div>
+        <div id="libExport" class="lib-export" hidden>
+          <button id="libExportBtn" class="btn small" type="button"></button>
+          <label><input id="libExportNotes" type="checkbox"> Include my notes</label>
+          <p id="libExportMsg" class="status ok" role="status"></p>
+        </div>
         <ul id="libList" class="lib-list"></ul>
         <p id="libEmpty" class="lib-empty" hidden>No saved words match.</p>
       </div>
@@ -1151,21 +1200,22 @@
   </dialog>
 </main>
 
-<script src="js/parse.js?v=54"></script>
-<script src="js/greek.js?v=54"></script>
-<script src="js/glossary.js?v=54"></script>
-<script src="js/tokens.js?v=54"></script>
-<script src="js/layout.js?v=54"></script>
-<script src="js/forms.js?v=54"></script>
-<script src="js/meaning.js?v=54"></script>
-<script src="js/verses.js?v=54"></script>
-<script src="js/pop.js?v=54"></script>
-<script src="js/render.js?v=54"></script>
-<script src="js/store.js?v=54"></script>
-<script src="js/library.js?v=54"></script>
-<script src="js/qrcode.js?v=54"></script>
-<script src="js/sync.js?v=54"></script>
-<script src="js/cloud.js?v=54"></script>
-<script src="js/app.js?v=54"></script>
+<script src="js/parse.js?v=55"></script>
+<script src="js/greek.js?v=55"></script>
+<script src="js/glossary.js?v=55"></script>
+<script src="js/tokens.js?v=55"></script>
+<script src="js/layout.js?v=55"></script>
+<script src="js/forms.js?v=55"></script>
+<script src="js/meaning.js?v=55"></script>
+<script src="js/verses.js?v=55"></script>
+<script src="js/pop.js?v=55"></script>
+<script src="js/render.js?v=55"></script>
+<script src="js/store.js?v=55"></script>
+<script src="js/library.js?v=55"></script>
+<script src="js/family.js?v=55"></script>
+<script src="js/qrcode.js?v=55"></script>
+<script src="js/sync.js?v=55"></script>
+<script src="js/cloud.js?v=55"></script>
+<script src="js/app.js?v=55"></script>
 </body>
 </html>

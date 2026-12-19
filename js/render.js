@@ -1004,7 +1004,8 @@
       form.replaceChildren(ui('div', 'pop-label', 'Form'));
       if (dict && dict.entries.length) {
         form.append(ui('p', 'pop-small', 'Dictionary form: the spelling dictionaries list this word under. The New Testament uses the word, but not this exact spelling, so there are no grammar details.'));
-        if (dict.loose) form.append(ui('p', 'pop-note', 'Matched without accent marks, since the paste has none or different ones.'));
+        if (dict.listedAs) form.append(ui('p', 'pop-note', `STEP Bible lists this word as ${dict.listedAs}, with the other ending.`));
+        else if (dict.loose) form.append(ui('p', 'pop-note', 'Matched without accent marks, since the paste has none or different ones.'));
         form.append(ui('p', 'pop-credit', 'From STEP Bible (Tyndale House), CC BY 4.0'));
       } else if (!res.readings.length) {
         form.append(ui('p', 'pop-small', 'Not a New Testament form, so no grammar details.'));

@@ -12,6 +12,8 @@
  * openedAt: when you last opened it (for "Recently opened"); whole: did the last check find every
  *   word of the paste shown (true / false), or null before it's been opened since this was added.
  * Imported files are untrusted: every field is checked, and anything odd is skipped.
+ * Export: the full file (a backup), or a study set (exportJSON({ ids, notes, set })) without ⚑ or dates.
+ * Backup reminder (step 14b, this device only): lastExport / markExported, snoozeBackup, backupFacts.
  * Sync (cloud.js): onChange(fn) tells it when something changed here; gone() lists words removed here
  * (with when), so a linked device doesn't bring them back; applyRemote(docs) takes words from the cloud,
  * checked like an imported file.
@@ -378,8 +380,45 @@
       return changed;
     }
 
-    function exportJSON() {
-      return JSON.stringify({ app: 'Lexie', version: 1, exported: new Date().toISOString(), entries: read() }, null, 1);
+    /**
+     * The export file. With no options: every word, as it is (a full backup).
+     * opts.ids: only these words, as a study set to share (opts.set names it): no ⚑, opened dates or tick,
+     * and your notes and chosen meaning only with opts.notes (without them, a "My note" pick falls back to Default).
+     */
+    function exportJSON(opts) {
+      const o = opts || {};
+      const all = read();
+      if (!o.ids) return JSON.stringify({ app: 'Lexie', version: 1, exported: new Date().toISOString(), entries: all }, null, 1);
+      const want = new Set(o.ids);
+      const entries = all.filter(e => want.has(e.id)).map(e => {
+        const notes = o.notes ? cleanNotes(e.notes) : {};
+        let pick = cleanPick(e.pick);
+        if (!o.notes && pick && pick.type === 'note') pick = null;
+        return { id: e.id, strongs: e.strongs || null, lemma: e.lemma || null, meaning: e.meaning == null ? null : e.meaning,
+          raw: e.raw, savedAt: e.savedAt, updatedAt: e.updatedAt, notes, pick, tags: cleanTags(e.tags) };
+      });
+      const file = { app: 'Lexie', version: 1, exported: new Date().toISOString() };
+      if (o.set) file.set = cleanTag(o.set) || null;
+      file.entries = entries;
+      return JSON.stringify(file, null, 1);
+    }
+
+    /* Backup reminder (this device only, not synced): when everything was last exported, and "not now". */
+    const readTime = k => { const t = Number(storage.getItem(KEY + k)); return Number.isFinite(t) && t > 0 ? t : null; };
+    function lastExport() { return readTime('_exported'); }
+    function markExported(t) { try { storage.setItem(KEY + '_exported', String(t || Date.now())); } catch (_) {} }
+    function backupSnooze() { return readTime('_backupSnooze'); }
+    function snoozeBackup(until) { try { storage.setItem(KEY + '_backupSnooze', String(until)); } catch (_) {} }
+    /** What the reminder needs: how many words, the first saved, the last change (a word, note, tag, ⚑ or removal). */
+    function backupFacts() {
+      const all = read();
+      let firstSaved = null, lastChange = null;
+      for (const e of all) {
+        if (firstSaved == null || e.savedAt < firstSaved) firstSaved = e.savedAt;
+        if (lastChange == null || e.updatedAt > lastChange) lastChange = e.updatedAt;
+      }
+      for (const t of Object.values(gone())) if (lastChange == null || t > lastChange) lastChange = t;
+      return { count: all.length, firstSaved, lastChange, lastExport: lastExport(), snoozedUntil: backupSnooze() };
     }
 
     /** Merge entries from an exported file. Newer versions win. Returns counts. */
@@ -406,7 +445,7 @@
 
     return { list, get, save, setNote, setPick, byStrongs, remove, exportJSON, importJSON, setLast, last,
       setTags, addTag, removeTag, setFlag, markOpened, tagCounts, recentTags, renameTag, deleteTag,
-      onChange, gone, applyRemote,
+      onChange, gone, applyRemote, lastExport, markExported, backupSnooze, snoozeBackup, backupFacts,
       KEY, noteKey: path => path.join('-') };
   }
 

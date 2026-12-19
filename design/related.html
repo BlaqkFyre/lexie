@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lexie: Related words (preview)</title>
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/svg+xml" href="../icons/favicon.svg?v=2">
+<style>
+  :root { --bg: #f3eee3; --card: #fffdf8; --ink: #23201b; --muted: #6d665b; --line: #e2dccf; --accent: #7a4b1e; --soft: #f1e6d6; --faint: #f8f1e7;
+    --greek: #1f4e79; --greek-line: #9bb7d4; --heb: #5b3d78; --hint: #8a8274; --ok: #2f6b3a;
+    --serif: "Palatino Linotype", "Book Antiqua", Palatino, "Noto Serif", serif; --sans: "Segoe UI", system-ui, sans-serif;
+    --hebfont: "SBL Hebrew", "Ezra SIL", "Times New Roman", serif; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 1.2rem; background: #e9e6df; font-family: var(--sans); color: var(--ink); }
+  .wrap { max-width: 640px; margin: 0 auto; }
+  h1 { font-size: 1.15rem; margin: 0 0 .4rem; }
+  .how-to { margin: 0 0 .8rem; padding-left: 1.3rem; color: #4d473e; font-size: .92rem; line-height: 1.5; }
+  .pick { display: flex; gap: .5rem; align-items: center; margin: 0 0 .8rem; font-size: .95rem; }
+  .pick select { font: inherit; padding: .3rem .45rem; border-radius: 6px; border: 1px solid #cfc7b6; background: #fff; }
+  .page { background: var(--bg); border-radius: 12px; padding: 1rem; border: 1px solid #d8d0c0; }
+  .missing { color: #a3271c; }
+  .note { color: var(--muted); font-size: .82rem; margin: .8rem 0 0; line-height: 1.45; }
+
+  /* Entry top, as in the app */
+  .top { text-align: center; }
+  .hw { font-family: var(--serif); font-size: 2.1rem; line-height: 1.15; }
+  .badge { font-family: var(--sans); font-size: .72rem; border: 1px solid var(--line); border-radius: 999px; padding: .05rem .45rem; color: var(--muted); vertical-align: middle; margin-left: .3rem; }
+  .tick { color: var(--ok); font-size: .9rem; margin-left: .2rem; vertical-align: middle; }
+  .say { color: var(--muted); font-size: .9rem; margin-top: .1rem; }
+  .ghost { color: #a39b8c; font-size: .8rem; margin-top: .55rem; }
+  .ghost-card { background: var(--card); border: 1px dashed var(--line); border-radius: 10px; padding: .6rem .8rem; margin-top: .8rem; color: #a39b8c; font-size: .85rem; }
+
+  /* Word pills */
+  .gk { color: var(--greek); font-family: var(--serif); text-decoration: underline dotted var(--greek-line); text-underline-offset: .2em; cursor: pointer; }
+  .heb { color: var(--heb); font-family: var(--hebfont); font-size: 1.15em; direction: rtl; unicode-bidi: isolate; cursor: pointer; text-decoration: underline dotted #c3b3d6; text-underline-offset: .25em; }
+  .tr { color: var(--muted); font-size: .8rem; font-style: italic; }
+
+  /* Closed: one line (C) */
+  .rel-line { margin: .55rem auto 0; max-width: 62ch; font-size: .92rem; color: var(--muted); line-height: 1.75; }
+  .rel-line .lab { font-size: .7rem; letter-spacing: .06em; text-transform: uppercase; font-weight: 700; margin-right: .2rem; }
+  .rel-line .sep { color: #c9bfae; }
+  .rel-line .from { font-style: italic; }
+  .rel-line .s { color: var(--ok); font-size: .75rem; }
+  .toggle { font: inherit; font-size: .8rem; color: var(--accent); background: none; border: 1px solid var(--line); border-radius: 999px; padding: .05rem .6rem; margin-left: .35rem; cursor: pointer; white-space: nowrap; }
+  .toggle:hover { background: var(--faint); }
+
+  /* Open: the full list (A) */
+  .rel-box { text-align: left; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: .3rem .85rem .5rem; margin: .5rem auto 0; max-width: 62ch; }
+  .rel { list-style: none; margin: 0; padding: 0; }
+  .rel li { display: grid; grid-template-columns: minmax(7.5rem, auto) minmax(0, 1fr) auto; gap: .15rem .7rem; align-items: baseline; padding: .45rem 0; border-top: 1px dashed var(--line); }
+  .rel li:first-child { border-top: 0; }
+  .rel .w { display: flex; flex-direction: column; }
+  .rel .w .gk, .rel .w .heb { font-size: 1.1rem; }
+  .rel .w .heb { align-self: flex-start; }
+  .kind { font-size: .66rem; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 0 .45em; margin-right: .35em; white-space: nowrap; }
+  .mean { font-family: var(--serif); }
+  .mean small { font-family: var(--sans); color: var(--hint); font-size: .72rem; }
+  .act { font-size: .82rem; white-space: nowrap; }
+  .act a { color: var(--accent); text-decoration: none; font-weight: 600; }
+  .sub { font-size: .7rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 700; margin: .5rem 0 0; padding-top: .45rem; border-top: 1px solid var(--line); }
+  .todo { color: #a0631a; font-size: .8rem; font-style: italic; font-family: var(--sans); }
+  @media (max-width: 520px) {
+    .rel li { grid-template-columns: minmax(0, 1fr) auto; }
+    .rel .mean { grid-column: 1 / -1; grid-row: 2; }
+  }
+
+  /* Word card */
+  .pop { position: absolute; z-index: 5; background: var(--card); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 6px 24px rgba(0,0,0,.14);
+    padding: .7rem .85rem; font-size: .9rem; line-height: 1.5; }
+  .pop h3 { margin: 0; font-family: var(--serif); font-size: 1.2rem; font-weight: 400; }
+  .pop .meta { color: var(--muted); font-size: .8rem; margin: .1rem 0 .35rem; }
+  .pop .m { font-family: var(--serif); margin: 0 0 .4rem; }
+  .pop a { color: var(--accent); font-weight: 600; text-decoration: none; margin-right: .8rem; font-size: .85rem; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Related words: a short line that opens into the full list</h1>
+<ol class="how-to">
+  <li>Pick a word.</li>
+  <li>Under the headword is one short line of related words. Tap <b>Show ▸</b> to open the full list, <b>Hide ▾</b> to close it.</li>
+  <li>Tap any Greek word for its card.</li>
+</ol>
+<div class="pick"><label for="which">Word:</label> <select id="which"></select></div>
+<div id="out"></div>
+<p class="note">
+  Where the words come from: the entry's own <i>Comes from</i> bracket and <i>Compare: …</i> list. Only New Testament words are listed.
+  The meaning is yours if the word is saved (here: your 8 samples), otherwise STEP's.
+  Hebrew words (purple) are only placeholders: their Strong's numbers and meanings would come with step 20.
+  This page reads your <code>samples/</code>, so it only works on this PC.
+</p>
+</div>
+<div id="pop" class="pop" hidden></div>
+
+<script src="../js/parse.js"></script>
+<script src="../js/greek.js"></script>
+<script src="../js/glossary.js"></script>
+<script src="../js/tokens.js"></script>
+<script src="../js/layout.js"></script>
+<script>
+(async function () {
+  'use strict';
+  const IDS = ['G5055', 'G2097', 'G2784', 'G3551', 'G5273', 'G5485', 'G602', 'G5432'];
+  const out = document.getElementById('out');
+  const pop = document.getElementById('pop');
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  const RE_GK = /[\u0370-\u03FF\u1F00-\u1FFF][\u0370-\u03FF\u1F00-\u1FFF\u0300-\u036F]*/g;
+  const RE_HEB = /[\u05D0-\u05EA][\u0591-\u05EA]*(?:\s+[\u05D0-\u05EA][\u0591-\u05EA]*)*/g;
+
+  // STEP's dictionary forms (data/lemmas.json): accent-free key → { strongs, lemma, gloss }.
+  const key = w => w.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/ς/g, 'σ');
+  const norm = s => s.replace(/^G0+/, 'G').replace(/(\d)[A-Za-z]$/, '$1');
+  let LEM;
+  try { LEM = (await (await fetch('../data/lemmas.json?v=1')).json()).l; } catch (e) { out.append(el('p', 'missing', 'data/lemmas.json could not be read.')); return; }
+  const IDX = new Map();
+  for (const [s, l] of Object.entries(LEM)) if (l && l[0] && !IDX.has(key(l[0]))) IDX.set(key(l[0]), { strongs: norm(s), lemma: l[0], gloss: l[1] });
+  function lookup(word) {
+    const k = key(word);
+    let hit = IDX.get(k);
+    if (!hit && /ομαι$/.test(k)) hit = IDX.get(k.replace(/ομαι$/, 'ω'));   // ὑποκρίνομαι → ὑποκρίνω (G5271)
+    if (!hit && /ω$/.test(k)) hit = IDX.get(k.replace(/ω$/, 'ομαι'));     // εὐαγγελίζω → εὐαγγελίζομαι (G2097)
+    return hit || null;
+  }
+
+  // Saved words: the samples.
+  const SAVED = new Map();
+  for (const id of IDS) {
+    try {
+      const r = await fetch('../samples/' + id + '.txt');
+      if (!r.ok) continue;
+      const raw = (await r.text()).replace(/\r\n?/g, '\n');
+      const e = LexieParse.parseEntry(raw);
+      const s = e.senses[0];
+      const meaning = (e.definition || (s && (s.gloss || (s.children[0] && s.children[0].gloss))) || '').replace(/\s+/g, ' ').trim();
+      SAVED.set(id, { id, raw, entry: e, meaning });
+    } catch (_) {}
+  }
+  if (!SAVED.size) { out.append(el('p', 'missing', 'No samples found in samples/ on this PC.')); return; }
+
+  /** Related words named in an entry's own text. */
+  function family(rec) {
+    const e = rec.entry;
+    const head = (e.sections.find(s => s.type === 'head') || { lines: [] }).lines.join('');
+    const found = [], seen = new Set([e.strongs && norm(e.strongs)]);
+    const add = (word, how) => {
+      const hit = lookup(word);
+      if (!hit || seen.has(hit.strongs)) return;
+      seen.add(hit.strongs);
+      found.push(Object.assign({ word, how }, hit));
+    };
+    // Comes from: the first bracket in the head that starts with a Greek word.
+    for (const g of LexieLayout.topGroups(head)) {
+      const inner = head.slice(g.start + 1, g.end - 1).trim();
+      const m = inner.match(/^[\u0370-\u03FF\u1F00-\u1FFF][\u0370-\u03FF\u1F00-\u1FFF\u0300-\u036F]*/);
+      if (m) { add(m[0], 'comes from'); break; }
+    }
+    for (const m of rec.raw.matchAll(/Compare:\s*([^)]*)/g)) for (const w of m[1].match(RE_GK) || []) add(w, 'compare');
+    return found;
+  }
+  /** Hebrew words the entry names. */
+  function hebrew(rec) {
+    const res = [], seen = new Set();
+    for (const m of rec.raw.matchAll(RE_HEB)) {
+      const w = m[0].trim();
+      if (seen.has(w)) continue;
+      seen.add(w);
+      const before = rec.raw.slice(Math.max(0, m.index - 90), m.index);
+      res.push({ word: w, how: /Sept\.[^;]*$/.test(before) ? 'Septuagint for' : 'Hebrew' });
+    }
+    return res;
+  }
+
+  const blb = s => `https://www.blueletterbible.org/lexicon/${s.toLowerCase()}/kjv/tr/0-1/`;
+  const savedFor = s => SAVED.get(s) || null;
+
+  function place(ev) {
+    const r = ev.target.getBoundingClientRect();
+    pop.hidden = false;
+    const w = Math.min(330, document.documentElement.clientWidth - 16);
+    pop.style.width = w + 'px';
+    pop.style.left = Math.max(8, Math.min(r.left + scrollX, document.documentElement.clientWidth - w - 8)) + 'px';
+    pop.style.top = (r.bottom + scrollY + 6) + 'px';
+    ev.stopPropagation();
+  }
+  function greekPill(r) {
+    const g = el('span', 'gk', r.word);
+    g.tabIndex = 0;
+    g.addEventListener('click', ev => {
+      const sv = savedFor(r.strongs);
+      pop.replaceChildren(el('h3', '', r.lemma), el('div', 'meta', `${LexieGreek.transliterate(r.lemma)} · ${r.strongs} · ${r.how}`), el('p', 'm', sv ? sv.meaning : r.gloss));
+      const links = el('div');
+      if (sv) links.append(Object.assign(el('a', '', `Open ${r.lemma} →`), { href: '#' }));
+      links.append(Object.assign(el('a', '', 'Blue Letter Bible ↗'), { href: blb(r.strongs), target: '_blank', rel: 'noopener' }));
+      pop.append(links);
+      place(ev);
+    });
+    return g;
+  }
+  function hebPill(h) {
+    const g = el('span', 'heb', h.word);
+    g.tabIndex = 0;
+    g.addEventListener('click', ev => {
+      pop.replaceChildren(Object.assign(el('h3', 'heb', h.word), { style: 'font-size:1.4rem' }), el('div', 'meta', h.how),
+        el('p', 'todo', 'Strong\u2019s number, meaning and Old Testament uses: step 20.'));
+      place(ev);
+    });
+    return g;
+  }
+  document.addEventListener('click', () => { pop.hidden = true; });
+
+  /** The full list (what opens under the line). */
+  function fullList(fam, heb) {
+    const box = el('div', 'rel-box');
+    if (fam.length) {
+      const ul = el('ul', 'rel');
+      for (const r of fam) {
+        const li = el('li');
+        const w = el('div', 'w');
+        w.append(greekPill(r), el('span', 'tr', LexieGreek.transliterate(r.lemma)));
+        const sv = savedFor(r.strongs);
+        const m = el('div', 'mean');
+        m.append(el('span', 'kind', r.how), document.createTextNode(sv ? sv.meaning : r.gloss));
+        m.append(el('small', '', sv ? ' · your meaning' : ' · STEP'));
+        const a = el('div', 'act');
+        if (sv) a.append(Object.assign(el('a', '', 'Open →'), { href: '#' }));
+        else a.append(Object.assign(el('a', '', 'BLB ↗'), { href: blb(r.strongs), target: '_blank', rel: 'noopener', title: r.strongs + ' on Blue Letter Bible (not saved yet)' }));
+        li.append(w, m, a);
+        ul.append(li);
+      }
+      box.append(ul);
+    }
+    if (heb.length) {
+      if (fam.length) box.append(el('div', 'sub', 'Hebrew'));
+      const ul = el('ul', 'rel');
+      for (const x of heb) {
+        const li = el('li');
+        const w = el('div', 'w');
+        w.append(hebPill(x), el('span', 'tr', 'H… (step 20)'));
+        const m = el('div', 'mean');
+        m.append(el('span', 'kind', x.how), el('span', 'todo', 'meaning: step 20'));
+        li.append(w, m, el('div', 'act'));
+        ul.append(li);
+      }
+      box.append(ul);
+    }
+    return box;
+  }
+
+  const open = new Set();
+  function draw() {
+    const rec = SAVED.get(sel.value);
+    const fam = family(rec), heb = hebrew(rec);
+    const page = el('div', 'page');
+    const top = el('div', 'top');
+    const hw = el('div', 'hw', rec.entry.lemma);
+    hw.append(el('span', 'badge', rec.entry.strongs), el('span', 'tick', '✓'));
+    top.append(hw, el('div', 'say', LexieGreek.transliterate(rec.entry.lemma) + ' · (how to say it)'));
+    if (fam.length || heb.length) {
+      const line = el('div', 'rel-line');
+      line.append(el('span', 'lab', 'Related'), ' ');
+      fam.forEach((r, i) => {
+        if (i) line.append(' ', el('span', 'sep', '·'), ' ');
+        if (r.how === 'comes from') line.append(el('span', 'from', 'from'), ' ');
+        line.append(greekPill(r));
+        if (savedFor(r.strongs)) line.append(Object.assign(el('span', 's', ' ✓'), { title: 'Saved in Lexie' }));
+      });
+      if (heb.length) {
+        if (fam.length) line.append(' ', el('span', 'sep', '·'), ' ');
+        line.append(el('span', 'from', heb[0].how === 'Septuagint for' ? 'Septuagint for' : 'Hebrew'), ' ');
+        heb.forEach((h, i) => { if (i) line.append(' ', el('span', 'sep', '·'), ' '); line.append(hebPill(h)); });
+      }
+      const isOpen = open.has(rec.id);
+      const t = el('button', 'toggle', isOpen ? 'Hide ▾' : 'Show ▸');
+      t.setAttribute('aria-expanded', String(isOpen));
+      t.addEventListener('click', ev => { ev.stopPropagation(); if (isOpen) open.delete(rec.id); else open.add(rec.id); draw(); });
+      line.append(t);
+      top.append(line);
+      if (isOpen) top.append(fullList(fam, heb));
+    } else {
+      top.append(el('div', 'ghost', '(No related words named in this entry, so no line.)'));
+    }
+    top.append(el('div', 'ghost', 'your tags · + Tag'));
+    page.append(top, el('div', 'ghost-card', 'At a glance …'), el('div', 'ghost-card', 'Forms and origin …'), el('div', 'ghost-card', 'Meanings …'));
+    out.replaceChildren(page);
+  }
+  const sel = document.getElementById('which');
+  for (const [id, r] of SAVED) sel.append(new Option(`${r.entry.lemma} (${id})`, id));
+  sel.addEventListener('change', draw);
+  draw();
+})();
+</script>
+</body>
+</html>

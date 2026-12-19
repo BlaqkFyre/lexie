@@ -69,13 +69,20 @@ Lexie makes old Greek lexicon entries (Thayer's, as read on Blue Letter Bible) e
 - **Verse-only chips show their chapter** (Luke, 16 Dec 2026): "Revelation 20:3, 5, 7" shows chips Revelation 20:3 · 20:5 · 20:7. The added "20:" is a `data-ui` span (`.ref-ch`) inside the chip, so the fidelity check and Original are unchanged.
 - **Next session (Luke, 16 Dec 2026):**
   - start by reviewing the grammar and punctuation problems with `:` `)` `;` `(` (stray or doubled marks still showing in rows, the forms table and glosses); collect the cases from both samples first. **Done 17 Dec 2026:** 18 cases found, and Luke approved a rule for each. Built the same day as step 13d (see below);
-  - step 14 (Library) was redesigned with Luke on 18 Dec 2026 (tags only, suggested tags, Home sort and tag chips, Library page, backup reminder, word families): plan in `PLAN.md` as 14a and 14b. **14a built 18 Dec 2026 (v40); 14b not built yet.**
+  - step 14 (Library) was redesigned with Luke on 18 Dec 2026 (tags only, suggested tags, Home sort and tag chips, Library page, backup reminder, word families): plan in `PLAN.md` as 14a and 14b. **14a built 18 Dec 2026 (v40); 14b built 19 Dec 2026 (v55).**
   - **Link devices (sync)**: built 19 Dec 2026 as step 16 (v44); see below.
   - **Step 17** (Forms and origin rows and labels, dictionary-form cards, imperfect and infinitive cards) built 19 Dec 2026 (v47); see below.
   - **Step 18** (textured themes, matched headings, the ⚙ quick panel) built 19 Dec 2026 (v50); see below.
   - **Step 19** (lettered meanings for κηρύσσω, tidier forms table, footer line with sheets, Sections bookmark) built 19 Dec 2026 (v54); see below.
   - **KJV translation counts** are parked (Luke, 17 Dec 2026). Options, with the sources checked, are in `PLAN.md` under "Parked: KJV translation counts".
-- **Live site at phone width:** checked 18 Dec 2026 in the browser pane (v37, mobile preset): scripts all v37, εὐαγγελίζω shown in full with the tick, At a glance quick reads, nothing spilling sideways. Still worth a look on a real phone.
+- **Live site at phone width:** checked 18 Dec 2026 in the browser pane (v37, mobile preset): scripts all v37, εὐαγγελίζω shown in full with the tick, At a glance quick reads, nothing spilling sideways.
+- **Real phone:** Luke tested v54 on his phone on 19 Dec 2026 ("phone works"): themes, quick panel, footer sheets and sync.
+- **Step 14b done** (19 Dec 2026, v55): **backup reminder, study sets, Related words.** Preview: `design/related.html` (real parser on `samples/`, local only).
+  - **Related words:** one line under the headword (after the facts line, before your tags): "Related from τέλος · ἀποτελέω …", each a word pill, ✓ after saved ones, and **Show ▸** opening the full list in place (transliteration, comes from / compare / comes from this word, the short meaning (yours if saved, else STEP's gloss), Open → or BLB ↗). Starts closed. Built by `relatedLine` in `app.js` after the fidelity check (`data-ui`). Luke had pictured it under At a glance; kept under the headword for now.
+  - **Where they come from** (`js/family.js`): the first bracket in the head that starts with Greek (Comes from) and any "Compare: …" list; "see εἰς, A. I. 5 b." doesn't count. Matched by `LexieForms.dictionary`, which now also tries the other ending (-ω ↔ -ομαι; `listedAs`, and the word card says "STEP Bible lists this word as …"). Not New Testament words (εὐάγγελος, νέμω, φρουρός) are left out. Both ways: a saved word whose Comes from or Compare names this word is listed too. Not stored; worked out from the text, so Export, Import and sync are unchanged. Library lines show "family: N" (saved relatives).
+  - **Backup reminder:** `lexie_entries_v1_exported` (set only by a full export, after the download) and `lexie_entries_v1_backupSnooze`, this device only. Home note "Your words are only on this device. Export a copy ✕" when `LexieLibrary.backupDue` says so (not linked, words saved, changed since the last full export, and that export or the first word saved over 30 days ago; ✕ hides it 30 days). "Last export: 12 days ago (07/12/26)" / "Never exported" in ⚙ → Library & backup and under the Library's heading; linked devices add "Linked · your words are also on your other devices". iPhone/iPad add that the installed app and Safari keep separate copies.
+  - **Study sets:** in the Library, with a tag chosen, **Export "Grace" · 5 words** exports what the list shows, as `lexie-grace-2026-12-19.json` (`LexieLibrary.setFileName`) with `"set"` added; "Include my notes" is off each time you pick a tag. `LexieStore.exportJSON({ ids, notes, set })` leaves out ⚑, opened dates and the tick; without notes, a "My note" pick falls back to Default.
+- **Step 20 drafted** (19 Dec 2026, not approved): Hebrew words with Strong's numbers and meanings (STEP's TBESH and TAHOT; their tagged Septuagint, TAGOT, isn't released yet). Needs Luke's OK to download.
 - **Small changes done** (17 Dec 2026, v34):
   - **Version:** read by `app.js` from its own `?v=`, and shown in Settings (with a "What's new" link) and in About.
   - **What's new:** the `CHANGES` list at the top of `js/app.js`, shown in About. **Add a line there with every version.**
@@ -141,7 +148,7 @@ Lexie makes old Greek lexicon entries (Thayer's, as read on Blue Letter Bible) e
   - **One reload is enough now:** GitHub Pages sends the page with `max-age=600`, so `sw.js` fetches it with `cache: 'no-cache'`. Installed copies still on v37 need one more reload to pick up v38's helper; after that, the notice handles it.
 - **Design review (16 Dec 2026, while Luke was away):** `DESIGN-REVIEW.md` (UX and visual suggestions, ranked A/B/C, plus a theme system) and `design/themes.html` (5 theme options as mock previews: Parchment, Lamplight, Codex, Clear, High contrast). Nothing in the app was changed for it. Go through it with Luke in the walk-through.
 - STEPBible data (TAGNT, TEGMC) was downloaded with Luke's OK on 15 Dec 2026 into `tools/stepbible-src/` (gitignored). Only the lists built from it (`data/*.json`) are committed, never the files themselves (their header asks that). Rebuild: `python -I tools/build_forms.py` from the repo root. Credit: STEPBible.org, based on work at Tyndale House Cambridge, CC BY 4.0, link STEPBible.github.io/STEPBible-Data.
-- `samples/G5055.txt` (τελέω) is the test entry. Tests: open `/tests.html` on the local server (140 pass as of 19 Dec 2026).
+- `samples/G5055.txt` (τελέω) is the test entry. Tests: open `/tests.html` on the local server (146 pass as of 19 Dec 2026).
 
 ## Rule sources: what is checked and what is still open
 - **Checked:** Thayer's edition sigla (L, T, Tr, WH, R/Rec, G/Grsb, KC) from the "Explanations and Abbreviations" in the 1889 lexicon (archive.org OCR). Modern Greek letter values from Wikipedia "Romanization of Greek" (Modern Greek IPA column). SBL transliteration η = ē, ω = ō, υ = u or y, and that iota subscript isn't transliterated. BLB verse URLs `https://www.blueletterbible.org/kjv/<key>/<ch>/<v>/` (opened for jhn, phl and jde; eph, 3jo and rev seen in BLB's own links).
@@ -173,7 +180,8 @@ Lexie makes old Greek lexicon entries (Thayer's, as read on Blue Letter Bible) e
 | `js/cloud.js` | `LexieCloud`: Link devices through Firebase (init, create, join, unlink, stopEverywhere, onStatus); Lexie's own app name and anonymous account |
 | `js/qrcode.js` | QR code library (MIT, unchanged; `js/qrcode-LICENSE.txt`) |
 | `ENTRY-REPORT.md` | What each part of an entry shows, with tallies for Luke's saved words (19 Dec 2026); rerun the counting when asked |
-| `js/library.js` | `LexieLibrary`: sortWords, filterWords, tag suggestions (`suggest`, `spelling`), STARTER topics and EXAMPLES; plain functions used by Home, the Library page and the tests |
+| `js/library.js` | `LexieLibrary`: sortWords, filterWords, tag suggestions (`suggest`, `spelling`), STARTER topics and EXAMPLES, `backupDue`, `daysAgo`, `setFileName`; plain functions used by Home, the Library page and the tests |
+| `js/family.js` | `LexieFamily`: related words from an entry's Comes from and Compare (`named`), matched to STEP's dictionary forms (`resolve`), with saved ones and the other direction (`forEntry`), and per-word counts for the Library (`counts`) |
 | `js/app.js` | Start screen (welcome, Continue, saved words, add new), Open file / drag-and-drop, Export, word menu, Back button history, view switch, fidelity status line, "Load sample" button (only on localhost) |
 | `icons/favicon.svg` | Tab icon: round parchment badge, red serif λ drawn as shapes |
 | `icons/*.png`, `tools/make_icons.py` | App icons (192, 512, maskable 512, Apple 180) drawn to match the SVG: `python -I tools/make_icons.py` |
@@ -186,7 +194,7 @@ Lexie makes old Greek lexicon entries (Thayer's, as read on Blue Letter Bible) e
 - A `<textarea>` turns CRLF into LF, so a paste never has `\r`. Files read with `fetch` keep their CRLF.
 - BLB's footer says the text is Biblesoft's licensed electronic edition of Thayer, which is another reason BLB text is never committed.
 - Sense markers only count at the start of a line and in sequence (1, 2, 3…; a/α, b/β…), so "i. e." at the start of a line isn't read as a sense.
-- Scripts load with `?v=N` (now 54; `js/prefs.js` is in the `<head>` with the same `?v=`). **Bump `CACHE` in `sw.js` to match** (`lexie-v54`), so installed copies drop old files. The HTML pages can be cached too; add `?fresh=N` to the page address when testing. Bump N on every tag in `index.html` and `tests.html` whenever `js/` changes. The browser does cache them, even on the local server.
+- Scripts load with `?v=N` (now 55; `js/prefs.js` is in the `<head>` with the same `?v=`). **Bump `CACHE` in `sw.js` to match** (`lexie-v55`), so installed copies drop old files. The HTML pages can be cached too; add `?fresh=N` to the page address when testing. Bump N on every tag in `index.html` and `tests.html` whenever `js/` changes. The browser does cache them, even on the local server.
 - Thayer's head lists principal parts that may never occur in the NT (e.g. ἐτέλεσα), so those word cards honestly say "Not a New Testament form".
 - The pop-up's outside-click check uses `composedPath()`, because buttons inside a card (NET/KJV) redraw themselves before the click reaches the document.
 - Sense ids contain Greek letters (`sense-2-α`); link hashes come back URL-encoded, so decode them before `getElementById`.
@@ -200,7 +208,7 @@ Lexie makes old Greek lexicon entries (Thayer's, as read on Blue Letter Bible) e
 - Offline was tested by stopping the local server and reloading: the saved word opened and word forms loaded from the offline copy.
 - The Claude app's browser pane can't register service workers on external sites (bridging-terms fails the same way, "An unknown error occurred when fetching the script"), so the live install/offline check has to be done in a real browser (Chrome/Edge/phone). On localhost it registers fine.
 - The lemma is the first Greek word of the head, whatever follows it: G2097 starts `εὐαγγελίζω: 1 aorist …` (a colon), which showed as "Untitled entry" until 16 Dec. Saved entries without a lemma get one worked out again when listed.
-- Scripts and `CACHE` in `sw.js` are now v54 (a test checks that they match); data files forms/morph v2, lemmas v1. The Lexie logo/name in the top bar is a home link, lined up with the page content.
+- Scripts and `CACHE` in `sw.js` are now v55 (a test checks that they match); data files forms/morph v2, lemmas v1. The Lexie logo/name in the top bar is a home link, lined up with the page content.
 - **Sense levels** (since 16 Dec, from G2097): A. B. › I. II. (Roman) › 1. 2. › a. b. › α. β. › aa. bb. A marker nests under the nearest open higher level and must continue its siblings' sequence; a new top-level sequence can't start after other top-level meanings (so "A. V. …" at a line start stays text). Senses can start with A., I., 1., a. or α. (a./α. since 19 Dec, for κηρύσσω G2784, whose meanings are only lettered).
 - **Short meaning**: a plain "to …" definition in the head (`entry.definition`, e.g. G2097 "to bring good news, to announce glad tidings") wins over the first meaning's gloss; the forms table labels that row **Meaning**. "word: first form" in the head is split into two forms rows.
 - `samples/G2097.txt` (εὐαγγελίζω) is the second test entry.
@@ -216,6 +224,7 @@ Lexie makes old Greek lexicon entries (Thayer's, as read on Blue Letter Bible) e
 - Firebase shows this device's own writes at once, even ones the server then refuses (a refused delete looks like the document is gone for a moment). Don't act on a single snapshot for anything drastic.
 
 ## Change log
+- 19 Dec 2026: v55 (step 14b): Related words under the headword, export a tag as a study set, a backup reminder on unlinked devices.
 - 19 Dec 2026: v54 (step 19): lettered meanings (κηρύσσω), tidier Forms and origin, the page's last line with Source and About sheets, a Sections bookmark on PC.
 - 19 Dec 2026: v50 (step 18): textured themes (Paper, Parchment, Scroll, Leather binding, Green leather, Book cloth, Clean, Modern), matched section headings with a choice of Ledger, Fleuron or Ribbon, a Background switch, and the ⚙ quick panel in place of Settings and ◐.
 - 19 Dec 2026: v47 (step 17): Forms and origin rows named Septuagint, Vulgate, Old/New Testament, In use; no lone "and" rows; dictionary-form word cards; imperfect and infinitive cards. `ENTRY-REPORT.md` added.

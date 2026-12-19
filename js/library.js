@@ -92,5 +92,37 @@
     return all.find(x => same(x, t)) || t;
   }
 
-  global.LexieLibrary = { STARTER, EXAMPLES, SORTS, NONE, sortWords, filterWords, suggest, spelling, noteCount, bare };
+  /* ---------- Backup reminder (step 14b) ---------- */
+  const DAY = 864e5, BACKUP_DAYS = 30;
+  /**
+   * Is it time for the Home note "Your words are only on this device. Export a copy"?
+   * Only on a device that isn't linked, with saved words, after something changed since the last full export,
+   * and when that export (or, if never, the first word saved) is more than 30 days old; not while snoozed (✕).
+   * f: { count, firstSaved, lastChange, lastExport, snoozedUntil, linked, now }
+   */
+  function backupDue(f) {
+    f = f || {};
+    const now = f.now || Date.now();
+    if (f.linked || !f.count) return false;
+    if (f.snoozedUntil && now < f.snoozedUntil) return false;
+    if (f.lastExport && !(f.lastChange > f.lastExport)) return false;
+    const since = f.lastExport || f.firstSaved;
+    return !!since && now - since > BACKUP_DAYS * DAY;
+  }
+  /** "today", "yesterday", "12 days ago" (by calendar day, local time). */
+  function daysAgo(t, now) {
+    const day = x => { const d = new Date(x); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); };
+    const n = Math.round((day(now || Date.now()) - day(t)) / DAY);
+    return n <= 0 ? 'today' : n === 1 ? 'yesterday' : `${n} days ago`;
+  }
+  /** A study set's file name: "Grace" → lexie-grace-2026-12-19.json (letters of any script kept). */
+  function setFileName(name, now) {
+    const slug = String(name || '').toLocaleLowerCase().normalize('NFC').replace(/[^\p{L}\p{M}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '').slice(0, 40).replace(/-+$/, '') || 'set';
+    const d = new Date(now || Date.now());
+    const two = n => String(n).padStart(2, '0');
+    return `lexie-${slug}-${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}.json`;
+  }
+
+  global.LexieLibrary = { STARTER, EXAMPLES, SORTS, NONE, sortWords, filterWords, suggest, spelling, noteCount, bare,
+    backupDue, daysAgo, setFileName, BACKUP_DAYS };
 })(window);

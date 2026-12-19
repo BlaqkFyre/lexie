@@ -28,6 +28,7 @@
   const VERSION = 'v' + (new URL(document.currentScript.src).searchParams.get('v') || '?');
   // Newest first. Short, plain words: what changed for the reader.
   const CHANGES = [
+    ['19/12/26', 'v55', 'Related words: a short line under the headword names the words an entry comes from or compares (Show ▸ lists each with its meaning). Export the words under a tag as a study set to share (Library). A reminder to export a copy when your words are only on this device.'],
     ['19/12/26', 'v54', 'Entries whose meanings are lettered a., b. (like κηρύσσω) now show At a glance and Meanings; tidier Forms and origin; the page ends with one quiet line (Source and copyright · About); on a PC, a Sections bookmark above ↑ Top jumps to any part of the entry.'],
     ['19/12/26', 'v50', 'New themes: Paper, Parchment (was Codex), Scroll, Leather binding, Green leather, Book cloth, Clean and Modern, each with its own texture and section headings; a Background switch; the ⚙ quick panel replaces the old Settings and ◐ menu.'],
     ['19/12/26', 'v47', 'Forms and origin: rows named Septuagint, Vulgate, Old and New Testament, In use, with carry-on rows kept together; no more lone “and” rows. Word cards for dictionary forms (τελέω) show the meaning. New grammar cards: imperfect and infinitive.'],
@@ -174,6 +175,8 @@
     const head = art.querySelector('.entry-title');
     const after = head && (head.querySelector(':scope > .badge') || head.querySelector(':scope > .lemma'));
     if ((ok || saved) && after) after.after(...statusTick(saved, !ok));
+    // Related words: one line under the headword (Lexie's own, added after the fidelity check), filled in once the word list loads.
+    if (head && entry.lemma) head.append(relatedLine(raw, entry));
     if (saved && head) {
       // Remember it was opened (for "Recently opened"), and whether every word was shown (the tick on Home).
       try { Store.markOpened(saved.id, ok); } catch (_) {}
@@ -228,6 +231,83 @@
       b.setAttribute('aria-expanded', String(!why.hidden));
     });
     return [b, why];
+  }
+
+  /* ---------- Related words (step 14b): one short line under the headword; Show ▸ opens the full list ---------- */
+  function relatedLine(raw, entry) {
+    const box = ui('div', 'related');
+    box.setAttribute('data-ui', '');
+    box.hidden = true;
+    if (!window.LexieFamily) return box;
+    LexieFamily.forEntry({ raw, strongs: entry.strongs }, Store ? Store.list() : []).then(items => {
+      if (!items.length || !box.isConnected) return;
+      const line = ui('p', 'related-line');
+      line.append(ui('span', 'related-label', 'Related'), ' ');
+      items.forEach((r, i) => {
+        if (i) line.append(ui('span', 'related-sep', ' · '));
+        if (r.how === 'from') line.append(ui('span', 'related-from', 'from'), ' ');
+        line.append(greekPill(r.word));
+        if (r.saved) {
+          const s = ui('span', 'related-saved', '✓');
+          s.title = 'Saved in Lexie';
+          line.append(s);
+        }
+      });
+      const list = relatedList(items);
+      list.hidden = true;
+      const t = ui('button', 'related-toggle', 'Show ▸');
+      t.setAttribute('aria-expanded', 'false');
+      t.title = 'Show each related word with its meaning';
+      t.addEventListener('click', () => {
+        list.hidden = !list.hidden;
+        t.textContent = list.hidden ? 'Show ▸' : 'Hide ▾';
+        t.setAttribute('aria-expanded', String(!list.hidden));
+      });
+      line.append(' ', t);
+      box.append(line, list);
+      box.hidden = false;
+    }).catch(() => {});
+    return box;
+  }
+  /** A Greek word that opens its word card (meaning, Open →, Blue Letter Bible). */
+  function greekPill(word) {
+    const b = ui('button', 'gk', word);
+    b.dataset.pop = 'greek';
+    return b;
+  }
+  /** The full list: each word with its transliteration, how it's related, its meaning, and Open → or BLB ↗. */
+  function relatedList(items) {
+    const ul = ui('ul', 'related-list');
+    for (const r of items) {
+      const li = ui('li');
+      const w = ui('span', 'related-word');
+      w.append(greekPill(r.word), ui('span', 'related-tr', translit(r.lemma || r.word)));
+      const m = ui('span', 'related-mean');
+      m.append(ui('span', 'related-how', LexieFamily.HOW[r.how] || r.how), ' ');
+      const mine = r.saved ? LexieMeaning.effective(r.saved).text : '';
+      m.append(mine || r.gloss || '');
+      m.append(ui('small', 'related-src', mine ? ' · your meaning' : ' · STEP'));
+      const act = ui('span', 'related-act');
+      if (r.saved) {
+        const b = ui('button', 'link-btn', 'Open →');
+        b.title = 'Open ' + (r.saved.lemma || r.word);
+        b.addEventListener('click', () => openSaved(r.saved.id, true));
+        act.append(b);
+      } else {
+        const url = LexieRender.blbLexiconUrl(r.strongs);
+        if (url) {
+          const a = ui('a', '', 'BLB ↗');
+          a.href = url;
+          a.target = '_blank';
+          a.rel = 'noopener';
+          a.title = `${r.lemma} (${r.strongs}) on Blue Letter Bible: not saved in Lexie yet`;
+          act.append(a);
+        }
+      }
+      li.append(w, m, act);
+      ul.append(li);
+    }
+    return ul;
   }
 
   /* ---------- Tags, ⚑ and the sliding tag row ---------- */
@@ -549,6 +629,7 @@
     $('#welcome').hidden = all.length > 0;
     $('#savedPanel').hidden = !Store || all.length === 0;
     $('#addTitle').textContent = all.length ? 'Add a new entry' : 'Paste your first entry';
+    fillBackupNote();
 
     // Continue card: the last word you had open.
     const cont = $('#continueBtn');
@@ -634,6 +715,8 @@
     const counts = Store.tagCounts();
     if (lib.tag && lib.tag !== L.NONE && !counts.some(x => x[0] === lib.tag)) lib.tag = null;
     $('#libCount').textContent = `${all.length} word${all.length === 1 ? '' : 's'}`;
+    fillBackupLines();
+    refreshFamily(all);
     $('#libSearch').value = lib.q;
     fillSort($('#libSort'));
     $('#libDate').value = lib.date;
@@ -659,6 +742,7 @@
     const shown = L.sortWords(L.filterWords(all, lib, meaningOf, translit), P.get().sort);
     const list = $('#libList');
     list.replaceChildren();
+    fillLibExport(shown);
     $('#libEmpty').hidden = shown.length > 0;
     $('#libEmpty').textContent = all.length ? 'No saved words match.' : 'Nothing saved yet. Every entry you show is kept here, on this device.';
     for (const e of shown) {
@@ -679,6 +763,8 @@
       const n = L.noteCount(e);
       if (n) facts.append(ui('span', '', `✎ ${n} note${n === 1 ? '' : 's'}`));
       if (e.flag) facts.append(ui('span', '', '⚑ reads wrongly'));
+      const fam = famCounts.get(e.id);
+      if (fam) { const f = ui('span', '', `family: ${fam}`); f.title = `${fam} related word${fam === 1 ? '' : 's'} saved (from “Comes from” and “Compare”)`; facts.append(f); }
       main.append(facts);
 
       const acts = ui('div', 'lib-acts');
@@ -710,6 +796,21 @@
       }
       list.append(li);
     }
+  }
+
+  /** How many saved relatives each word has (Related words), worked out in the background; the list redraws when it changes. */
+  let famCounts = new Map(), famKey = '';
+  function refreshFamily(all) {
+    if (!window.LexieFamily) return;
+    const key = all.map(e => e.id + ':' + e.updatedAt).join('|');
+    if (key === famKey) return;
+    famKey = key;
+    LexieFamily.counts(all).then(m => {
+      if (famKey !== key) return;
+      const same = m.size === famCounts.size && [...m].every(([k, v]) => famCounts.get(k) === v);
+      famCounts = m;
+      if (!same && !libSec.hidden) drawLibraryList();
+    }).catch(() => { famKey = ''; });
   }
 
   /** Manage tags: rename (a name you already have merges the two) or delete (the words stay). */
@@ -834,21 +935,90 @@
   });
 
   /* ---------- Export ---------- */
-  $('#exportBtn').addEventListener('click', () => {
-    if (!Store) return;
-    const n = Store.list().length;
-    if (!n) { $('#settingsMsg').className = 'status'; $('#settingsMsg').textContent = 'Nothing saved yet.'; return; }
-    const blob = new Blob([Store.exportJSON()], { type: 'application/json' });
+  function download(name, text) {
+    const blob = new Blob([text], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = `lexie-saved-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = name;
     document.body.append(a);
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+  /** Export every word (a full backup); remembers when, for the backup reminder. Returns how many words. */
+  function exportAll() {
+    const n = Store.list().length;
+    if (!n) return 0;
+    download(`lexie-saved-${new Date().toISOString().slice(0, 10)}.json`, Store.exportJSON());
+    Store.markExported();
+    fillBackupLines();
+    return n;
+  }
+  $('#exportBtn').addEventListener('click', () => {
+    if (!Store) return;
+    const n = exportAll();
     const out = $('#settingsMsg');
+    if (!n) { out.className = 'status'; out.textContent = 'Nothing saved yet.'; return; }
     out.className = 'status ok';
     out.textContent = `Exported ${n} saved word${n === 1 ? '' : 's'}. On another device, use Import (or Open file) to bring them in.`;
+  });
+
+  /* ---------- Backup reminder (step 14b): only on a device that isn't linked ---------- */
+  const isLinked = () => { try { return !!(window.LexieCloud && window.LexieCloud.info().linked); } catch (_) { return false; } };
+  const IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  document.querySelectorAll('.ios-only').forEach(e => { e.hidden = !IOS; });
+  /** "Last export: 12 days ago (07/12/26)" or "Never exported"; on a linked device it says the words are on the others too. */
+  function backupText() {
+    if (!Store) return '';
+    const t = Store.lastExport();
+    const last = t ? `Last export: ${L.daysAgo(t)} (${LexieStore.shortDate(t)})` : 'Never exported';
+    return isLinked() ? `Linked · your words are also on your other devices · ${last}` : last;
+  }
+  function fillBackupLines() {
+    const text = backupText();
+    $('#qpBackupLine').textContent = text;
+    $('#libBackup').textContent = Store && Store.list().length ? text : '';
+  }
+  /** The note on Home: "Your words are only on this device. Export a copy ✕" (✕ hides it for 30 days). */
+  function fillBackupNote() {
+    const box = $('#backupNote');
+    const due = !!Store && L.backupDue(Object.assign(Store.backupFacts(), { linked: isLinked() }));
+    box.hidden = !due;
+    if (!due) { box.replaceChildren(); return; }
+    const text = ui('span', 'backup-text', 'Your words are only on this device.');
+    if (IOS) text.append(' The installed app and Safari keep separate copies, and iOS can clear them.');
+    const ex = ui('button', 'btn small primary', 'Export a copy');
+    ex.addEventListener('click', () => {
+      const n = exportAll();
+      renderStart();
+      if (n) { msg.className = 'status ok'; msg.textContent = `Exported ${n} saved word${n === 1 ? '' : 's'}. Keep the file somewhere safe.`; }
+    });
+    const x = ui('button', 'backup-close', '✕');
+    x.title = 'Not now (hide this for 30 days)';
+    x.setAttribute('aria-label', x.title);
+    x.addEventListener('click', () => { Store.snoozeBackup(Date.now() + L.BACKUP_DAYS * 864e5); fillBackupNote(); });
+    box.replaceChildren(text, ex, x);
+  }
+
+  /* ---------- Export a study set (Library): the words the list shows, under a chosen tag ---------- */
+  let libShown = [], libExportTag = null;
+  function fillLibExport(shown) {
+    const box = $('#libExport');
+    const tag = lib.tag && lib.tag !== L.NONE ? lib.tag : null;
+    libShown = shown.map(e => e.id);
+    if (tag !== libExportTag) { libExportTag = tag; $('#libExportNotes').checked = false; $('#libExportMsg').textContent = ''; }
+    box.hidden = !tag || !shown.length;
+    if (box.hidden) return;
+    $('#libExportBtn').textContent = `Export “${tag}” · ${shown.length} word${shown.length === 1 ? '' : 's'}`;
+    $('#libExportBtn').title = 'Download these words as a Lexie file to share; it opens with Import or Open file';
+  }
+  $('#libExportBtn').addEventListener('click', () => {
+    if (!Store || !libExportTag || !libShown.length) return;
+    const notes = $('#libExportNotes').checked;
+    const name = L.setFileName(libExportTag);
+    download(name, Store.exportJSON({ ids: libShown, notes, set: libExportTag }));
+    const n = libShown.length;
+    $('#libExportMsg').textContent = `Saved ${name}: ${n} word${n === 1 ? '' : 's'}, ${notes ? 'with' : 'without'} your notes.`;
   });
 
   /* ---------- Settings: the quick panel (⚙), step 18 ----------
@@ -966,6 +1136,7 @@
     LexiePop.hide();
     fillSettings();
     fillSync();
+    fillBackupLines();
     $('#settingsMsg').textContent = '';
     showView(typeof view === 'string' ? view : 'main');
     if (!dlg.open) dlg.showModal();

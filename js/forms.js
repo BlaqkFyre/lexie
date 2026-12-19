@@ -109,15 +109,22 @@
   }
   /**
    * Is this word a dictionary form of a New Testament word? Resolves to
-   * { entries: [{ strongs, lemma, gloss }], loose } (loose = matched only without accent marks); entries is empty if not.
+   * { entries: [{ strongs, lemma, gloss }], loose, listedAs } (loose = matched only without accent marks; listedAs = STEP
+   * lists the word with the other ending, -ω or -ομαι: Thayer's ὑποκρίνομαι is STEP's ὑποκρίνω); entries is empty if not.
    */
   async function dictionary(word) {
     await load();
     lemmaIndex();
     const k = key(word);
-    let ids = LEMMA_KEYS.get(k) || [], loose = false;
+    let ids = LEMMA_KEYS.get(k) || [], loose = false, listedAs = null;
     if (!ids.length) { ids = LEMMA_BARE.get(bare(k)) || []; loose = ids.length > 0; }
-    return { entries: ids.slice(0, 4).map(s => ({ strongs: s, lemma: LEMMAS[s][0], gloss: LEMMAS[s][1] })), loose };
+    if (!ids.length) {
+      const b = bare(k);
+      const other = /ομαι$/.test(b) ? b.replace(/ομαι$/, 'ω') : /ω$/.test(b) ? b.replace(/ω$/, 'ομαι') : null;
+      ids = (other && LEMMA_BARE.get(other)) || [];
+      if (ids.length) listedAs = LEMMAS[ids[0]][0];
+    }
+    return { entries: ids.slice(0, 4).map(s => ({ strongs: s, lemma: LEMMAS[s][0], gloss: LEMMAS[s][1] })), loose, listedAs };
   }
 
   global.LexieForms = { lookup, dictionary, key, plainPhrase, load, glossFor, ready: () => !!LEMMAS };
