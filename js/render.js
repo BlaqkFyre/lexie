@@ -470,7 +470,21 @@
   /** Redraw At a glance after a note or the chosen meaning changed. */
   function refreshGlance() {
     const old = document.querySelector('.card.glance');
-    if (old && glanceSenses) old.replaceWith(renderGlance(glanceSenses));
+    if (!old || !glanceSenses) return;
+    const rel = old.querySelector('.related'); // the Related words line moves into the new card
+    const neu = renderGlance(glanceSenses);
+    old.replaceWith(neu);
+    if (rel) placeRelated(neu.closest('.entry') || neu.parentElement, rel);
+  }
+
+  /** Where the Related words line goes (Luke, 20 Dec 2026): inside At a glance, under the “Now” line; without a
+   *  short-meaning box, under At a glance's heading; an entry without At a glance: before its first section. */
+  function placeRelated(art, rel) {
+    const glance = art.querySelector(':scope > .card.glance');
+    const choose = glance && glance.querySelector(':scope > .choose');
+    if (choose) choose.append(rel);
+    else if (glance) { const h = glance.querySelector(':scope > .sec-head'); if (h) h.after(rel); else glance.prepend(rel); }
+    else { const first = art.querySelector(':scope > .card'); if (first) first.before(rel); else art.append(rel); }
   }
 
   /** The note editor for one meaning, drawn into box. close(): called after Save, Cancel or Remove.
@@ -1278,5 +1292,5 @@
     return { ok: false, at: i, shown: a.slice(i, i + 40), pasted: b.slice(i, i + 40) };
   }
 
-  global.LexieRender = { renderEntry, renderSpans, checkFidelity, sourceText, formRows, renderRows, renderForms, visibleText, blbLexiconUrl };
+  global.LexieRender = { placeRelated, renderEntry, renderSpans, checkFidelity, sourceText, formRows, renderRows, renderForms, visibleText, blbLexiconUrl };
 })(window);
