@@ -28,6 +28,7 @@
   const VERSION = 'v' + (new URL(document.currentScript.src).searchParams.get('v') || '?');
   // Newest first. Short, plain words: what changed for the reader.
   const CHANGES = [
+    ['20/12/26', 'v57', 'Related words moved under At a glance (or where At a glance would be, for an entry with one meaning).'],
     ['19/12/26', 'v56', 'On a PC, Blue Letter Bible entry links open in a window beside Lexie, at Thayer’s section. “+ Add” on a word not saved yet (word cards, Related words) opens it there and then a sheet to paste it into Lexie, with a check that it’s the right word. Paste buttons read what you copied.'],
     ['19/12/26', 'v55', 'Related words: a short line under the headword names the words an entry comes from or compares (Show ▸ lists each with its meaning). Export the words under a tag as a study set to share (Library). A reminder to export a copy when your words are only on this device.'],
     ['19/12/26', 'v54', 'Entries whose meanings are lettered a., b. (like κηρύσσω) now show At a glance and Meanings; tidier Forms and origin; the page ends with one quiet line (Source and copyright · About); on a PC, a Sections bookmark above ↑ Top jumps to any part of the entry.'],
@@ -176,8 +177,16 @@
     const head = art.querySelector('.entry-title');
     const after = head && (head.querySelector(':scope > .badge') || head.querySelector(':scope > .lemma'));
     if ((ok || saved) && after) after.after(...statusTick(saved, !ok));
-    // Related words: one line under the headword (Lexie's own, added after the fidelity check), filled in once the word list loads.
-    if (head && entry.lemma) head.append(relatedLine(raw, entry));
+    // Related words: one line under At a glance (Luke, 20 Dec 2026), or where At a glance would be when an entry has none.
+    // Lexie's own, added after the fidelity check; filled in once the word list loads.
+    if (entry.lemma) {
+      const rel = relatedLine(raw, entry);
+      const glanceCard = art.querySelector(':scope > .glance');
+      const firstCard = art.querySelector(':scope > .card');
+      if (glanceCard) glanceCard.after(rel);
+      else if (firstCard) firstCard.before(rel);
+      else if (head) head.append(rel);
+    }
     if (saved && head) {
       // Remember it was opened (for "Recently opened"), and whether every word was shown (the tick on Home).
       try { Store.markOpened(saved.id, ok); } catch (_) {}
