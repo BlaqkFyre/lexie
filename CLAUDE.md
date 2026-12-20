@@ -75,6 +75,9 @@ Lexie makes old Greek lexicon entries (Thayer's, as read on Blue Letter Bible) e
   - **Step 18** (textured themes, matched headings, the ⚙ quick panel) built 19 Dec 2026 (v50); see below.
   - **Step 19** (lettered meanings for κηρύσσω, tidier forms table, footer line with sheets, Sections bookmark) built 19 Dec 2026 (v54); see below.
   - **KJV translation counts** are parked (Luke, 17 Dec 2026). Options, with the sources checked, are in `PLAN.md` under "Parked: KJV translation counts".
+- **Next session (Luke, 20 Dec 2026), start here:**
+  - **Bug: the Paste buttons don't paste** (Add sheet after + Add, at least on Luke's PC): the copied text isn't put in the box; he has to click the box and paste by hand. Find out why `navigator.clipboard.readText()` fails there (permission prompt refused or not shown? the sheet opening on window focus? Chrome vs Edge?), fix it, and test with a real click in Chrome on this PC (the browser pane refuses clipboard reads).
+  - **Plan a way to integrate Lexie with Luke's Unmuddle app** (local copy `C:\Users\Ruth\Documents\GitHub\unmuddle`). Read Unmuddle's CLAUDE.md / README first to learn what it does, then propose options to Luke (plan only; no code until he says).
 - **Live site at phone width:** checked 18 Dec 2026 in the browser pane (v37, mobile preset): scripts all v37, εὐαγγελίζω shown in full with the tick, At a glance quick reads, nothing spilling sideways.
 - **Real phone:** Luke tested v54 on his phone on 19 Dec 2026 ("phone works"): themes, quick panel, footer sheets and sync.
 - **Step 14b done** (19 Dec 2026, v55): **backup reminder, study sets, Related words.** Preview: `design/related.html` (real parser on `samples/`, local only).
