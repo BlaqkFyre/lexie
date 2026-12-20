@@ -846,8 +846,10 @@
       }
       return dl;
     };
+    // Each meaning and sub-meaning folds (Luke, 20 Dec 2026): its heading row is the fold's summary; the name links to it.
+    const fold = cls => { const d = ui('details', cls, ''); d.open = true; return d; };
     const head = (cls, label, text, href, title) => {
-      const h = ui('div', cls, '');
+      const h = ui('summary', cls, '');
       const a = ui('a', 'bm-go', '');
       a.href = href;
       a.title = title;
@@ -862,7 +864,7 @@
     const headSec = entry.sections.find(s => s.type === 'head');
     const headRefs = refsIn(headSec ? headSec.lines.join('') : '');
     if (headRefs.length) {
-      const g = ui('section', 'bm-group', '');
+      const g = fold('bm-group');
       g.append(head('bm-head', '', 'Forms and origin', '#sec-forms', 'Go to Forms and origin'), chips(headRefs));
       col.append(g);
       any = true;
@@ -870,7 +872,7 @@
     const labelOf = p => p.map((l, i) => (i && /^[A-Z]+$/.test(p[i - 1]) ? '.' : '') + l).join('');
     const ownText = s => (s.lead || '') + (s.gloss || '') + (s.rest || '') + s.more.join('');
     for (const top of entry.senses) {
-      const g = ui('section', 'bm-group', '');
+      const g = fold('bm-group');
       const p0 = [top.label];
       g.append(head('bm-head', labelOf(p0), glanceText(top), '#' + senseId(p0), 'Go to meaning ' + labelOf(p0)));
       let n = 0;
@@ -881,7 +883,9 @@
           const p = path.concat(s.label);
           const refs = refsIn(ownText(s));
           if (refs.length) {
-            g.append(head('bm-sub', labelOf(p), glanceText(s), '#' + senseId(p), 'Go to meaning ' + labelOf(p)), chips(refs));
+            const sub = fold('bm-subgroup');
+            sub.append(head('bm-sub', labelOf(p), glanceText(s), '#' + senseId(p), 'Go to meaning ' + labelOf(p)), chips(refs));
+            g.append(sub);
             n += refs.length;
           }
           walk(s.children, p);

@@ -28,6 +28,8 @@
   const VERSION = 'v' + (new URL(document.currentScript.src).searchParams.get('v') || '?');
   // Newest first. Short, plain words: what changed for the reader.
   const CHANGES = [
+    ['20/12/26', 'v64', 'Scroll down an entry and the top bar shows the word you’re reading, its transliteration and its Strong’s number (to Blue Letter Bible), with a menu to switch words. In By meaning, each meaning’s row is lightly highlighted.'],
+    ['20/12/26', 'v62', 'By meaning: a space after each meaning’s verses, and each meaning and sub-meaning folds (tap its heading row; its name still jumps to it).'],
     ['20/12/26', 'v61', 'By meaning lists each meaning’s verses like By book: book name, then its verses, in the Bible’s order; sub-meaning headings are lightly underlined.'],
     ['20/12/26', 'v60', 'Verses in this entry: two columns on a PC, By book and By meaning (each meaning’s Bible verses under its summary, with a link to it); a By book | By meaning switch on phones. Apocrypha references (no link or card) are plain, quieter text.'],
     ['20/12/26', 'v58', 'Related words sit inside At a glance, right under the “Now” short meaning.'],
@@ -73,7 +75,18 @@
 
   /* ---------- ↑ Top: shown in an entry once you've scrolled down ---------- */
   const toTop = $('#toTop');
+  const barWord = $('#barWord'), barEl = document.querySelector('header.bar');
+  // Phones: tap the word for its transliteration and Strong's number (a small card under the bar); tap elsewhere to close.
+  barWord.querySelector('.bar-lemma').addEventListener('click', () => {
+    const on = barWord.classList.toggle('peek');
+    barWord.querySelector('.bar-lemma').setAttribute('aria-expanded', String(on));
+  });
+  document.addEventListener('click', e => { if (barWord.classList.contains('peek') && !barWord.contains(e.target)) barWord.classList.remove('peek'); });
   const topCheck = () => {
+    // The word you're reading sits in the top bar once its headword has scrolled away under the bar.
+    const title = !result.hidden && clean.querySelector('.entry-title');
+    const on = !!title && title.getBoundingClientRect().bottom < barEl.offsetHeight;
+    if (barWord.hidden === on) { barWord.hidden = !on; document.documentElement.classList.toggle('bar-on', on); if (!on) barWord.classList.remove('peek'); }
     toTop.hidden = (result.hidden && libSec.hidden) || scrollY < 600;
     const secBtn = document.getElementById('sectionsBtn');
     if (secBtn) { secBtn.hidden = result.hidden; if (result.hidden) closeSections(); }
@@ -197,6 +210,19 @@
     const source = art.querySelector(':scope > .source');
     setFootSource(source);
 
+    // The top bar's word (shown once the headword scrolls away): the word, its transliteration, its Strong's number → BLB.
+    const bLemma = barWord.querySelector('.bar-lemma');
+    bLemma.textContent = entry.lemma || '';
+    bLemma.title = [entry.lemma ? LexieGreek.info(entry.lemma).translit : '', entry.strongs || ''].filter(Boolean).join(' · ');
+    barWord.classList.remove('peek');
+    bLemma.setAttribute('aria-expanded', 'false');
+    barWord.querySelector('.bar-translit').textContent = entry.lemma ? LexieGreek.info(entry.lemma).translit : '';
+    const sLink = barWord.querySelector('.bar-strongs');
+    const sUrl = entry.strongs ? LexieRender.blbLexiconUrl(entry.strongs) : null;
+    sLink.textContent = entry.strongs || '';
+    sLink.hidden = !entry.strongs;
+    if (sUrl) { sLink.href = sUrl; sLink.title = 'Open ' + (entry.lemma || 'this word') + ' (' + entry.strongs + ') on Blue Letter Bible'; }
+    else { sLink.removeAttribute('href'); sLink.title = ''; }
     currentId = saved ? saved.id : null;
     if (saved) Store.setLast(saved.id);
     fillWordMenu();
@@ -944,7 +970,19 @@
     }
     menu.append(new Option('Library…', '#library'));
     menu.value = '';
+    // The same menu in the top bar
+    const bar = $('#barMenu');
+    bar.replaceChildren(...[...menu.options].map(o => o.cloneNode(true)));
+    bar.options[0].textContent = 'Words…';
+    bar.hidden = menu.hidden;
+    bar.value = '';
   }
+  $('#barMenu').addEventListener('change', ev => {
+    const id = ev.target.value;
+    ev.target.value = '';
+    if (id === '#library') showLibrary(true);
+    else if (id) openSaved(id, true);
+  });
   $('#wordMenu').addEventListener('change', ev => {
     const id = ev.target.value;
     if (id === '#library') showLibrary(true);
