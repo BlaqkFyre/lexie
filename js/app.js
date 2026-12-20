@@ -28,6 +28,7 @@
   const VERSION = 'v' + (new URL(document.currentScript.src).searchParams.get('v') || '?');
   // Newest first. Short, plain words: what changed for the reader.
   const CHANGES = [
+    ['20/12/26', 'v60', 'Verses in this entry: two columns on a PC, By book and By meaning (each meaning’s Bible verses under its summary, with a link to it); a By book | By meaning switch on phones. Apocrypha references (no link or card) are plain, quieter text.'],
     ['20/12/26', 'v58', 'Related words sit inside At a glance, right under the “Now” short meaning.'],
     ['20/12/26', 'v57', 'Related words moved under At a glance (or where At a glance would be, for an entry with one meaning).'],
     ['19/12/26', 'v56', 'On a PC, Blue Letter Bible entry links open in a window beside Lexie, at Thayer’s section. “+ Add” on a word not saved yet (word cards, Related words) opens it there and then a sheet to paste it into Lexie, with a check that it’s the right word. Paste buttons read what you copied.'],

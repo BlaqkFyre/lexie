@@ -20,22 +20,22 @@
 <ul id="list"></ul>
 <div id="sandbox"></div>
 
-<script src="js/prefs.js?v=58"></script>
-<script src="js/parse.js?v=58"></script>
-<script src="js/greek.js?v=58"></script>
-<script src="js/glossary.js?v=58"></script>
-<script src="js/tokens.js?v=58"></script>
-<script src="js/layout.js?v=58"></script>
-<script src="js/forms.js?v=58"></script>
-<script src="js/meaning.js?v=58"></script>
-<script src="js/verses.js?v=58"></script>
-<script src="js/pop.js?v=58"></script>
-<script src="js/render.js?v=58"></script>
-<script src="js/store.js?v=58"></script>
-<script src="js/library.js?v=58"></script>
-<script src="js/family.js?v=58"></script>
-<script src="js/blb.js?v=58"></script>
-<script src="js/sync.js?v=58"></script>
+<script src="js/prefs.js?v=60"></script>
+<script src="js/parse.js?v=60"></script>
+<script src="js/greek.js?v=60"></script>
+<script src="js/glossary.js?v=60"></script>
+<script src="js/tokens.js?v=60"></script>
+<script src="js/layout.js?v=60"></script>
+<script src="js/forms.js?v=60"></script>
+<script src="js/meaning.js?v=60"></script>
+<script src="js/verses.js?v=60"></script>
+<script src="js/pop.js?v=60"></script>
+<script src="js/render.js?v=60"></script>
+<script src="js/store.js?v=60"></script>
+<script src="js/library.js?v=60"></script>
+<script src="js/family.js?v=60"></script>
+<script src="js/blb.js?v=60"></script>
+<script src="js/sync.js?v=60"></script>
 <script>
 (async function () {
   'use strict';
@@ -1276,6 +1276,29 @@
     eq(LexieBlb.checkStrongs('STRONGS G5055:\nτελέω; a test;\n1. to finish.\n', 'G5056').state, 'other', 'a different word');
     eq(LexieBlb.checkStrongs('STRONGS G0658:\nἀποτελέω; a test;\n', 'G658').state, 'match', 'leading zeros');
     eq(LexieBlb.checkStrongs('τέλος, -ους, τό; no Strong\'s line\n', 'G5056').state, 'none', 'no STRONGS line');
+  });
+
+  /* ---------- Verses by meaning (v59) ---------- */
+  test('v59: verses By meaning: Bible verses per meaning, linked, every word still shown', () => {
+    const raw = 'STRONGS G0000:\nλόγος, -ου; the Sept. for x, Genesis 1:1; a test head;\n1. first: Matthew 1:1; Matthew 1:1; Sir. 2:3.\n2. second, with subs\na. sub one: John 3:16.\nb. sub two: no verse here.\nBLB Scripture Index of Thayer\'s\nMatthew\n1:1\nJohn\n3:16\n';
+    const e = parseEntry(raw);
+    const art = renderEntry(e);
+    document.getElementById('sandbox').replaceChildren(art);
+    ok(checkFidelity(art, raw).ok, 'fidelity');
+    const col = art.querySelector('.index-by-meaning');
+    ok(col && col.hasAttribute('data-ui'), 'Lexie\'s own column');
+    const groups = [...col.querySelectorAll('.bm-group')].map(g => [g.querySelector('.bm-head').textContent.replace(/\s+/g, ' ').trim(),
+      [...g.querySelectorAll('.ref')].map(r => r.textContent)]);
+    eq(groups, [['Forms and origin', ['Genesis 1:1']], ['1 first', ['Matthew 1:1']], ['2 second, with subs', ['John 3:16']]], 'groups, no repeats, no Sirach');
+    eq(col.querySelector('.bm-sub').textContent.replace(/\s+/g, ' ').trim(), '2a sub one', 'sub-heading for the sub-meaning');
+    eq(col.querySelector('.bm-sub a').getAttribute('href'), '#' + 'sense-2-a', 'links to the sub-meaning');
+    ok(art.querySelector('.index-by-book dl'), 'By book list kept');
+  });
+  test('v59: an Apocrypha reference (no BLB page) is plain text, not a chip', () => {
+    const r = [...LexieRender.renderSpans('Sir. 21:16').childNodes].find(n => n.classList && n.classList.contains('ref'));
+    ok(r && r.classList.contains('ref-plain') && r.tagName === 'SPAN' && !r.dataset.pop, 'plain');
+    const m = [...LexieRender.renderSpans('Matthew 7:28').childNodes].find(n => n.classList && n.classList.contains('ref'));
+    ok(m && !m.classList.contains('ref-plain') && m.tagName === 'A', 'a Bible verse is still a chip');
   });
 
   // Real BLB sample: only on this PC (samples/ is gitignored).

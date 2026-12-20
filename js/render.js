@@ -57,7 +57,8 @@
   /** A verse chip: hover or tap shows the verse (NET/KJV); the link itself goes to BLB. */
   function verseChip(text, ref) {
     const url = T.verseUrl(ref);
-    const a = src(url ? 'a' : 'span', 'ref', text);
+    // No BLB page (Apocrypha: Sirach, Wisdom, Maccabees …): plain, quieter text, since it has no link or card.
+    const a = src(url ? 'a' : 'span', url ? 'ref' : 'ref ref-plain', text);
     // "Revelation 20:3, 5, 7": a chip that is only a verse number shows its chapter too (20:5).
     // The "20:" is Lexie's own label, so the paste and the fidelity check are unchanged.
     if (ref && ref.chapter && /^\s*\d{1,3}(?:\s*[–-]\s*\d{1,3})?\s*$/.test(text)) a.prepend(ui('span', 'ref-ch', ref.chapter + ':'));
@@ -432,6 +433,7 @@
   function formsCard(text) {
     const d = document.createElement('details');
     d.className = 'card head';
+    d.id = 'sec-forms'; // By meaning's "Forms and origin" jumps here
     const forms = renderForms(text);
     const n = formRows(text).filter(r => r.kind === 'lemma' || r.kind === 'form').length;
     const sum = document.createElement('summary');
@@ -774,18 +776,113 @@
 
   function renderIndex(sec) {
     const c = card('index', 'Verses in this entry');
+    // Two columns (Luke, 20 Dec 2026): By book (BLB's list, as pasted) and By meaning (Lexie's own, Bible verses only).
+    // On phones a small switch shows one at a time.
+    // Plain elements (not ui()): they hold the pasted list, which the fidelity check must still read.
+    const cols = document.createElement('div');
+    cols.className = 'index-cols';
+    const byBook = document.createElement('div');
+    byBook.className = 'index-col index-by-book';
     const dl = document.createElement('dl');
     let book = null, dd = null;
     for (const l of sec.lines) {
-      if (l.kind === 'title') c.append(src('p', 'index-title', l.text.trim()));
+      if (l.kind === 'title') byBook.append(src('p', 'index-title', l.text.trim()));
       else if (l.kind === 'book') { book = T.bookInfo(l.text.trim()); dl.append(src('dt', '', l.text.trim())); dd = null; }
       else if (l.kind === 'refs') {
         const part = renderIndexRefs(l.text.trim(), book);
         if (!dd) { dd = part; dl.append(dd); } else dd.append(' ', ...part.childNodes);
       }
     }
-    c.append(dl);
+    byBook.append(dl);
+    cols.append(byBook);
+    const byMeaning = indexEntry ? renderByMeaning(indexEntry) : null;
+    if (byMeaning) {
+      const sw = ui('div', 'index-switch', '');
+      sw.setAttribute('data-ui', '');
+      sw.setAttribute('role', 'group');
+      sw.setAttribute('aria-label', 'Show the verses');
+      const show = which => {
+        c.dataset.show = which;
+        for (const b of sw.children) { const on = b.dataset.which === which; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); }
+      };
+      for (const [which, label] of [['book', 'By book'], ['meaning', 'By meaning']]) {
+        const b = ui('button', '', label);
+        b.type = 'button';
+        b.dataset.which = which;
+        b.addEventListener('click', () => show(which));
+        sw.append(b);
+      }
+      c.append(sw);
+      cols.append(byMeaning);
+      show('book');
+    }
+    c.append(cols);
     return c;
+  }
+
+  /** By meaning: the Bible verses each meaning cites, in Thayer's order without repeats, under a header with the
+   *  meaning's number and short summary (as in At a glance) that jumps to it. Sub-meanings get a small sub-heading.
+   *  Verses in the head go first, as "Forms and origin". Lexie's own (data-ui); null when there's nothing to list. */
+  function renderByMeaning(entry) {
+    const refsIn = text => {
+      const seen = new Set(), out = [];
+      for (const sp of T.tokenize(text || '')) {
+        if (sp.type !== 'ref' || !sp.ref || !sp.ref.key || !sp.ref.chapter || !sp.ref.verse) continue;
+        const k = sp.ref.key + ' ' + sp.ref.chapter + ':' + sp.ref.verse;
+        if (!seen.has(k)) { seen.add(k); out.push(sp.ref); }
+      }
+      return out;
+    };
+    const chips = refs => {
+      const p = ui('p', 'bm-refs', '');
+      refs.forEach((r, i) => { if (i) p.append(' '); p.append(verseChip(`${r.book} ${r.chapter}:${r.verse}`, r)); });
+      return p;
+    };
+    const head = (cls, label, text, href, title) => {
+      const h = ui('div', cls, '');
+      const a = ui('a', 'bm-go', '');
+      a.href = href;
+      a.title = title;
+      if (label) a.append(ui('span', 'marker', label), ' ');
+      a.append(ui('span', 'bm-text', text));
+      h.append(a);
+      return h;
+    };
+    const col = ui('div', 'index-col index-by-meaning', '');
+    col.setAttribute('data-ui', '');
+    let any = false;
+    const headSec = entry.sections.find(s => s.type === 'head');
+    const headRefs = refsIn(headSec ? headSec.lines.join('') : '');
+    if (headRefs.length) {
+      const g = ui('section', 'bm-group', '');
+      g.append(head('bm-head', '', 'Forms and origin', '#sec-forms', 'Go to Forms and origin'), chips(headRefs));
+      col.append(g);
+      any = true;
+    }
+    const labelOf = p => p.map((l, i) => (i && /^[A-Z]+$/.test(p[i - 1]) ? '.' : '') + l).join('');
+    const ownText = s => (s.lead || '') + (s.gloss || '') + (s.rest || '') + s.more.join('');
+    for (const top of entry.senses) {
+      const g = ui('section', 'bm-group', '');
+      const p0 = [top.label];
+      g.append(head('bm-head', labelOf(p0), glanceText(top), '#' + senseId(p0), 'Go to meaning ' + labelOf(p0)));
+      let n = 0;
+      const own = refsIn(ownText(top));
+      if (own.length) { g.append(chips(own)); n += own.length; }
+      const walk = (list, path) => {
+        for (const s of list) {
+          const p = path.concat(s.label);
+          const refs = refsIn(ownText(s));
+          if (refs.length) {
+            g.append(head('bm-sub', labelOf(p), glanceText(s), '#' + senseId(p), 'Go to meaning ' + labelOf(p)), chips(refs));
+            n += refs.length;
+          }
+          walk(s.children, p);
+        }
+      };
+      walk(top.children, p0);
+      if (n) { col.append(g); any = true; }
+    }
+    return any ? col : null;
   }
 
   /* ---------- Sections ---------- */
@@ -826,10 +923,12 @@
 
   /** opts.notes / opts.onNote turn on your own notes (only for entries saved on the device). */
   let shownStrongs = null; // the entry on screen: its own forms don't offer "Open …" to the same page
+  let indexEntry = null;    // the entry being drawn, for the verse section's By meaning column
 
   function renderEntry(entry, opts) {
     shownStrongs = entry.strongs || null;
     glanceLemma = entry.lemma || null;
+    indexEntry = entry;
     noteViews = new Map();
     noteCtx = opts && opts.onNote ? {
       rec: Object.assign({ notes: {} }, opts.record || {}, { notes: Object.assign({}, opts.notes || (opts.record && opts.record.notes)) }),
@@ -905,7 +1004,7 @@
 
   // "At a glance" links: open the sense (and any folded parent) before jumping to it.
   document.addEventListener('click', e => {
-    const a = e.target.closest('.glance a');
+    const a = e.target.closest('.glance a, a.bm-go');
     if (!a) return;
     const target = document.getElementById(decodeURIComponent(a.hash.slice(1))); // ids can contain Greek (2α)
     if (!target) return;
