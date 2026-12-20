@@ -10,7 +10,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lexie</title>
 <meta name="description" content="Lexie: a reading companion for old Greek lexicon entries.">
-<script src="js/prefs.js?v=60"></script>
+<script src="js/prefs.js?v=61"></script>
 <style>
   /* ---------- Themes ----------
    * <html data-theme> is set by js/prefs.js before the page is drawn. Automatic = Paper by day,
@@ -842,8 +842,11 @@
   .bm-go { color: var(--ink); text-decoration: none; font-family: var(--serif); }
   .bm-go:hover .bm-text { text-decoration: underline; }
   .bm-head .bm-go { font-weight: 600; }
-  .bm-refs { margin: 0 0 .2rem; line-height: 1.9; }
-  .bm-sub + .bm-refs { margin-left: .9rem; }
+  .bm-books { margin: 0 0 .3rem; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: .15rem .9rem; }
+  .bm-books dt { font-weight: 600; }
+  .bm-books dd { margin: 0; font-variant-numeric: tabular-nums; }
+  .bm-sub + .bm-books { margin-left: .9rem; }
+  .bm-sub { padding-bottom: .15rem; border-bottom: 1px solid var(--line); }
   @media (max-width: 899px) {
     .index-cols { grid-template-columns: minmax(0, 1fr); }
     .index-by-meaning { border-left: 0; padding-left: 0; }
@@ -1249,23 +1252,23 @@
   </dialog>
 </main>
 
-<script src="js/parse.js?v=60"></script>
-<script src="js/greek.js?v=60"></script>
-<script src="js/glossary.js?v=60"></script>
-<script src="js/tokens.js?v=60"></script>
-<script src="js/layout.js?v=60"></script>
-<script src="js/forms.js?v=60"></script>
-<script src="js/meaning.js?v=60"></script>
-<script src="js/verses.js?v=60"></script>
-<script src="js/pop.js?v=60"></script>
-<script src="js/render.js?v=60"></script>
-<script src="js/store.js?v=60"></script>
-<script src="js/library.js?v=60"></script>
-<script src="js/family.js?v=60"></script>
-<script src="js/blb.js?v=60"></script>
-<script src="js/qrcode.js?v=60"></script>
-<script src="js/sync.js?v=60"></script>
-<script src="js/cloud.js?v=60"></script>
-<script src="js/app.js?v=60"></script>
+<script src="js/parse.js?v=61"></script>
+<script src="js/greek.js?v=61"></script>
+<script src="js/glossary.js?v=61"></script>
+<script src="js/tokens.js?v=61"></script>
+<script src="js/layout.js?v=61"></script>
+<script src="js/forms.js?v=61"></script>
+<script src="js/meaning.js?v=61"></script>
+<script src="js/verses.js?v=61"></script>
+<script src="js/pop.js?v=61"></script>
+<script src="js/render.js?v=61"></script>
+<script src="js/store.js?v=61"></script>
+<script src="js/library.js?v=61"></script>
+<script src="js/family.js?v=61"></script>
+<script src="js/blb.js?v=61"></script>
+<script src="js/qrcode.js?v=61"></script>
+<script src="js/sync.js?v=61"></script>
+<script src="js/cloud.js?v=61"></script>
+<script src="js/app.js?v=61"></script>
 </body>
 </html>

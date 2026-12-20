@@ -821,7 +821,8 @@
   }
 
   /** By meaning: the Bible verses each meaning cites, in Thayer's order without repeats, under a header with the
-   *  meaning's number and short summary (as in At a glance) that jumps to it. Sub-meanings get a small sub-heading.
+   *  meaning's number and short summary (as in At a glance) that jumps to it, listed by book in the Bible's order.
+   *  Sub-meanings get a small sub-heading.
    *  Verses in the head go first, as "Forms and origin". Lexie's own (data-ui); null when there's nothing to list. */
   function renderByMeaning(entry) {
     const refsIn = text => {
@@ -833,10 +834,17 @@
       }
       return out;
     };
+    // Like the By book column (Luke, 20 Dec 2026): each book's name, then its verse chips, in the Bible's order.
     const chips = refs => {
-      const p = ui('p', 'bm-refs', '');
-      refs.forEach((r, i) => { if (i) p.append(' '); p.append(verseChip(`${r.book} ${r.chapter}:${r.verse}`, r)); });
-      return p;
+      const sorted = [...refs].sort((a, b) => T.bookOrder(a.key) - T.bookOrder(b.key) || a.chapter - b.chapter || a.verse - b.verse);
+      const dl = ui('dl', 'bm-books', '');
+      let dd = null, key = null;
+      for (const r of sorted) {
+        if (r.key !== key) { key = r.key; dl.append(ui('dt', '', r.book)); dd = ui('dd', '', ''); dl.append(dd); }
+        else dd.append(' ');
+        dd.append(verseChip(`${r.chapter}:${r.verse}`, r));
+      }
+      return dl;
     };
     const head = (cls, label, text, href, title) => {
       const h = ui('div', cls, '');

@@ -66,6 +66,9 @@
   };
 
   function bookInfo(name) { return BOOK_BY_NAME.get(name) || null; }
+  /** A book's place in the Bible's order (Genesis 0 …), by BLB key; Infinity if unknown. */
+  const ORDER = new Map(BOOKS.map((b, i) => [b[0], i]).filter(x => x[0]));
+  function bookOrder(key) { return ORDER.has(key) ? ORDER.get(key) : Infinity; }
 
   /** Split plain text (no refs inside) into greek / term / text spans. */
   /** after: text that follows (not tokenized), so grammar words can see the Greek form after them. */
@@ -162,5 +165,5 @@
     return ref && ref.key ? `https://www.blueletterbible.org/kjv/${ref.key}/${ref.chapter}/${ref.verse}/` : null;
   }
 
-  global.LexieTokens = { tokenize, greekSpans, hasRef, verseUrl, bookInfo, EDITIONS, RE_GREEK };
+  global.LexieTokens = { tokenize, greekSpans, hasRef, verseUrl, bookInfo, bookOrder, EDITIONS, RE_GREEK };
 })(window);

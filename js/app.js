@@ -28,6 +28,7 @@
   const VERSION = 'v' + (new URL(document.currentScript.src).searchParams.get('v') || '?');
   // Newest first. Short, plain words: what changed for the reader.
   const CHANGES = [
+    ['20/12/26', 'v61', 'By meaning lists each meaning’s verses like By book: book name, then its verses, in the Bible’s order; sub-meaning headings are lightly underlined.'],
     ['20/12/26', 'v60', 'Verses in this entry: two columns on a PC, By book and By meaning (each meaning’s Bible verses under its summary, with a link to it); a By book | By meaning switch on phones. Apocrypha references (no link or card) are plain, quieter text.'],
     ['20/12/26', 'v58', 'Related words sit inside At a glance, right under the “Now” short meaning.'],
     ['20/12/26', 'v57', 'Related words moved under At a glance (or where At a glance would be, for an entry with one meaning).'],
