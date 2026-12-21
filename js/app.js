@@ -28,6 +28,7 @@
   const VERSION = 'v' + (new URL(document.currentScript.src).searchParams.get('v') || '?');
   // Newest first. Short, plain words: what changed for the reader.
   const CHANGES = [
+    ['22/12/26', 'v69', 'Adding a word: Ctrl+V now works anywhere on the Add sheet and the start screen, without clicking in the box first. When the browser hasn’t allowed the Paste button to read the clipboard, Lexie says what to do.'],
     ['22/12/26', 'v67', 'The word comes first: At a glance now opens with the Greek word and its most used English word, large, then how to say it. One row under it has the Strong’s number (to Blue Letter Bible), the tick, a count icon (how often it’s used, its other English words and the verse count) and ⚑, with your tags below. The Start button is gone; the Lexie logo takes you home.'],
     ['22/12/26', 'v65', 'On phones, the Fleuron section headings (Parchment and both leathers) stay on one line and centred.'],
     ['20/12/26', 'v64', 'Scroll down an entry and the top bar shows the word you’re reading, its transliteration and its Strong’s number (to Blue Letter Bible), with a menu to switch words. In By meaning, each meaning’s row is lightly highlighted.'],
@@ -391,25 +392,47 @@
   addDlg.addEventListener('close', () => { adding = null; addBox.value = ''; setAddMsg(''); });
   document.addEventListener('lexie-add', ev => startAdd(ev.detail));
 
-  /** Read the clipboard into a box, only on a tap. If the browser says no, say how to paste by hand. */
+  /** Read the clipboard into a box, only on a tap. The browser decides: it may ask first (a small bubble by the address
+   *  bar, easy to miss), or be set to block it. Each case says what to do, and Ctrl+V works without clicking the box. */
+  const byHand = matchMedia('(pointer: fine)').matches ? 'Press Ctrl+V now: it goes straight in.' : 'Hold the box, then tap Paste.';
   async function pasteInto(box, say) {
+    let state = '';
+    try { state = (await navigator.permissions.query({ name: 'clipboard-read' })).state; } catch (_) {} // not in every browser
     try {
       if (!navigator.clipboard || !navigator.clipboard.readText) throw new Error('no clipboard');
+      if (state === 'prompt') say('Your browser is asking to share the clipboard, near the top of the window. Choose Allow.');
       const text = await navigator.clipboard.readText();
       if (!text.trim()) { say('The clipboard is empty. Copy Thayer’s section on Blue Letter Bible first.', 'warn'); return false; }
       box.value = text;
+      box.dispatchEvent(new Event('input'));
       say('');
       return true;
     } catch (_) {
-      say('Lexie can’t read the clipboard here. Press Ctrl+V in the box (on a phone: hold the box, then Paste).', 'warn');
+      say(state === 'denied'
+        ? `Your browser is blocking this button. ${byHand} To unblock it, click the icon to the left of the address, then allow Clipboard.`
+        : `Your browser didn’t share the clipboard. ${byHand}`, 'warn');
       box.focus();
       return false;
     }
   }
+  const sayHome = (text, cls) => { msg.className = 'status' + (cls ? ' ' + cls : ''); msg.textContent = text; };
+  // Ctrl+V anywhere on the Add sheet, or on the start screen, goes into its paste box (no need to click in it first).
+  document.addEventListener('paste', ev => {
+    if (ev.target.closest && ev.target.closest('input, textarea, select, [contenteditable]')) return;
+    const box = addDlg.open ? addBox : !start.hidden && !document.querySelector('dialog[open]') ? paste : null;
+    const text = box && ev.clipboardData ? ev.clipboardData.getData('text/plain') : '';
+    if (!text.trim()) return;
+    ev.preventDefault();
+    box.value = text;
+    box.dispatchEvent(new Event('input'));
+    (box === addBox ? setAddMsg : sayHome)('');
+    (box === addBox ? $('#addShowBtn') : $('#showBtn')).focus();
+  });
   $('#addPasteBtn').addEventListener('click', () => pasteInto(addBox, setAddMsg));
-  addBox.addEventListener('input', () => { if (adding) adding.confirmOther = false; });
+  addBox.addEventListener('input', () => { if (adding) adding.confirmOther = false; setAddMsg(''); });
+  paste.addEventListener('input', () => { if (msg.classList.contains('warn')) sayHome(''); });
   // Home's "Add a new entry" box has a Paste button too.
-  $('#homePasteBtn').addEventListener('click', () => pasteInto(paste, (text, cls) => { msg.className = 'status' + (cls ? ' ' + cls : ''); msg.textContent = text; }));
+  $('#homePasteBtn').addEventListener('click', () => pasteInto(paste, sayHome));
   $('#addBlbBtn').addEventListener('click', () => { if (adding) openBlbFor(adding); });
   $('#addShowBtn').addEventListener('click', () => {
     const raw = addBox.value;
