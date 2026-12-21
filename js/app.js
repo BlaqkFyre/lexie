@@ -28,6 +28,8 @@
   const VERSION = 'v' + (new URL(document.currentScript.src).searchParams.get('v') || '?');
   // Newest first. Short, plain words: what changed for the reader.
   const CHANGES = [
+    ['22/12/26', 'v67', 'The word comes first: At a glance now opens with the Greek word and its most used English word, large, then how to say it. One row under it has the Strong’s number (to Blue Letter Bible), the tick, a count icon (how often it’s used, its other English words and the verse count) and ⚑, with your tags below. The Start button is gone; the Lexie logo takes you home.'],
+    ['22/12/26', 'v65', 'On phones, the Fleuron section headings (Parchment and both leathers) stay on one line and centred.'],
     ['20/12/26', 'v64', 'Scroll down an entry and the top bar shows the word you’re reading, its transliteration and its Strong’s number (to Blue Letter Bible), with a menu to switch words. In By meaning, each meaning’s row is lightly highlighted.'],
     ['20/12/26', 'v62', 'By meaning: a space after each meaning’s verses, and each meaning and sub-meaning folds (tap its heading row; its name still jumps to it).'],
     ['20/12/26', 'v61', 'By meaning lists each meaning’s verses like By book: book name, then its verses, in the Bible’s order; sub-meaning headings are lightly underlined.'],
@@ -179,7 +181,7 @@
 
     const fid = LexieRender.checkFidelity(art, raw);
     const sameAsPaste = LexieParse.rebuild(entry) === raw;
-    // All well: a small green tick on the headword row, after the Strong's number (hover or tap explains it).
+    // All well: a small green tick after the Strong's number (hover or tap explains it).
     // A problem still shows in full above the entry.
     const ok = fid.ok && sameAsPaste;
     status.replaceChildren();
@@ -191,17 +193,20 @@
     if (!saved && saveError) status.append((ok ? '' : ' ') + '(Couldn’t save: this device’s storage is full.)');
     status.hidden = !status.textContent;
     const head = art.querySelector('.entry-title');
-    const after = head && (head.querySelector(':scope > .badge') || head.querySelector(':scope > .lemma'));
-    if ((ok || saved) && after) after.after(...statusTick(saved, !ok));
+    // The row under the word: G-number, tick, how often it's used, ⚑ last; your tags on the line below it (Luke, 22 Dec 2026).
+    const row = head && head.querySelector(':scope > .entry-facts');
+    if ((ok || saved) && row) {
+      const [tick, why] = statusTick(saved, !ok), badge = row.querySelector(':scope > .badge');
+      if (badge) badge.after(tick); else row.prepend(tick);
+      row.after(why);
+    }
     // Related words: inside At a glance, under the “Now” line (Luke, 20 Dec 2026); see LexieRender.placeRelated.
     // Lexie's own, added after the fidelity check; filled in once the word list loads.
     if (entry.lemma) LexieRender.placeRelated(art, relatedLine(raw, entry));
     if (saved && head) {
       // Remember it was opened (for "Recently opened"), and whether every word was shown (the tick on Home).
       try { Store.markOpened(saved.id, ok); } catch (_) {}
-      // ⚑ after the tick, and your tags under the headword (Lexie's own, added after the fidelity check).
-      const tick = head.querySelector(':scope > .status-tick') || after;
-      if (tick) tick.after(flagButton(saved.id));
+      if (row) row.append(flagButton(saved.id));
       head.append(entryTags(saved.id));
     }
 
@@ -1466,7 +1471,6 @@
     if (!result.hidden || !libSec.hidden) goStart();
     else window.scrollTo(0, 0);
   });
-  $('#newBtn').addEventListener('click', goStart);
   $('#libStartBtn').addEventListener('click', goStart);
   $('#savedFilter').addEventListener('input', renderStart);
   $('#savedSort').addEventListener('change', ev => { P.set('sort', ev.target.value); renderStart(); });

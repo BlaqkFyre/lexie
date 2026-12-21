@@ -10,7 +10,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lexie</title>
 <meta name="description" content="Lexie: a reading companion for old Greek lexicon entries.">
-<script src="js/prefs.js?v=64"></script>
+<script src="js/prefs.js?v=67"></script>
 <style>
   /* ---------- Themes ----------
    * <html data-theme> is set by js/prefs.js before the page is drawn. Automatic = Paper by day,
@@ -196,7 +196,7 @@
 
   .toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; }
   .tabs { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
-  .tabs button { border: 0; padding: .4rem .8rem; background: var(--card); color: var(--muted); }
+  .tabs button { border: 0; padding: .25rem .65rem; font-size: .85rem; background: var(--card); color: var(--muted); }
   .tabs button[aria-selected="true"] { background: var(--accent-soft); color: var(--ink); font-weight: 600; }
   .wide-only { display: none; }
   @media (min-width: 1000px) { .wide-only { display: inline-block; } }
@@ -217,10 +217,15 @@
     white-space: pre-wrap; word-wrap: break-word; font-family: var(--serif); font-size: 1rem; line-height: 1.6; }
 
   /* Entry */
-  .entry-title { display: flex; align-items: center; gap: .7rem; flex-wrap: wrap; margin-bottom: .2rem; }
-  .lemma { margin: 0; font-family: var(--serif); font-size: 2.5rem; line-height: 1.05; }
+  /* The word first, at the top of At a glance (v66): Greek, then its most used English word, like a title page.
+     --len is the word's length, so a long word still fits one line on a phone. */
+  .entry-title { text-align: center; margin: .2rem 0 1.1rem; }
+  .card.glance { border: 1.5px solid color-mix(in srgb, var(--accent) 65%, var(--line)); }
+  .lemma { margin: 0; font-family: var(--serif); font-size: min(3.6rem, calc(150vw / var(--len, 10))); line-height: 1.15; }
+  .lemma-en { margin: .35rem 0 0; font-family: var(--serif); font-size: min(2.5rem, calc(140vw / var(--len, 10))); line-height: 1.15; font-weight: 600; color: var(--accent); }
   .badge { font-size: .8rem; padding: .1rem .5rem; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-weight: 600; }
-  .strongs-line { margin: 0 0 .6rem; color: var(--muted); font-size: .8rem; }
+  /* The paste's "STRONGS G…:" line: in the page for the fidelity check, out of sight (the badge shows the number) */
+  .strongs-line { display: none; }
 
   .card { background: var(--card-bg); border: 1px solid var(--line); border-radius: 10px; padding: .8rem 1rem; margin-bottom: .8rem; }
   .card-title { margin: 0 0 .5rem; font-size: .75rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
@@ -255,6 +260,12 @@
     background: rgba(0,0,0,.45); }
   .drop-hint span { background: var(--card); color: var(--ink); padding: 1rem 1.4rem; border-radius: 12px; border: 2px dashed var(--accent); font-weight: 600; }
   .toolbar-right { display: inline-flex; gap: .5rem; align-items: center; }
+  @media (max-width: 599px) {
+    .toolbar { flex-wrap: nowrap; }
+    .toolbar .tabs { flex: none; }
+    .toolbar-right { min-width: 0; }
+    .toolbar .word-menu { width: 100%; max-width: 10.5rem; font-size: .9rem; }
+  }
   .word-menu { max-width: 16rem; padding: .4rem .5rem; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); font: inherit; }
 
   /* Saved words */
@@ -313,10 +324,6 @@
   @media (max-width: 520px) { .use-word { display: none; } }
   .glance-note { flex-basis: 100%; }
   /* At a glance · teleō, and the word on the Now line */
-  .glance-translit { font-family: var(--serif); font-style: italic; text-transform: none; font-variant: normal; letter-spacing: 0; font-weight: 400; font-size: 1.05em; }
-  .choose-word { font-family: var(--serif); font-weight: 600; }
-  .choose-translit { font-family: var(--serif); color: var(--muted); }
-  .choose-sep { color: var(--muted); }
   /* ✎ on each At a glance line: the same note as the ✎ on the meaning's band */
   .glance-pencil { flex: none; border: 1px solid transparent; border-radius: 999px; background: none; color: var(--muted); font: inherit;
     font-family: var(--sans); font-size: .8rem; line-height: 1.3; padding: 0 .4rem; cursor: pointer; }
@@ -435,8 +442,9 @@
     color: var(--tag); cursor: pointer; margin: 0 .2rem .3rem 0; }
   .sugg:hover { border-color: var(--tag); }
   .sugg.new { border-style: dashed; font-weight: 600; }
-  .entry-tags { flex-basis: 100%; margin: .15rem 0 0; }
-  .entry-title .tagbox { flex-basis: 100%; }
+  .entry-tags { margin: 1.1rem 0 0; }
+  .entry-tags .tags { justify-content: center; }
+  .entry-title .tagbox { text-align: left; }
   .flag-btn { font: inherit; font-family: var(--sans); font-size: .8rem; border: 1px solid var(--line); border-radius: 999px; background: none;
     color: var(--muted); padding: 0 .55rem; min-height: 1.6rem; cursor: pointer; position: relative; top: .12rem; }
   .flag-btn:hover { color: var(--warn); border-color: var(--warn); }
@@ -508,21 +516,26 @@
   .card > .sec-head .sec-chev { order: 9; margin-left: 0; font-family: var(--sans); font-size: .82rem; color: var(--accent); font-weight: 600; white-space: nowrap; }
   /* B Fleuron: the name centred between two rules, with ornaments */
   [data-head="fleuron"] .card > .sec-head { justify-content: center; }
-  [data-head="fleuron"] .card > .sec-head::before { content: ""; order: 0; flex: 0 1 9rem; height: 1px; background: var(--line); }
-  [data-head="fleuron"] .card > .sec-head::after { flex: 0 1 9rem; }
-  [data-head="fleuron"] .card > .sec-head .sec-name { order: 1; }
+  [data-head="fleuron"] .card > .sec-head::before { content: ""; order: 0; flex: 1 1 .6rem; max-width: 9rem; height: 1px; background: var(--line); }
+  [data-head="fleuron"] .card > .sec-head::after { flex: 1 1 .6rem; max-width: 9rem; }
+  /* The rules only take the room the name leaves, so it stays on one line on a phone; if it still wraps, its lines are centred (Luke, 22 Dec 2026) */
+  [data-head="fleuron"] .card > .sec-head .sec-name { order: 1; text-align: center; }
   [data-head="fleuron"] .card > .sec-head .sec-name::before { content: var(--orn) "\00a0\00a0"; font-size: .72em; vertical-align: .12em; }
   [data-head="fleuron"] .card > .sec-head .sec-name::after { content: "\00a0\00a0" var(--orn); font-size: .72em; vertical-align: .12em; }
   [data-head="fleuron"] .card > .sec-head .forms-count { position: absolute; left: 0; }
   [data-head="fleuron"] .card > .sec-head .sec-chev { position: absolute; right: 0; }
-  @media (max-width: 700px) { [data-head="fleuron"] .card > .sec-head .forms-count { display: none; } }
+  @media (max-width: 700px) {
+    [data-head="fleuron"] .card > .sec-head .forms-count { display: none; }
+    /* A folding section's name keeps clear of Show ▸ on both sides, so it stays centred */
+    [data-head="fleuron"] .card > .sec-head:has(.sec-chev) { padding: 0 3.7rem; }
+    [data-head="fleuron"] .card > .sec-head:has(.sec-chev)::before, [data-head="fleuron"] .card > .sec-head:has(.sec-chev)::after { display: none; }
+  }
   /* C Ribbon: the name on a ribbon hanging from the card's top edge, like a bookmark */
   [data-head="ribbon"] .card > .sec-head { margin-top: -.8rem; }
   [data-head="ribbon"] .card > .sec-head .sec-name { background: var(--ribbon, var(--accent)); color: var(--ribbonink, var(--card)); font-family: var(--sans);
     font-variant: normal; text-transform: uppercase; font-size: .7rem; letter-spacing: .09em; padding: .42rem .72rem .46rem; border-radius: 0 0 7px 7px;
     box-shadow: 0 2px 4px rgba(0, 0, 0, .18); }
   [data-head="ribbon"] .card > .sec-head::after { background: none; }
-  [data-head="ribbon"] .card > .sec-head .glance-translit { color: inherit; }
   /* Green leather: section headings in gold leaf (pale gold catching the light, down to dark bronze), not flat yellow */
   [data-theme="green"] .card > .sec-head .sec-name { background-image: var(--gold-leaf); -webkit-background-clip: text; background-clip: text;
     color: transparent; }
@@ -596,19 +609,28 @@
   .status-tick path { stroke: var(--card); }
   .status-tick:hover svg, .status-tick[aria-expanded="true"] svg { transform: scale(1.1); }
   .status-tick:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 999px; }
-  /* Headword row: badge and tick centred on the word, nudged a touch toward the lowercase letters' middle */
-  .entry-title .badge, .entry-title .status-tick { position: relative; top: .12rem; }
-  .status-why { flex-basis: 100%; margin: 0; font-family: var(--sans); font-size: .8rem; color: var(--muted); }
-  /* Header: the headword in large plain type, like a dictionary; tap it for its word card */
+  .status-why { margin: .4rem 0 0; font-family: var(--sans); font-size: .8rem; color: var(--muted); }
   .lemma { font-weight: 500; }
   .entry-title .lemma-gk { font-size: inherit; padding: 0; color: var(--ink); text-decoration-color: transparent; }
   .entry-title .lemma-gk:hover, .entry-title .lemma-gk[aria-expanded="true"] { background: none; text-decoration-color: var(--greek-line); }
-  .lemma-say { flex-basis: 100%; margin: 0; color: var(--ink); }
+  .lemma-say { margin: .75rem 0 0; color: var(--ink); font-size: 1.1rem; }
   .lemma-say i { font-family: var(--serif); font-size: 1.06rem; }
-  .lemma-say .say-label { color: var(--muted); margin: 0 .25rem 0 .1rem; }
+  .lemma-say .say-label { color: var(--muted); margin: 0 .25rem 0 .1rem; font-size: .9rem; }
   .lemma-say b { font-weight: 600; letter-spacing: .02em; }
-  .entry-facts { flex-basis: 100%; margin: .1rem 0 0; color: var(--muted); font-size: .88rem; }
-  .entry-facts a { color: var(--accent); font-weight: 600; }
+  /* One row: G-number, tick, how often it's used, ⚑ */
+  .entry-facts { display: flex; align-items: center; justify-content: center; gap: .55rem; margin: 1.1rem 0 0; }
+  .entry-facts a.badge { text-decoration: none; }
+  .entry-facts a.badge:hover { text-decoration: underline; }
+  .badge-out { opacity: .75; }
+  .count-btn { display: inline-flex; padding: .2rem; margin: 0; border: 0; border-radius: 6px; background: none; color: var(--accent); cursor: pointer; }
+  .count-btn svg { width: 1.25rem; height: 1.25rem; stroke: currentColor; }
+  .count-btn:hover, .count-btn[aria-expanded="true"] { background: var(--accent-soft); }
+  .count-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .pop-counts { list-style: none; margin: .4rem 0 .6rem; padding: 0; display: grid; gap: .2rem; }
+  .pop-counts li { display: grid; grid-template-columns: minmax(6.5rem, auto) minmax(3rem, 1fr) 3rem; gap: .6rem; align-items: center; }
+  .pop-count-word { font-family: var(--serif); }
+  .pop-count-bar { height: .45rem; border-radius: 999px; background: linear-gradient(var(--accent), var(--accent)) no-repeat 0 0 / calc(var(--share) * 100%) 100%, var(--accent-soft); }
+  .pop-count-n { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
   /* Related words (step 14b): one line under the headword; Show ▸ opens the full list under it */
   .related { flex-basis: 100%; margin: 0 0 1rem; padding: 0 .3rem; }
   .glance .related { margin: .1rem 0 .4rem; padding: 0; }
@@ -997,7 +1019,8 @@
     main { padding: .7rem; }
     .bar-inner { padding: .6rem .7rem; }
     .card { padding: .7rem; }
-    .lemma { font-size: 2.1rem; }
+    .lemma { font-size: min(3rem, calc(150vw / var(--len, 10))); }
+    .lemma-en { font-size: min(2.1rem, calc(140vw / var(--len, 10))); }
     .index dl { grid-template-columns: 1fr; }
     .index dd { margin-bottom: .3rem; }
   }
@@ -1171,7 +1194,6 @@
       <span class="toolbar-right">
         <label class="sr-only" for="wordMenu">Switch to another saved word</label>
         <select id="wordMenu" class="word-menu"></select>
-        <button id="newBtn" class="btn">⌂ Start</button>
       </span>
     </div>
     <p id="status" class="status"></p>
@@ -1274,7 +1296,7 @@
 
       <h4>Credits</h4>
       <ul>
-        <li><b>Word forms and grammar descriptions:</b> <a href="https://www.stepbible.org" target="_blank" rel="noopener">STEPBible.org</a> data (TAGNT, TEGMC), based on work at Tyndale House Cambridge, CC BY 4.0, from <a href="https://STEPBible.github.io/STEPBible-Data" target="_blank" rel="noopener">STEPBible-Data</a>.</li>
+        <li><b>Word forms, grammar descriptions and how often each English word is used:</b> <a href="https://www.stepbible.org" target="_blank" rel="noopener">STEPBible.org</a> data (TAGNT, TEGMC), based on work at Tyndale House Cambridge, CC BY 4.0, from <a href="https://STEPBible.github.io/STEPBible-Data" target="_blank" rel="noopener">STEPBible-Data</a>.</li>
         <li><b>Grammar explanations</b> checked against the <a href="https://ugg.readthedocs.io/" target="_blank" rel="noopener">unfoldingWord Greek Grammar</a> (CC BY-SA 4.0), H. W. Smyth's <i>Greek Grammar</i> (1920), and the abbreviations list in Thayer's lexicon (1889). Each card names its sources.</li>
         <li><b>Transliteration and pronunciation</b> are made by rules from the Greek letters (marked “auto”).</li>
         <li><b>Verse text (NET):</b> Scripture quoted by permission. Quotations designated (<a href="http://netbible.org" target="_blank" rel="noopener">NET</a>) are from the NET Bible® copyright ©1996, 2019 by Biblical Studies Press, L.L.C. <a href="http://netbible.com" target="_blank" rel="noopener">netbible.com</a> All rights reserved. Fetched from labs.bible.org when you open a verse.</li>
@@ -1287,23 +1309,24 @@
   </dialog>
 </main>
 
-<script src="js/parse.js?v=64"></script>
-<script src="js/greek.js?v=64"></script>
-<script src="js/glossary.js?v=64"></script>
-<script src="js/tokens.js?v=64"></script>
-<script src="js/layout.js?v=64"></script>
-<script src="js/forms.js?v=64"></script>
-<script src="js/meaning.js?v=64"></script>
-<script src="js/verses.js?v=64"></script>
-<script src="js/pop.js?v=64"></script>
-<script src="js/render.js?v=64"></script>
-<script src="js/store.js?v=64"></script>
-<script src="js/library.js?v=64"></script>
-<script src="js/family.js?v=64"></script>
-<script src="js/blb.js?v=64"></script>
-<script src="js/qrcode.js?v=64"></script>
-<script src="js/sync.js?v=64"></script>
-<script src="js/cloud.js?v=64"></script>
-<script src="js/app.js?v=64"></script>
+<script src="js/parse.js?v=67"></script>
+<script src="js/greek.js?v=67"></script>
+<script src="js/glossary.js?v=67"></script>
+<script src="js/tokens.js?v=67"></script>
+<script src="js/layout.js?v=67"></script>
+<script src="js/forms.js?v=67"></script>
+<script src="js/english.js?v=67"></script>
+<script src="js/meaning.js?v=67"></script>
+<script src="js/verses.js?v=67"></script>
+<script src="js/pop.js?v=67"></script>
+<script src="js/render.js?v=67"></script>
+<script src="js/store.js?v=67"></script>
+<script src="js/library.js?v=67"></script>
+<script src="js/family.js?v=67"></script>
+<script src="js/blb.js?v=67"></script>
+<script src="js/qrcode.js?v=67"></script>
+<script src="js/sync.js?v=67"></script>
+<script src="js/cloud.js?v=67"></script>
+<script src="js/app.js?v=67"></script>
 </body>
 </html>

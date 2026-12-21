@@ -20,22 +20,23 @@
 <ul id="list"></ul>
 <div id="sandbox"></div>
 
-<script src="js/prefs.js?v=64"></script>
-<script src="js/parse.js?v=64"></script>
-<script src="js/greek.js?v=64"></script>
-<script src="js/glossary.js?v=64"></script>
-<script src="js/tokens.js?v=64"></script>
-<script src="js/layout.js?v=64"></script>
-<script src="js/forms.js?v=64"></script>
-<script src="js/meaning.js?v=64"></script>
-<script src="js/verses.js?v=64"></script>
-<script src="js/pop.js?v=64"></script>
-<script src="js/render.js?v=64"></script>
-<script src="js/store.js?v=64"></script>
-<script src="js/library.js?v=64"></script>
-<script src="js/family.js?v=64"></script>
-<script src="js/blb.js?v=64"></script>
-<script src="js/sync.js?v=64"></script>
+<script src="js/prefs.js?v=67"></script>
+<script src="js/parse.js?v=67"></script>
+<script src="js/greek.js?v=67"></script>
+<script src="js/glossary.js?v=67"></script>
+<script src="js/tokens.js?v=67"></script>
+<script src="js/layout.js?v=67"></script>
+<script src="js/forms.js?v=67"></script>
+<script src="js/english.js?v=67"></script>
+<script src="js/meaning.js?v=67"></script>
+<script src="js/verses.js?v=67"></script>
+<script src="js/pop.js?v=67"></script>
+<script src="js/render.js?v=67"></script>
+<script src="js/store.js?v=67"></script>
+<script src="js/library.js?v=67"></script>
+<script src="js/family.js?v=67"></script>
+<script src="js/blb.js?v=67"></script>
+<script src="js/sync.js?v=67"></script>
 <script>
 (async function () {
   'use strict';
@@ -585,13 +586,47 @@
     eq(LexieStore.shortDate(new Date(2027, 0, 5).getTime()), '05/01/27', '5 Jan 2027');
     eq(LexieStore.shortDate('not a date'), '', 'bad input');
   });
-  test('header: headword, then G-number, then the transliteration and pronunciation on their own line', () => {
+  test('v66: the word first, inside At a glance: Greek, English, how to say it, then one row', () => {
     const art = renderEntry(parseEntry(BASIC));
-    const kids = [...art.querySelector('.entry-title').children].map(c => c.className);
-    eq(kids.slice(0, 3), ['lemma', 'badge', 'lemma-say'], 'order');
+    ok(art.firstElementChild.classList.contains('glance'), 'At a glance opens the entry');
+    eq([...art.querySelector('.glance > .entry-title').children].map(c => c.className), ['lemma', 'lemma-en', 'lemma-say', 'entry-facts'], 'order');
+    eq([...art.querySelector('.entry-facts').children].map(c => c.className), ['badge', 'count-btn'], 'the row (the app adds the tick and the flag)');
+    ok(art.querySelector('.strongs-line').textContent.includes('STRONGS G0000'), 'the STRONGS line is still in the page');
     const say = art.querySelector('.lemma-say');
     ok(say.querySelector('i').textContent === LexieGreek.transliterate('λόγος') && say.querySelector('b').textContent, 'transliteration and respelling');
     ok(checkFidelity(art, parseEntry(BASIC).raw).ok, 'fidelity');
+  });
+
+  test('v66: an entry with one meaning, or none, also opens with the word', () => {
+    for (const raw of ['STRONGS G5056:\nτέλος, -ους, τό; a test head;\n1. an end: Romans 10:4.\n', 'STRONGS G5056:\nτέλος, -ους, τό; only a head.\n']) {
+      const art = renderEntry(parseEntry(raw));
+      ok(art.querySelector('.glance .lemma').textContent === 'τέλος' && checkFidelity(art, raw).ok, raw.slice(0, 40));
+    }
+  });
+  await atest('v66: the most used English word, counted from STEP', async () => {
+    const e = await LexieEnglish.get('G5485');
+    eq([e.word, e.count, e.total], ['grace', 131, 155], 'χάρις');
+    eq((await LexieEnglish.get('G0602')).word, 'revelation', 'leading zeros');
+    eq((await LexieEnglish.get('G1492')).list.slice(0, 2).map(x => x[0]), ['see', 'know'], 'οἶδα is counted with G1492, as in Strong\'s');
+    eq(await LexieEnglish.get('G0000'), null, 'not a word');
+    const art = renderEntry(parseEntry('STRONGS G5056:\nτέλος, -ους, τό; a test head;\n1. an end: Romans 10:4.\n'));
+    document.getElementById('sandbox').replaceChildren(art);
+    await new Promise(r => setTimeout(r, 50));
+    eq(art.querySelector('.lemma-en').textContent, 'end', 'shown under the Greek');
+    const none = renderEntry(parseEntry(BASIC));
+    await new Promise(r => setTimeout(r, 50));
+    ok(!none.querySelector('.lemma-en'), 'no empty line when STEP has no word for it');
+  });
+  await atest('v66: the count icon opens how often it\'s used and the verse count', async () => {
+    await pageReady();
+    const raw = 'STRONGS G5056:\nτέλος, -ους, τό; a test head;\n1. an end: Romans 10:4.\nBLB Scripture Index of Thayer\'s\nRomans\n6:21; 10:4\n';
+    await LexieEnglish.load();
+    const pop = openCard(renderEntry(parseEntry(raw)).querySelector('.count-btn'));
+    const t = pop.textContent.replace(/\s+/g, ' ');
+    ok(/Used 42 times in the New Testament/.test(t) && /end33/.test(t) && /2 verse references in this entry/.test(t), t);
+    const nums = [...pop.querySelectorAll('.pop-count-n')].reduce((a, x) => a + Number(x.textContent), 0);
+    eq(nums, 42, 'the counts add up, with "other"');
+    LexiePop.hide();
   });
 
   test('forms: the card folds, with a count of forms', () => {
@@ -604,7 +639,7 @@
   test('at a glance: one link per sense, each pointing at its card', () => {
     const art = renderEntry(parseEntry(BASIC));
     document.getElementById('sandbox').replaceChildren(art);
-    const links = [...art.querySelectorAll('.glance a')];
+    const links = [...art.querySelectorAll('.glance-list a')];
     eq(links.map(a => a.querySelector('.marker').textContent), ['1', '2', '2α', '2β', '3'], 'markers');
     ok(links.every(a => document.getElementById(decodeURIComponent(a.hash.slice(1)))), 'every link has a target');
   });
@@ -1075,11 +1110,12 @@
     document.getElementById('sandbox').replaceChildren(art);
     return art;
   };
-  test('13f: At a glance heading and the Now line show the transliteration', () => {
+  test('v66: the word stays at the top when the short meaning changes, and the Now line doesn\'t repeat it', () => {
     const art = savedBasic();
-    ok(art.querySelector('.glance .card-title').textContent.includes('· logos'), 'heading: ' + art.querySelector('.glance .card-title').textContent);
-    const now = art.querySelector('.choose-now');
-    ok(now.querySelector('.choose-word').textContent === 'λόγος' && now.querySelector('.choose-translit').textContent === 'logos', 'Now line: ' + now.textContent);
+    ok(!art.querySelector('.choose-now').textContent.includes('λόγος'), 'Now line: ' + art.querySelector('.choose-now').textContent);
+    const title = art.querySelector('.entry-title');
+    art.querySelectorAll('.glance-list .use')[1].click();
+    ok(art.querySelector('.glance > .sec-head').nextElementSibling === title, 'same header, still first');
     ok(checkFidelity(art, BASIC).ok, 'fidelity');
   });
   test('13f: BLB lexicon address from STEP\'s Strong\'s numbers', () => {
@@ -1359,7 +1395,7 @@
     test('G5055: header facts', () => {
       const art = renderEntry(parseEntry(sample));
       const f = art.querySelector('.entry-facts');
-      ok(f && /3 meanings/.test(f.textContent), 'meaning count');
+      ok(Number(f.querySelector('.count-btn').dataset.verses) > 20, 'verse count for the count icon');
       ok(f.querySelector('a').href.endsWith('/lexicon/g5055/kjv/tr/0-1/'), 'BLB lexicon link');
     });
     test('G5055: grammar and abbreviation pills found', () => {

@@ -458,7 +458,6 @@
   // Set by renderEntry for saved entries: { rec, notes, onNote(key, text) -> notes, onPick(pick) -> record }.
   let noteCtx = null;
   let glanceSenses = null;
-  let glanceLemma = null; // the entry's dictionary form, for "At a glance · teleō"
   // Every place a note shows (the band's box), by key, so a save in At a glance updates the band and back.
   let noteViews = new Map();
   const refreshNote = key => (noteViews.get(key) || []).forEach(v => v());
@@ -473,19 +472,21 @@
   function refreshGlance() {
     const old = document.querySelector('.card.glance');
     if (!old || !glanceSenses) return;
-    const rel = old.querySelector('.related'); // the Related words line moves into the new card
+    // The word at the top (with its tick, flag and tags) and the Related words line move into the new card.
+    const rel = old.querySelector('.related'), title = old.querySelector(':scope > .entry-title');
     const neu = renderGlance(glanceSenses);
     old.replaceWith(neu);
+    if (title) neu.querySelector(':scope > .sec-head').after(title);
     if (rel) placeRelated(neu.closest('.entry') || neu.parentElement, rel);
   }
 
   /** Where the Related words line goes (Luke, 20 Dec 2026): inside At a glance, under the “Now” line; without a
-   *  short-meaning box, under At a glance's heading; an entry without At a glance: before its first section. */
+   *  short-meaning box, under the word at the top. */
   function placeRelated(art, rel) {
     const glance = art.querySelector(':scope > .card.glance');
     const choose = glance && glance.querySelector(':scope > .choose');
     if (choose) choose.append(rel);
-    else if (glance) { const h = glance.querySelector(':scope > .sec-head'); if (h) h.after(rel); else glance.prepend(rel); }
+    else if (glance) { const h = glance.querySelector(':scope > .entry-title') || glance.querySelector(':scope > .sec-head'); if (h) h.after(rel); else glance.prepend(rel); }
     else { const first = art.querySelector(':scope > .card'); if (first) first.before(rel); else art.append(rel); }
   }
 
@@ -598,8 +599,6 @@
     box.append(seg);
     const now = ui('span', 'choose-now', '');
     now.append(ui('b', '', 'Now'));
-    const lemma = rec.lemma || glanceLemma;
-    if (lemma) now.append(ui('span', 'choose-word', lemma), ' ', ui('i', 'choose-translit', G.info(lemma).translit), ui('span', 'choose-sep', ' · '));
     now.append(eff.text || 'No short meaning found yet');
     if (eff.source) now.append(ui('small', 'choose-src', ' · ' + M.LABELS[eff.source]));
     box.append(now);
@@ -610,7 +609,6 @@
     glanceSenses = senses;
     const c = card('glance', 'At a glance');
     c.setAttribute('data-ui', '');
-    if (glanceLemma) c.querySelector('.sec-name').append(ui('span', 'glance-translit', ' · ' + G.info(glanceLemma).translit));
     const ctx = noteCtx;
     const chooser = ctx && ctx.rec.raw ? meaningChooser(ctx) : null; // needs the saved record
     if (chooser) c.append(chooser.box);
@@ -676,7 +674,7 @@
       }
     };
     walk(senses, []);
-    c.append(ol);
+    if (ol.childNodes.length) c.append(ol);
     return c;
   }
 
@@ -934,12 +932,77 @@
   }
 
   /** opts.notes / opts.onNote turn on your own notes (only for entries saved on the device). */
+  const COUNT = '<svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M3.5 16.5 V10.5 M8 16.5 V3.5 M12.5 16.5 V7.5 M17 16.5 V12.5" fill="none" stroke-width="2.4" stroke-linecap="round"/></svg>';
+
+  /** The top of At a glance (Luke, 22 Dec 2026): the Greek word and its most used English word, large and centred; how to
+   *  say it; then one row: Strong's number (to BLB), the tick, how often it's used, ⚑. The app adds the tick, ⚑ and the
+   *  tags below. All Lexie's own (data-ui): the paste's "STRONGS …" line stays in the page, out of sight. */
+  function entryTitle(entry) {
+    const title = document.createElement('header');
+    title.className = 'entry-title';
+    title.setAttribute('data-ui', '');
+    const h = document.createElement('h2');
+    h.className = 'lemma';
+    if (entry.lemma) {
+      h.style.setProperty('--len', entry.lemma.normalize('NFC').length); // long words get smaller on a phone
+      const b = src('button', 'gk lemma-gk', entry.lemma);
+      b.type = 'button';
+      b.dataset.pop = 'greek';
+      h.append(b);
+    } else h.textContent = 'Lexicon entry';
+    title.append(h);
+    const isNt = /^G\d+$/.test(entry.strongs || '') && !!global.LexieEnglish;
+    const en = isNt ? ui('p', 'lemma-en', '\u00a0') : null; // keeps its place while the list loads
+    if (en) title.append(en);
+    if (entry.lemma) {
+      const g = G.info(entry.lemma);
+      const say = document.createElement('p');
+      say.className = 'lemma-say';
+      const modern = pref('say') === 'modern' && g.modern;
+      say.append(ui('i', '', g.translit), ui('span', 'say-label', ' · say'), ui('b', '', modern ? g.modern : g.erasmian));
+      title.append(say);
+    }
+    const facts = ui('div', 'entry-facts', '');
+    if (entry.strongs) {
+      const url = blbLexiconUrl(entry.strongs);
+      const badge = src(url ? 'a' : 'span', 'badge', entry.strongs);
+      if (url) {
+        badge.href = url;
+        badge.target = '_blank';
+        badge.rel = 'noopener';
+        badge.title = 'Open ' + (entry.lemma || 'this word') + ' on Blue Letter Bible';
+        badge.append(ui('span', 'badge-out', ' ↗'));
+      }
+      facts.append(badge);
+    }
+    const index = entry.sections.find(s => s.type === 'index');
+    const verses = index ? index.lines.filter(l => l.kind === 'refs').reduce((a, l) => a + (l.text.match(/\d+:\d+/g) || []).length, 0) : 0;
+    if (isNt || verses) {
+      const c = ui('button', 'count-btn', '');
+      c.type = 'button';
+      c.innerHTML = COUNT; // Lexie's own fixed SVG
+      c.dataset.pop = 'count';
+      c.dataset.strongs = entry.strongs || '';
+      c.dataset.verses = verses;
+      c.setAttribute('aria-label', 'How often this word is used, and its other English words');
+      facts.append(c);
+      if (isNt) {
+        LexieEnglish.get(entry.strongs).then(e => {
+          if (e) { en.textContent = e.word; en.style.setProperty('--len', Math.max(...e.word.split(' ').map(w => w.length))); return; }
+          en.remove();
+          if (!verses) c.remove();
+        }).catch(() => { en.remove(); if (!verses) c.remove(); });
+      }
+    }
+    title.append(facts);
+    return title;
+  }
+
   let shownStrongs = null; // the entry on screen: its own forms don't offer "Open …" to the same page
   let indexEntry = null;    // the entry being drawn, for the verse section's By meaning column
 
   function renderEntry(entry, opts) {
     shownStrongs = entry.strongs || null;
-    glanceLemma = entry.lemma || null;
     indexEntry = entry;
     noteViews = new Map();
     noteCtx = opts && opts.onNote ? {
@@ -950,60 +1013,14 @@
     } : null;
     const art = document.createElement('article');
     art.className = 'entry';
-    const title = document.createElement('header');
-    title.className = 'entry-title';
-    title.setAttribute('data-ui', '');
-    const h = document.createElement('h2');
-    h.className = 'lemma';
-    if (entry.lemma) {
-      const b = src('button', 'gk lemma-gk', entry.lemma);
-      b.type = 'button';
-      b.dataset.pop = 'greek';
-      h.append(b);
-    } else h.textContent = 'Lexicon entry';
-    title.append(h);
-    if (entry.strongs) title.append(src('span', 'badge', entry.strongs));
-    if (entry.lemma) {
-      const g = G.info(entry.lemma);
-      const say = document.createElement('p');
-      say.className = 'lemma-say';
-      const modern = pref('say') === 'modern' && g.modern;
-      say.append(ui('i', '', g.translit), ui('span', 'say-label', ' · say'), ui('b', '', modern ? g.modern : g.erasmian));
-      title.append(say);
-    }
-
-    // One line of facts: how many meanings and verses, and where to read more.
-    const facts = document.createElement('p');
-    facts.className = 'entry-facts';
-    const top = entry.senses.length;
-    const parts = [];
-    if (top) parts.push(`${top} meaning${top === 1 ? '' : 's'}`);
-    const index = entry.sections.find(s => s.type === 'index');
-    if (index) {
-      const n = index.lines.filter(l => l.kind === 'refs').reduce((a, l) => a + (l.text.match(/\d+:\d+/g) || []).length, 0);
-      if (n) parts.push(`${n} verse references`);
-    }
-    if (parts.length) facts.append(parts.join(' · '));
-    if (entry.strongs && /^G\d+$/.test(entry.strongs)) {
-      const a = document.createElement('a');
-      a.href = `https://www.blueletterbible.org/lexicon/${entry.strongs.toLowerCase()}/kjv/tr/0-1/`;
-      a.target = '_blank';
-      a.rel = 'noopener';
-      a.textContent = 'Open on Blue Letter Bible ↗';
-      if (parts.length) facts.append(' · ');
-      facts.append(a);
-    }
-    if (facts.childNodes.length) title.append(facts);
-    art.append(title);
-
-    let glance = entry.senses.length > 1 || (entry.senses[0] && entry.senses[0].children.length)
-      ? renderGlance(entry.senses) : null;
+    // At a glance opens the entry, with the word itself first (Luke, 22 Dec 2026).
+    const glance = renderGlance(entry.senses);
+    glance.querySelector('.sec-head').after(entryTitle(entry));
+    art.append(glance);
     // "Source and copyright" goes at the very end, under the verse list. Each section is tagged
     // with its place in the paste (data-sec), so the fidelity check can still read them in order.
     const footers = [];
     entry.sections.forEach((sec, i) => {
-      // The outline goes just before the forms (or the meanings), after the "STRONGS …" line.
-      if (glance && (sec.type === 'head' || sec.type === 'senses')) { art.append(glance); glance = null; }
       const node = renderSection(sec);
       if (!node) return;
       node.dataset.sec = i;
@@ -1016,7 +1033,7 @@
 
   // "At a glance" links: open the sense (and any folded parent) before jumping to it.
   document.addEventListener('click', e => {
-    const a = e.target.closest('.glance a, a.bm-go');
+    const a = e.target.closest('.glance-list a, a.bm-go');
     if (!a) return;
     const target = document.getElementById(decodeURIComponent(a.hash.slice(1))); // ids can contain Greek (2α)
     if (!target) return;
@@ -1348,6 +1365,29 @@
     return f;
   });
 
+  // How often the word is used: every English word STEP has for it, with counts, and this entry's verses.
+  LexiePop.register('count', el => {
+    const f = document.createDocumentFragment();
+    const e = global.LexieEnglish && LexieEnglish.peek(el.dataset.strongs);
+    const times = n => n + (n === 1 ? ' time' : ' times');
+    if (e) {
+      f.append(ui('div', 'pop-title', `Used ${times(e.total)} in the New Testament`));
+      const ul = ui('ul', 'pop-counts', '');
+      const left = e.total - e.list.reduce((a, x) => a + x[1], 0);
+      for (const [w, n] of left > 0 ? [...e.list, ['other', left]] : e.list) {
+        const li = ui('li', '', '');
+        const bar = ui('span', 'pop-count-bar', '');
+        bar.style.setProperty('--share', n / e.total);
+        li.append(ui('span', 'pop-count-word', w), bar, ui('span', 'pop-count-n', String(n)));
+        ul.append(li);
+      }
+      f.append(ul);
+    }
+    const v = Number(el.dataset.verses);
+    if (v) f.append(ui('p', '', `${v} verse reference${v === 1 ? '' : 's'} in this entry`));
+    if (e) f.append(ui('p', 'pop-credit', 'Counted from STEP Bible’s word-by-word English (Tyndale House), CC BY 4.0. Bible versions may word it differently.'));
+    return f;
+  });
   LexiePop.register('sigla', el => {
     const f = document.createDocumentFragment();
     f.append(ui('div', 'pop-title', 'Editions of the Greek New Testament'));

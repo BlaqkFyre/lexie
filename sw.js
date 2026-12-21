@@ -10,8 +10,8 @@
  * The page asks this helper its version (message 'version') to tell whether Lexie was
  * updated while it was open.
  */
-const CACHE = 'lexie-v64';
-const DATA = ['data/forms.json?v=2', 'data/morph.json?v=2', 'data/lemmas.json?v=1', 'manifest.webmanifest'];
+const CACHE = 'lexie-v67';
+const DATA = ['data/forms.json?v=2', 'data/morph.json?v=2', 'data/lemmas.json?v=1', 'data/english.json?v=1', 'manifest.webmanifest'];
 
 self.addEventListener('install', event => {
   event.waitUntil((async () => {

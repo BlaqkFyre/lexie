@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lexie: a tidier entry header (preview)</title>
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/svg+xml" href="../icons/favicon.svg?v=2">
+<style>
+  /* Book cloth-like dark colours, as in Luke's screenshot (20 Dec 2026) */
+  :root { --bg: #1f2a33; --card: rgba(28, 38, 47, .92); --ink: #e8e2d6; --muted: #9aa3a8; --line: #3a4a56; --accent: #d2ad6c;
+    --accent-faint: rgba(210, 173, 108, .08); --accent-soft: rgba(210, 173, 108, .15); --ok: #86c79a; --greek: #b9d3ee; --ribbon: #8a2430;
+    --serif: "Palatino Linotype", "Book Antiqua", Palatino, "Noto Serif", serif; --sans: "Segoe UI", system-ui, sans-serif; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 1.2rem; background: #151c22; font-family: var(--sans); color: var(--ink); }
+  h1 { font-size: 1.15rem; margin: 0 0 .4rem; }
+  .intro { color: #b9c0c4; font-size: .92rem; line-height: 1.5; max-width: 100ch; margin: 0 0 .8rem; }
+  .intro li { margin: .15rem 0; }
+  .width { display: flex; gap: .4rem; align-items: center; margin: 0 0 1rem; font-size: .9rem; }
+  .width button { font: inherit; padding: .3rem .8rem; border-radius: 999px; border: 1px solid var(--line); background: none; color: var(--ink); cursor: pointer; }
+  .width button.on { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
+  .option { margin: 0 0 2rem; }
+  .option > h2 { font-size: 1rem; margin: 0 0 .3rem; }
+  .option > p { color: #b9c0c4; font-size: .88rem; margin: 0 0 .6rem; max-width: 100ch; }
+  .frame { background: var(--bg); border: 1px solid #2c3842; border-radius: 12px; overflow: hidden; margin: 0 auto; transition: max-width .2s; }
+  body[data-w="pc"] .frame { max-width: 1060px; }
+  body[data-w="phone"] .frame { max-width: 375px; }
+
+  /* The app's pieces */
+  .bar { display: flex; align-items: center; gap: .6rem; padding: .7rem 1.4rem; border-bottom: 1px solid var(--line); }
+  .bar .logo { display: inline-flex; align-items: baseline; gap: .5rem; }
+  .bar .logo b { font-family: var(--serif); color: var(--accent); font-size: 1.35rem; }
+  .bar .logo .lam { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: #e9dcc0; color: #a3271c; font-family: var(--serif); font-weight: 700; align-self: center; }
+  .bar .tag { color: var(--muted); font-size: .9rem; }
+  .bar .gear { margin-left: auto; color: var(--accent); font-size: 1.2rem; }
+  body[data-w="phone"] .bar .tag { display: none; }
+  .page { padding: 1rem 1.4rem 1.4rem; }
+  body[data-w="phone"] .page { padding: .8rem .8rem 1rem; }
+  .btn { font: inherit; font-size: .92rem; padding: .45rem .8rem; border: 1px solid var(--line); border-radius: 8px; background: rgba(0,0,0,.15); color: var(--ink); }
+  .select { font: inherit; font-size: .92rem; padding: .45rem .7rem; border: 1px solid var(--line); border-radius: 8px; background: rgba(0,0,0,.2); color: var(--ink); min-width: 13rem; }
+  .tabs { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .tabs span { padding: .45rem .8rem; color: var(--muted); font-size: .92rem; }
+  .tabs span.on { background: rgba(255,255,255,.07); color: var(--ink); font-weight: 600; }
+  .toolbar { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; margin: 0 0 1rem; }
+  .toolbar .grow { flex: 1; }
+  .badge { font-size: .75rem; color: var(--accent); background: var(--accent-soft); border-radius: 999px; padding: .1rem .5rem; }
+  .tick { display: inline-grid; place-items: center; width: 1.3rem; height: 1.3rem; border-radius: 50%; background: var(--ok); color: #1f2a33; font-size: .8rem; font-weight: 700; }
+  .flag { display: inline-grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 50%; border: 1px solid var(--line); color: var(--muted); font-size: .75rem; }
+  .lemma { font-family: var(--serif); font-size: 2.3rem; line-height: 1.1; }
+  .say i { font-family: var(--serif); } .say .l { color: var(--muted); } .say b { font-weight: 600; letter-spacing: .02em; }
+  .facts { color: var(--muted); font-size: .85rem; }
+  .facts a { color: var(--accent); font-weight: 600; }
+  .addtag { font-size: .75rem; border: 1px solid var(--line); border-radius: 999px; padding: .05rem .55rem; color: var(--muted); }
+  .pill { font-size: .75rem; border-radius: 999px; padding: .05rem .55rem; background: rgba(134, 199, 154, .15); color: var(--ok); }
+  .raw { color: var(--muted); font-size: .8rem; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: .8rem 1rem; margin: 0 0 .8rem; }
+  .ribbon { display: inline-block; background: var(--ribbon); color: #f3e6e6; font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; font-weight: 700; padding: .3rem .7rem; border-radius: 0 0 6px 6px; margin: -.8rem 0 .6rem; }
+  .ghost { color: #6f7a80; font-size: .85rem; font-style: italic; }
+  .note { outline: 2px dashed rgba(210, 173, 108, .55); outline-offset: 3px; border-radius: 6px; }
+
+  /* Today */
+  .today-head { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .7rem; margin: 0 0 .8rem; }
+  .today-head > .full { flex-basis: 100%; }
+
+  /* Option 1: title card */
+  .title-card { position: relative; }
+  .title-card .row1 { display: flex; align-items: center; flex-wrap: wrap; gap: .4rem .6rem; padding-right: 9rem; }
+  body[data-w="phone"] .title-card .row1 { padding-right: 0; }
+  .title-card .row1 .badge { text-decoration: none; }
+  .title-card .row1 .badge::after { content: ' ↗'; opacity: .7; }
+  .title-card .say { margin: .15rem 0 0; }
+  .title-card .row3 { display: flex; flex-wrap: wrap; gap: .3rem .6rem; align-items: center; margin-top: .5rem; }
+  .title-card .corner { position: absolute; top: .7rem; right: .8rem; display: flex; gap: .4rem; align-items: center; }
+  body[data-w="phone"] .title-card .corner { position: static; margin: 0 0 .5rem; justify-content: space-between; }
+  .viewbtn { font-size: .82rem; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: .15rem .6rem; }
+  .title-card .flag { width: 1.3rem; height: 1.3rem; font-size: .65rem; border-color: transparent; }
+  .title-card .lemma { font-size: 2.5rem; }
+  .mini-select { font: inherit; font-size: .8rem; padding: .15rem .5rem; border: 1px solid var(--line); border-radius: 999px; background: none; color: var(--muted); }
+
+  /* Option 2: conservative */
+  .cons-head { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .7rem; margin: 0 0 .8rem; padding-left: 1rem; }
+  .cons-head > .full { flex-basis: 100%; }
+  .cons-tools { display: flex; gap: .6rem; align-items: center; margin: 0 0 1rem; }
+  .cons-tools .grow { flex: 1; }
+  .tabs.small span { padding: .25rem .6rem; font-size: .82rem; }
+</style>
+</head>
+<body data-w="pc">
+<h1>A tidier entry header: today, option 1 (title card) and option 2 (conservative)</h1>
+<div class="intro">
+  The top of an entry should answer three things at a glance: <b>what word</b>, <b>how to say it</b>, and <b>what you can do with it</b>. Dashed outlines in "Today" mark what each option changes. Only the header is shown; the sections below are greyed placeholders.
+  <ul>
+    <li><b>Removed in both options:</b> ⌂ Start (the Lexie logo goes home, Back works, and the bar's word menu covers switching words); the separate "Open on Blue Letter Bible" link (the G-number badge links to BLB); "2 meanings" (At a glance lists them right below).</li>
+    <li><b>"STRONGS G2222:"</b> is part of your paste, so it can't be deleted: it would be hidden like stray punctuation, still in the page for the "every word shown" check and still in Original.</li>
+  </ul>
+</div>
+<div class="width">Width: <button type="button" data-w="pc" class="on">PC</button><button type="button" data-w="phone">Phone</button></div>
+
+<section class="option">
+  <h2>Today (v64)</h2>
+  <p>Seven stacked lines in different sizes; the header starts at the cards' outer edge while text inside cards is indented; navigation (Saved words, ⌂ Start) shares a row with the view tabs.</p>
+  <div class="frame">
+    <div class="bar"><span class="logo"><span class="lam">λ</span><b>Lexie</b><span class="tag">Greek lexicon companion</span></span><span class="gear">☰</span></div>
+    <div class="page">
+      <div class="toolbar"><span class="tabs"><span class="on">Clean</span><span>Original</span><span>Side by side</span></span><span class="grow"></span><span class="select note">Saved words… ▾</span><span class="btn note">⌂ Start</span></div>
+      <div class="today-head">
+        <span class="lemma">ζωή</span><span class="badge">G2222</span><span class="tick">✓</span><span class="flag">⚑</span>
+        <span class="full say"><i>zōē</i> <span class="l">· say</span> <b>dzoh-AY</b></span>
+        <span class="full facts"><span class="note">2 meanings</span> · 150 verse references · <a class="note">Open on Blue Letter Bible ↗</a></span>
+        <span class="full"><span class="addtag">+ Tag</span></span>
+        <span class="full raw note">STRONGS G2222:</span>
+      </div>
+      <div class="card"><span class="ribbon">At a glance · zōē</span><div class="ghost">Short meaning · Now … · the meanings …</div></div>
+      <div class="card"><span class="ribbon">Forms and origin</span><div class="ghost">…</div></div>
+    </div>
+  </div>
+</section>
+
+<section class="option">
+  <h2>Option 1: a title card</h2>
+  <p>The header becomes its own card, like every section, so all the edges line up and it takes the theme's texture. Three lines: <b>the word</b> (with its G-number linking to BLB, the tick and a quiet ⚑), <b>how to say it</b>, and a small line with the verse count and your tags. The view switch and the word menu are small controls in the card's top-right corner (on a phone, a row above the word).</p>
+  <div class="frame">
+    <div class="bar"><span class="logo"><span class="lam">λ</span><b>Lexie</b><span class="tag">Greek lexicon companion</span></span><span class="gear">☰</span></div>
+    <div class="page">
+      <div class="card title-card">
+        <div class="corner"><span class="viewbtn">Clean ▾</span><select class="mini-select" aria-label="Switch word"><option>Words…</option></select></div>
+        <div class="row1"><span class="lemma">ζωή</span><a class="badge" href="#" title="Open ζωή (G2222) on Blue Letter Bible">G2222</a><span class="tick">✓</span><span class="flag" title="Mark: Lexie reads this entry wrongly">⚑</span></div>
+        <div class="say"><i>zōē</i> <span class="l">· say</span> <b>dzoh-AY</b></div>
+        <div class="row3 facts">150 verses <span>·</span> <span class="pill">Life ×</span> <span class="addtag">+ Tag</span></div>
+      </div>
+      <div class="card"><span class="ribbon">At a glance · zōē</span><div class="ghost">Short meaning · Now … · the meanings …</div></div>
+      <div class="card"><span class="ribbon">Forms and origin</span><div class="ghost">…</div></div>
+    </div>
+  </div>
+</section>
+
+<section class="option">
+  <h2>Option 2: conservative</h2>
+  <p>Today's layout, tidied: the header lines up with the text inside the cards; the repeats and ⌂ Start are gone; the view tabs are smaller and sit with the word menu on one quiet row; "+ Tag" joins the facts line.</p>
+  <div class="frame">
+    <div class="bar"><span class="logo"><span class="lam">λ</span><b>Lexie</b><span class="tag">Greek lexicon companion</span></span><span class="gear">☰</span></div>
+    <div class="page">
+      <div class="cons-tools"><span class="tabs small"><span class="on">Clean</span><span>Original</span><span>Side by side</span></span><span class="grow"></span><select class="mini-select" aria-label="Switch word"><option>Saved words…</option></select></div>
+      <div class="cons-head">
+        <span class="lemma">ζωή</span><a class="badge" href="#">G2222 ↗</a><span class="tick">✓</span><span class="flag">⚑</span>
+        <span class="full say"><i>zōē</i> <span class="l">· say</span> <b>dzoh-AY</b></span>
+        <span class="full facts">150 verse references · <span class="addtag">+ Tag</span></span>
+      </div>
+      <div class="card"><span class="ribbon">At a glance · zōē</span><div class="ghost">Short meaning · Now … · the meanings …</div></div>
+      <div class="card"><span class="ribbon">Forms and origin</span><div class="ghost">…</div></div>
+    </div>
+  </div>
+</section>
+
+<script>
+  document.querySelectorAll('.width button').forEach(b => b.addEventListener('click', () => {
+    document.body.dataset.w = b.dataset.w;
+    document.querySelectorAll('.width button').forEach(x => x.classList.toggle('on', x === b));
+  }));
+</script>
+</body>
+</html>
