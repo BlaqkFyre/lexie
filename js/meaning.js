@@ -28,16 +28,21 @@
     return out;
   }
 
-  const tidy = t => (t || '').replace(/\s+/g, ' ').trim().slice(0, 160);
+  /** A quote mark whose partner was cut off ("join words together, i. e. "to say") is left out of a short line. */
+  const quotes = t => ((t.match(/"/g) || []).length % 2 ? t.replace(/"/g, '') : t);
+  const tidy = t => quotes((t || '').replace(/\s+/g, ' ').trim().slice(0, 160));
 
   /* ---------- Quick reads: a meaning whose title is only a grammar label ----------
    * εὐαγγελίζω's meanings are "In the active", "Passive", "as deponent middle": labels, not definitions.
    * For those, At a glance adds the start of the meaning's first use, in Thayer's words. */
   const RE_LABEL = /\b(active|passive|middle|deponent|transitive|intransitive|absolutely|impersonal(?:ly)?|with (?:the )?(?:dative|accusative|genitive|infinitive))\b/i;
 
-  /** Is this title a grammar label rather than a definition? */
+  // A title that only says how the word is used ("metaphorically", "universally", "used emphatically").
+  const RE_USAGE = /^\s*(?:used\s+)?(?:metaphorically|figuratively|tropically|universally|properly|specifically|generally|absolutely|emphatically)[\s,.]*$/i;
+
+  /** Is this title only a label (grammar, or how it's used) rather than a definition? */
   function isLabel(gloss) {
-    return !!gloss && !/^\s*to [a-z]/.test(gloss) && RE_LABEL.test(gloss);
+    return !!gloss && !/^\s*to [a-z]/.test(gloss) && (RE_LABEL.test(gloss) || RE_USAGE.test(gloss));
   }
 
   /** The start of a meaning's first use: its own words, without a leading aside, up to the first ":" or verse. */
@@ -56,6 +61,8 @@
       text += sp.text;
     }
     text = text.split(':')[0].replace(/\s+/g, ' ').replace(/[\s,;.(]+$/, '').trim();
+    if (!/[a-z]{3}/i.test(text)) return ''; // only a Greek word or two: nothing to read
+    text = quotes(text);
     if (text.length <= max) return text;
     const cut = text.slice(0, max);
     return cut.slice(0, cut.lastIndexOf(' ')) + ' …';
@@ -115,5 +122,5 @@
 
   const LABELS = { picked: '☆ picked', note: '✎ your note', thayer: 'Thayer', step: 'STEP Bible' };
 
-  global.LexieMeaning = { effective, defaultMeaning, firstNote, senseText, outline, LABELS, isLabel, quickRead, labelHint };
+  global.LexieMeaning = { effective, defaultMeaning, firstNote, senseText, outline, LABELS, quotes, isLabel, quickRead, labelHint };
 })(window);

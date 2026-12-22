@@ -25,6 +25,9 @@
   const RE_GREEK = /[Ͱ-Ͽἀ-῿]/;
   const OPEN = '([', CLOSE = ')]';
 
+  /** Words that may open an origin bracket, before the Greek: "(from ζάω, ζῶ)", "(akin to …)". */
+  const RE_ORIGIN = /^(?:(?:perhaps|probably|apparently)\s+)?(?:(?:derived\s+)?from|akin\s+to|allied\s+(?:to|with)|fr\.)\s+(?:the\s+root\s+)?/i;
+
   /** Find bracket groups at depth 0: [{start, end}] (end exclusive). Unbalanced brackets are left alone. */
   function topGroups(text) {
     const groups = [];
@@ -165,5 +168,5 @@
     return rows;
   }
 
-  global.LexieLayout = { splitRows, parts, topGroups, classify, refsOnly };
+  global.LexieLayout = { RE_ORIGIN, splitRows, parts, topGroups, classify, refsOnly };
 })(window);

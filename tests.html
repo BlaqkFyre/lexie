@@ -20,23 +20,23 @@
 <ul id="list"></ul>
 <div id="sandbox"></div>
 
-<script src="js/prefs.js?v=69"></script>
-<script src="js/parse.js?v=69"></script>
-<script src="js/greek.js?v=69"></script>
-<script src="js/glossary.js?v=69"></script>
-<script src="js/tokens.js?v=69"></script>
-<script src="js/layout.js?v=69"></script>
-<script src="js/forms.js?v=69"></script>
-<script src="js/english.js?v=69"></script>
-<script src="js/meaning.js?v=69"></script>
-<script src="js/verses.js?v=69"></script>
-<script src="js/pop.js?v=69"></script>
-<script src="js/render.js?v=69"></script>
-<script src="js/store.js?v=69"></script>
-<script src="js/library.js?v=69"></script>
-<script src="js/family.js?v=69"></script>
-<script src="js/blb.js?v=69"></script>
-<script src="js/sync.js?v=69"></script>
+<script src="js/prefs.js?v=72"></script>
+<script src="js/parse.js?v=72"></script>
+<script src="js/greek.js?v=72"></script>
+<script src="js/glossary.js?v=72"></script>
+<script src="js/tokens.js?v=72"></script>
+<script src="js/layout.js?v=72"></script>
+<script src="js/forms.js?v=72"></script>
+<script src="js/english.js?v=72"></script>
+<script src="js/meaning.js?v=72"></script>
+<script src="js/verses.js?v=72"></script>
+<script src="js/pop.js?v=72"></script>
+<script src="js/render.js?v=72"></script>
+<script src="js/store.js?v=72"></script>
+<script src="js/library.js?v=72"></script>
+<script src="js/family.js?v=72"></script>
+<script src="js/blb.js?v=72"></script>
+<script src="js/sync.js?v=72"></script>
 <script>
 (async function () {
   'use strict';
@@ -220,16 +220,16 @@
   const headText = e => e.sections.find(x => x.type === 'head').lines.join('');
   test('forms: lemma, origin and note rows', () => {
     const rows = LexieRender.formRows(headText(parseEntry(BASIC)));
-    eq(rows.map(r => r.kind), ['lemma', 'origin', 'note'], 'kinds');
+    eq(rows.map(r => r.kind), ['lemma', 'origin', 'meaning'], 'kinds ("a test head line" reads as a definition)');
   });
   /* ---------- Step 17: Forms and origin rows and labels (made-up text in Thayer's patterns) ---------- */
   const NOUN = 'STRONGS G0001:\nλόγος, λόγου, ὁ (λέγω to say, to speak), in secular authors from Homer down, a word, speech; in the Sept. for דָּבָר, etc. In the N. T. a saying, a word; and\n1. a word: Matthew 5:37.\n';
   const VERB = 'STRONGS G0002:\nλέγω: 1 aorist εἶπον; the Sept. for אָמַר; to say, to speak; Vulg. dico (etc.); used in the O. T. of any kind of speech: Genesis 1:3; of the word of God, Psalm 33:6; τὸ ῥῆμα Θεοῦ, Psalm 33:9; in the N. T. used especially of teaching.\n1. to say: Matthew 5:22.\n';
   test('forms: a lone "and" joins the row before; "In the N. T." starts a row; the origin bracket splits off', () => {
     const rows = LexieRender.formRows(headText(parseEntry(NOUN)));
-    eq(rows.map(r => r.kind), ['lemma', 'origin', 'inuse', 'sept', 'nt'], 'kinds');
-    eq(rows[0].text, 'λόγος, λόγου, ὁ', 'dictionary form on its own');
-    ok(/^\s*In the N\. T\. a saying, a word; and\s*$/.test(rows[4].text), 'the "and" joined the New Testament row: ' + rows[4].text);
+    eq(rows.map(r => r.kind), ['lemma', 'origin', 'inuse', 'meaning', 'sept', 'nt'], 'kinds');
+    eq(rows[0].text.trim(), 'λόγος, λόγου, ὁ', 'dictionary form on its own');
+    ok(/^\s*In the N\. T\. a saying, a word; and\s*$/.test(rows[5].text), 'the "and" joined the New Testament row: ' + rows[5].text);
     const art = renderEntry(parseEntry(NOUN));
     ok(checkFidelity(art, NOUN).ok, 'every word still shown');
     const inuse = [...art.querySelectorAll('.forms-inuse .forms-notes')][0];
@@ -262,10 +262,56 @@
     const box = LexieRender.renderForms(headText(parseEntry(LETTERED)));
     ok(box.querySelectorAll('.forms-row.no-greek').length >= 5, 'rows with no Greek form start right after their label');
   });
+  // Step v70: noun heads in Thayer's patterns (made-up text): ζωή, ὑποκριτής, ἀποκάλυψις, χάρις.
+  const headKinds = h => LexieRender.formRows(h).map(r => r.kind);
+  const headShown = h => {
+    const raw = 'STRONGS G0001:\n' + h + '\n1. a test: John 1:4.\n';
+    const art = renderEntry(parseEntry(raw));
+    ok(checkFidelity(art, raw).ok, 'every word still there: ' + h);
+    return [...art.querySelectorAll('.forms-row:not(.forms-head)')].map(r => [r.querySelector('.forms-ui-label') ? r.querySelector('.forms-ui-label').textContent : '',
+      LexieRender.visibleText(r.querySelector('.forms-greek')).replace(/\s+/g, ' ').trim().replace(/[a-zāēīōūŌ,\s-]*$/i, ''), LexieRender.visibleText(r.querySelector('.forms-notes')).replace(/\s+/g, ' ').trim()]);
+  };
+  test('v70: "(from ζάω, ζῶ)" is a Comes from row, and a last word alone is the meaning', () => {
+    const h = 'ζωή, ζωῆς, ἡ (from ζάω, ζῶ), the Sept. chiefly for דָּבָר; life;';
+    eq(headKinds(h), ['lemma', 'origin', 'sept', 'meaning'], 'kinds');
+    const rows = headShown(h);
+    eq(rows[1], ['Comes from', 'ζάω, ζῶ', ''], 'no bracket, no "from"');
+    eq(rows[3], ['Meaning', '', 'life'], 'meaning');
+    eq(LexieFamily.named('STRONGS G0001:\n' + h + '\n1. a test.\n'), [{ word: 'ζάω', how: 'from' }], 'and a related word');
+  });
+  test('v70: the origin bracket with nothing after it, and after "-εως, ἡ,"', () => {
+    eq(headKinds('ὑποκριτής, ὑποκριτοῦ, ὁ (ὑποκρίνομαι, which see);'), ['lemma', 'origin'], 'nothing after');
+    const h = 'ἀποκάλυψις, -εως, ἡ, (ἀποκαλύπτω, which see), an uncovering;';
+    eq(headKinds(h), ['lemma', 'origin', 'meaning'], 'endings');
+    eq(LexieRender.formRows(h)[0].greek, 'ἀποκάλυψις, -εως, ἡ', 'the endings stay with the word');
+    headShown(h);
+  });
+  test('v70: case forms, the article with its origin, "from Homer down" and Hebrew each get a row', () => {
+    const h = 'χάρις, χάριτος, accusative χάριν, and twice the rarer form χάριτα (Acts 24:27), accusative plural χάριτας (Acts 24:27), ἡ (χαίρω), from Homer down, Hebrew חֵן, grace; i. e.';
+    eq(headKinds(h), ['lemma', 'form', 'form', 'article', 'origin', 'inuse', 'heb'], 'kinds');
+    const rows = headShown(h);
+    ok(rows.every(r => !/,$/.test(r[2])), 'no commas left at the row ends: ' + JSON.stringify(rows));
+    ok(/i\. e\.$/.test(rows[6][2]) && !/Hebrew/.test(rows[6][2]), '"i. e." joins the row before: ' + rows[6][2]);
+  });
+  test('v70: titles stop before a verse, not inside it, and drop a last comma', () => {
+    const e = parseEntry('STRONGS G0001:\nχάρις;\n1. a token of grace, 2 Corinthians 1:15 (a note); more.\n2. universally,\n3. said at 1:15 o’clock: yes\n');
+    eq(e.senses.map(s => s.gloss), ['a token of grace', 'universally', 'said at 1:15 o’clock'], 'titles');
+    ok(rebuild(e) === e.raw, 'rebuild'); fidelity(e);
+  });
+  test('v70: usage titles get a quick read, a lone quote mark is dropped, and a leftover "." isn\'t a row', () => {
+    const raw = 'STRONGS G0001:\nχάρις;\n1. metaphorically: τινα, under the control of the law, Galatians 3:23.\n2. to put words together, i. e. "to say; to speak"\n3. a player (Plato, Lucian).\n4. universally: ὁ, John 1:1.\n';
+    const art = renderEntry(parseEntry(raw));
+    const t = [...art.querySelectorAll('.glance-list li')].map(li => li.textContent.replace(/\s+/g, ' '));
+    ok(/metaphorically τινα, under the control of the law/.test(t[0]), t[0]);
+    ok(!t[1].includes('"'), t[1]);
+    ok(!/first use/.test(t[3]), 'a Greek word alone isn\'t a quick read: ' + t[3]);
+    ok([...art.querySelectorAll('.uses > li')].filter(li => LexieRender.visibleText(li).trim() === '.').length === 0, 'no "." row');
+    ok(checkFidelity(art, raw).ok, 'fidelity');
+  });
   test('forms: "from … down" with any names counts as In use', () => {
     for (const t of ['from Homer down;', 'from Aeschylus and Herodotus down;', 'in secular authors from Hesiod down, law;']) {
       const rows = LexieRender.formRows('φρουρέω, φρούρω: future φρουρήσω; ' + t);
-      eq(rows[rows.length - 1].kind, 'inuse', t);
+      eq(rows.filter(r => r.kind === 'inuse').length, 1, t);
     }
     eq(LexieRender.formRows('φρουρέω; a remark about Homer;').slice(-1)[0].kind, 'note', 'a plain remark stays Note');
   });

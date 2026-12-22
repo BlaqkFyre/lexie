@@ -1,7 +1,7 @@
 /* Lexie word families ("Related words", step 14b).
  *
  * Related words come only from each entry's own text:
- *  - "Comes from": the first bracket in the head that starts with a Greek word: "(τέλος)", "(κῆρυξ, which see)";
+ *  - "Comes from": the first bracket in the head that starts with a Greek word: "(τέλος)", "(κῆρυξ, which see)", "(from ζάω, ζῶ)";
  *  - "Compare: …": a list of Greek words, usually at the end of the last meaning: "(Compare: ἀποτελέω, διατελέω …)".
  * Grammar cross-references ("see εἰς, A. I. 5 b.") are not relatives, so they don't count.
  * Each word is matched to a New Testament word by STEP's dictionary forms (LexieForms.dictionary, which also tries the
@@ -31,7 +31,8 @@
       if (!out.some(x => x.word === word)) out.push({ word, how });
     };
     for (const g of LexieLayout.topGroups(head)) {
-      const m = head.slice(g.start + 1, g.end - 1).trim().match(RE_GK_START);
+      // "(τέλος)", "(from ζάω, ζῶ)"
+      const m = head.slice(g.start + 1, g.end - 1).trim().replace(LexieLayout.RE_ORIGIN, '').match(RE_GK_START);
       if (m) { add(m[0], 'from'); break; }
     }
     for (const m of raw.matchAll(/\bCompare:\s*([^)\n]*)/g)) for (const w of m[1].match(RE_GK_WORD) || []) add(w, 'compare');

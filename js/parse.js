@@ -86,7 +86,8 @@
 
   /**
    * Split the text after a sense marker into: leading space, the gloss (the opening
-   * definition, up to the first ":", " (" or ";"), and the rest. lead + gloss + rest === after.
+   * definition, up to the first ":", " (", ";" or verse), and the rest. lead + gloss + rest === after.
+   * The ":" inside a verse ("2 Corinthians 1:15") doesn't count, and a "," left at the end goes with the rest.
    */
   function splitGloss(after) {
     const lead = after.match(/^\s*/)[0];
@@ -94,12 +95,13 @@
     const nl = s.match(/[\r\n]*$/)[0];
     const core = s.slice(0, s.length - nl.length);
     let cut = -1;
-    for (const d of [':', ' (', ';']) {
-      const i = core.indexOf(d);
+    for (const d of [/:(?!\d)|(?<!\d):/, / \(/, /;/, /,?\s+(?:[1-4]\s)?[A-Z][a-z]+\.?\s\d{1,3}:\d/]) {
+      const i = core.search(d);
       if (i > 0 && (cut < 0 || i < cut)) cut = i;
     }
     if (cut < 0) cut = core.length <= 140 ? core.length : 0;
     if (cut > 220) cut = 0; // too long to be a gloss: leave it all in the body
+    while (cut > 0 && /[\s,]/.test(core[cut - 1])) cut--; // "universally," → "universally"
     return { lead, gloss: core.slice(0, cut), rest: core.slice(cut) + nl };
   }
 

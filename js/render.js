@@ -241,7 +241,7 @@
 
   /* ---------- Forms table (the head: lemma, principal parts, origin) ---------- */
   const RE_GK_CHAR = /[Ͱ-Ͽἀ-῿]/;
-  const RE_GK_RUN = /^[Ͱ-Ͽἀ-῿̀-ͯ]+(?:[,\s]+[Ͱ-Ͽἀ-῿̀-ͯ]+)*/;
+  const RE_GK_RUN = /^[Ͱ-Ͽἀ-῿̀-ͯ]+(?:[,\s]+-?[Ͱ-Ͽἀ-῿̀-ͯ]+)*/; // with its endings: "ἀποκάλυψις, -εως, ἡ"
 
   /** Is the whole row one bracket group, with only ";" or "." after it? */
   function wholeBracket(text) {
@@ -258,7 +258,8 @@
     const post = after.slice(greek.length);
     let kind = 'other';
     if (!pre.trim()) kind = 'lemma';
-    else if (/^\s*\(\s*$/.test(pre) && wholeBracket(text)) kind = 'origin'; // "(τέλος)", "(εὐάγγελος bringing good news)"
+    else if (/^\s*\(/.test(pre) && !pre.replace(/^\s*\(\s*/, '').replace(LexieLayout.RE_ORIGIN, '') && wholeBracket(text)) kind = 'origin'; // "(τέλος)", "(εὐάγγελος bringing good news)", "(from ζάω, ζῶ)"
+    else if (/^\s*(?:nominative|genitive|dative|accusative|vocative)(?:\s+(?:singular|plural|dual))?\s*$/.test(pre)) kind = 'form'; // "accusative χάριν"
     // Grammar words like "perfect" only count before a Greek form, so check them with the form attached.
     else if (LexieGlossary.find(pre + greek).some(h => h.term.kind === 'grammar' && h.end <= pre.length)) kind = 'form';
     return { kind, pre, greek, post };
@@ -266,6 +267,7 @@
 
   /* What a head row is about, from how it starts (instead of "Note" for everything). Step 17. */
   const NOTE_KINDS = [
+    ['heb', /^(?:the\s+)?Hebr?(?:ew|\.)\s/],                         // "Hebrew חֵן, grace"
     ['sept', /^(?:in\s+)?(?:the\s+)?Sept\./i],                       // "the Sept. for …", "in the Sept. very often for …"
     ['vulg', /^Vulg\./],                                              // "Vulg. evangelizo"
     ['ot', /^(?:used\s+)?in\s+the\s+O\.\s*T\./i],                    // "used in the O. T. of …"
@@ -273,18 +275,24 @@
     // "from Homer down", "from Aeschylus and Herodotus down", "in secular authors from Hesiod down"
     ['inuse', /^(?:in\s+(?:secular|profane|classical|Greek)\s+(?:authors|writers|writings)\b|from\s+[A-Z][\w.]*(?:\s+(?:and|&)\s+[A-Z][\w.]*)?\s+down\b)/]
   ];
-  const HISTORY = new Set(['origin', 'inuse', 'sept', 'vulg', 'ot', 'nt', 'cont']);
-  // A joining word alone ("…, law; and" right before meaning 1) belongs to the row before.
-  const RE_JOINER = /^\s*(?:and|or|also|but)\s*[.;:,]?\s*$/i;
+  const HISTORY = new Set(['origin', 'inuse', 'heb', 'sept', 'vulg', 'ot', 'nt', 'cont']);
+  // A joining word alone ("…, law; and" or "grace; i. e." right before meaning 1) belongs to the row before.
+  const RE_JOINER = /^\s*(?:and|or|also|but|i\.\s*e\.|viz\.)\s*[.;:,]?\s*$/i;
+  // The definition a noun's head ends with: "an uncovering", "anything established, …", "life", "grace; i. e.".
+  // (Without a name in it: "a remark about Homer" is a note.)
+  const RE_A_DEFINITION = /^[\s,;]*(?:an?|any|anything|anyone)\s+[a-z]/;
+  const RE_BARE_DEFINITION = /^[\s,;]*(?!(?:of|in|on|from|for|to|used|which|with|see|cf|the|also|especially|very|but|and|or|not|as)\b)[a-z][a-z-]+(?:[,\s]+[a-z][a-z-]+){0,4}\s*(?:;\s*i\.\s*e\.)?[\s.;:,]*$/;
 
-  /** Cut a head piece where a new sentence starts "In the N. T." / "In the O. T." (outside brackets). */
+  /** Cut a head piece (outside brackets) where a new sentence starts "In the N. T." / "In the O. T."; before a case form
+   *  (", accusative χάριν"), the article with its origin (", ἡ (χαίρω)") or "from Homer down"; and after "… down,". */
   function sentencePieces(text) {
     const out = [];
     const groups = LexieLayout.topGroups(text);
     const inGroup = i => groups.some(g => i > g.start && i < g.end);
     let from = 0;
-    for (const m of text.matchAll(/\.(?=\s+In\s+the\s+[NO]\.\s*T\.)/g)) {
+    for (const m of text.matchAll(/\.(?=\s+In\s+the\s+[NO]\.\s*T\.)|,(?=\s+(?:(?:nominative|genitive|dative|accusative|vocative)\s|(?:ὁ|ἡ|τό|τὸ|τό)\s*\(|from\s+[A-Z][\w.]*(?:\s+(?:and|&)\s+[A-Z][\w.]*)?\s+down\b))|(?<=\sdown),(?=\s+\S)/g)) {
       if (inGroup(m.index)) continue;
+      if (!out.length && /^\s*[ὁἡτ]/.test(text.slice(m.index + 1))) continue; // "νόμος, νόμου, ὁ (νέμω …)": the article stays with the word
       out.push(text.slice(from, m.index + 1));
       from = m.index + 1;
     }
@@ -307,14 +315,17 @@
       const row = Object.assign(splitFormRow(r.text), { text: r.text });
       // "νόμος, νόμου, ὁ (νέμω to divide …), in secular authors from Hesiod down, …": the bracket is where the
       // word comes from, and what follows is its own row.
-      if (!rows.length && row.kind === 'lemma') {
-        const lead = row.post.match(/^\s*/)[0].length;
+      // The same for "ὑποκριτής, …, ὁ (ὑποκρίνομαι, which see);" with nothing after it, for "ἀποκάλυψις, -εως, ἡ,
+      // (ἀποκαλύπτω, which see), an uncovering", and for the article on its own: "ἡ (χαίρω)".
+      if (row.kind === 'lemma') {
+        const lead = row.post.match(/^[\s,]*/)[0].length;
         const g = LexieLayout.topGroups(row.post)[0];
-        if (g && g.start === lead && RE_GK_CHAR.test(row.post.slice(g.start, g.end)) && row.post.slice(g.end).replace(/[\s;:,.]/g, '')) {
-          const origin = row.post.slice(0, g.end), rest = row.post.slice(g.end);
-          rows.push(Object.assign({}, row, { post: '', text: row.pre + row.greek }));
+        if (g && g.start === lead && RE_GK_CHAR.test(row.post.slice(g.start, g.end))) {
+          let origin = row.post.slice(lead, g.end), rest = row.post.slice(g.end);
+          if (!rest.replace(/[\s;:,.]/g, '')) { origin += rest; rest = ''; }
+          rows.push(Object.assign({}, row, { post: row.post.slice(0, lead), text: row.pre + row.greek + row.post.slice(0, lead) }));
           rows.push(Object.assign(splitFormRow(origin), { text: origin }));
-          rows.push(Object.assign(splitFormRow(rest), { text: rest, lead: true }));
+          if (rest) rows.push(Object.assign(splitFormRow(rest), { text: rest, lead: true }));
           continue;
         }
       }
@@ -330,12 +341,13 @@
     }
     let lemmaSeen = false, prevKind = null, inMeaning = false;
     for (const r of rows) {
-      if (r.kind === 'lemma') { if (lemmaSeen) r.kind = 'other'; lemmaSeen = true; }
+      if (r.kind === 'lemma') { if (lemmaSeen) r.kind = /^(?:ὁ|ἡ|τό|τὸ|τό)$/.test(r.greek) ? 'article' : 'other'; lemmaSeen = true; }
       // Name what a note is about: Septuagint, Vulgate, Old or New Testament use, or its history in Greek ("In use").
       if (r.kind === 'note') {
         const t = r.text.replace(/^[\s,;:.]+/, '');
         const hit = NOTE_KINDS.find(([, re]) => re.test(t));
         if (hit) r.kind = hit[0];
+        else if (!T.hasRef(r.text) && r.text.length < 140 && !/\s[A-Z]/.test(r.text) && (RE_A_DEFINITION.test(r.text) || (r === rows[rows.length - 1] && RE_BARE_DEFINITION.test(r.text)))) r.kind = 'meaning';
       }
       // A row that carries on the one above ("of the joyful tidings …", "in particular, …", a Greek phrase with
       // its verse) stays under that label, without repeating it.
@@ -381,7 +393,7 @@
       box.append(ui('div', 'forms-group' + (named ? '' : ' forms-group-line'), named ? label : ''));
     };
     const LABEL = { lemma: 'Dictionary form', origin: 'Comes from', inuse: 'In use', meaning: 'Meaning', note: 'Note', other: '',
-      sept: 'Septuagint', vulg: 'Vulgate', ot: 'Old Testament', nt: 'New Testament', cont: '' };
+      article: 'Article', heb: 'Hebrew', sept: 'Septuagint', vulg: 'Vulgate', ot: 'Old Testament', nt: 'New Testament', cont: '' };
     for (const r of rows) {
       // Slim dividers: Active / Passive (when both are there), then Origin & history.
       const many = voices.size > 1;
@@ -399,7 +411,11 @@
       notes.className = 'forms-notes';
       // Pasted text goes in order: before the Greek (label), the Greek, after it (notes).
       if (LABEL[r.kind]) label.append(ui('span', 'forms-ui-label', LABEL[r.kind]));
-      if (r.kind === 'origin') greek.append(src('span', HIDE, r.pre)); // "(τέλος)": the brackets only say "origin"
+      if (r.kind === 'origin') { // "(τέλος)", "(from ζάω)": the bracket and "from" only say "origin"; "(akin to …" keeps its words
+        const m = r.pre.match(/^\s*\(\s*(?:from\s+)?/i)[0];
+        greek.append(src('span', HIDE, m));
+        if (r.pre.length > m.length) greek.append(src('span', 'forms-how', r.pre.slice(m.length)));
+      }
       else if (r.pre) {
         const ps = LexieLayout.parts(r.pre);
         // A plain label sees the Greek after it, so "perfect" before τετέλεκα becomes a grammar pill.
@@ -421,6 +437,14 @@
       // Also the "," left at the start of a row split off the dictionary form (νόμος: "…), in secular authors …").
       const lead = (r.greek || r.lead) && notes.firstChild;
       if (isText(lead) && /^\s*,/.test(lead.nodeValue)) { const i = lead.nodeValue.indexOf(','); hideChars(lead, i, i + 1); }
+      // A "," left at the end where the head was cut into rows: "from Homer down, | Hebrew …".
+      const tail = [...notes.childNodes].reverse().find(n => isText(n) ? n.nodeValue.trim() : !n.classList.contains(HIDE));
+      if (isText(tail) && /,\s*$/.test(tail.nodeValue)) { const i = tail.nodeValue.lastIndexOf(','); hideChars(tail, i, i + 1); }
+      // "Hebrew חֵן": the label says it already.
+      if (r.kind === 'heb' && isText(notes.firstChild)) {
+        const h = notes.firstChild.nodeValue.match(/^[\s,;]*(?:the\s+)?Hebr?(?:ew|\.)\s/);
+        if (h) hideChars(notes.firstChild, 0, h[0].length);
+      }
       // Only hidden marks left? Then the cell takes no room on a phone.
       if (!visibleText(notes).trim()) notes.classList.add('is-empty');
       row.append(label, greek, notes);
@@ -560,7 +584,7 @@
   }
 
   function glanceText(s) {
-    const g = (s.gloss || (s.rest + s.more.join(''))).replace(/\s+/g, ' ').trim();
+    const g = LexieMeaning.quotes((s.gloss || (s.rest + s.more.join(''))).replace(/\s+/g, ' ').trim());
     if (g.length <= 72) return g;
     const cut = g.slice(0, 72);
     return cut.slice(0, cut.lastIndexOf(' ')) + ' …';
@@ -697,7 +721,9 @@
     ul.className = 'uses';
     for (const row of LexieLayout.splitRows(text)) {
       if (!row.text.trim()) { ul.append(row.text); continue; } // whitespace only
-      ul.append(renderRow(row));
+      const li = renderRow(row);
+      if (/^[\s.,;:]+$/.test(row.text)) li.classList.add(HIDE); // only a "." left over after the title's aside
+      ul.append(li);
     }
     return ul;
   }
@@ -717,8 +743,8 @@
       const g = document.createElement('span');
       g.className = 'gloss';
       g.append(renderSpans(s.gloss));
-      // A ":" or ";" right after the gloss reads better on the gloss line.
-      const p = s.rest.match(/^\s*[:;]/);
+      // A ":", ";" or "," right after the gloss reads better on the gloss line.
+      const p = s.rest.match(/^\s*[:;,]/);
       if (p) {
         g.append(src('span', 'gloss-punct ' + HIDE, p[0].trim()));
         body = s.lead + s.rest.slice(p[0].length) + s.more.join('');
