@@ -10,7 +10,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lexie</title>
 <meta name="description" content="Lexie: a reading companion for old Greek lexicon entries.">
-<script src="js/prefs.js?v=75"></script>
+<script src="js/prefs.js?v=78"></script>
 <style>
   /* ---------- Themes ----------
    * <html data-theme> is set by js/prefs.js before the page is drawn. Automatic = Paper by day,
@@ -310,9 +310,11 @@
   .seg button { border: 0; background: none; font: inherit; font-size: .8rem; padding: .2rem .7rem; color: var(--muted); cursor: pointer; }
   .seg button.on { background: var(--accent-soft); color: var(--ink); font-weight: 700; }
   .seg button:disabled { opacity: .45; cursor: default; }
-  .choose-now { flex-basis: 100%; font-family: var(--serif); font-size: 1rem; }
-  .choose-now b { font-family: var(--sans); font-size: .7rem; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); margin-right: .4rem; }
-  .choose-src { font-family: var(--sans); color: var(--muted); font-size: .75rem; }
+  /* The Now line is the one to spot first in this box: large and bold (Luke, 22 Dec 2026) */
+  .choose-now { flex-basis: 100%; margin: .2rem 0 .3rem; font-family: var(--serif); font-size: 1.4rem; font-weight: 600; line-height: 1.35; }
+  .choose-now b { font-family: var(--sans); font-size: .75rem; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); margin-right: .4rem; }
+  @media (max-width: 599px) { .choose-now { font-size: 1.2rem; } }
+  .choose-src { font-family: var(--sans); color: var(--muted); font-size: .75rem; font-weight: 400; }
   .glance-list li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .4rem; border-radius: 6px; padding: .05rem .2rem; }
   .glance-list li > a { flex: 1; }
   .glance-list li.picked { background: var(--accent-faint); }
@@ -1309,24 +1311,24 @@
   </dialog>
 </main>
 
-<script src="js/parse.js?v=75"></script>
-<script src="js/greek.js?v=75"></script>
-<script src="js/glossary.js?v=75"></script>
-<script src="js/tokens.js?v=75"></script>
-<script src="js/layout.js?v=75"></script>
-<script src="js/forms.js?v=75"></script>
-<script src="js/english.js?v=75"></script>
-<script src="js/meaning.js?v=75"></script>
-<script src="js/verses.js?v=75"></script>
-<script src="js/pop.js?v=75"></script>
-<script src="js/render.js?v=75"></script>
-<script src="js/store.js?v=75"></script>
-<script src="js/library.js?v=75"></script>
-<script src="js/family.js?v=75"></script>
-<script src="js/blb.js?v=75"></script>
-<script src="js/qrcode.js?v=75"></script>
-<script src="js/sync.js?v=75"></script>
-<script src="js/cloud.js?v=75"></script>
-<script src="js/app.js?v=75"></script>
+<script src="js/parse.js?v=78"></script>
+<script src="js/greek.js?v=78"></script>
+<script src="js/glossary.js?v=78"></script>
+<script src="js/tokens.js?v=78"></script>
+<script src="js/layout.js?v=78"></script>
+<script src="js/forms.js?v=78"></script>
+<script src="js/english.js?v=78"></script>
+<script src="js/meaning.js?v=78"></script>
+<script src="js/verses.js?v=78"></script>
+<script src="js/pop.js?v=78"></script>
+<script src="js/render.js?v=78"></script>
+<script src="js/store.js?v=78"></script>
+<script src="js/library.js?v=78"></script>
+<script src="js/family.js?v=78"></script>
+<script src="js/blb.js?v=78"></script>
+<script src="js/qrcode.js?v=78"></script>
+<script src="js/sync.js?v=78"></script>
+<script src="js/cloud.js?v=78"></script>
+<script src="js/app.js?v=78"></script>
 </body>
 </html>

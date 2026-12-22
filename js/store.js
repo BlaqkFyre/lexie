@@ -131,13 +131,8 @@
       };
     }
 
-    /** The first meaning's opening definition, for the saved-words list. */
-    function shortMeaning(entry) {
-      const s = entry.senses[0];
-      // A plain "to …" definition in the opening paragraph comes first (G2097); else the first meaning's.
-      const g = entry.definition || (s ? (s.gloss || (s.children[0] && s.children[0].gloss) || '') : '');
-      return g.replace(/\s+/g, ' ').trim().slice(0, 160) || null;
-    }
+    /** Thayer's own short definition (LexieMeaning.thayerMeaning). Lists work it out afresh; this copy is for exports. */
+    function shortMeaning(entry) { return LexieMeaning.thayerMeaning(entry); }
 
     /** Older saved entries don't have a short meaning yet: work it out once. */
     function withMeaning(e) {

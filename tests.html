@@ -20,23 +20,23 @@
 <ul id="list"></ul>
 <div id="sandbox"></div>
 
-<script src="js/prefs.js?v=75"></script>
-<script src="js/parse.js?v=75"></script>
-<script src="js/greek.js?v=75"></script>
-<script src="js/glossary.js?v=75"></script>
-<script src="js/tokens.js?v=75"></script>
-<script src="js/layout.js?v=75"></script>
-<script src="js/forms.js?v=75"></script>
-<script src="js/english.js?v=75"></script>
-<script src="js/meaning.js?v=75"></script>
-<script src="js/verses.js?v=75"></script>
-<script src="js/pop.js?v=75"></script>
-<script src="js/render.js?v=75"></script>
-<script src="js/store.js?v=75"></script>
-<script src="js/library.js?v=75"></script>
-<script src="js/family.js?v=75"></script>
-<script src="js/blb.js?v=75"></script>
-<script src="js/sync.js?v=75"></script>
+<script src="js/prefs.js?v=78"></script>
+<script src="js/parse.js?v=78"></script>
+<script src="js/greek.js?v=78"></script>
+<script src="js/glossary.js?v=78"></script>
+<script src="js/tokens.js?v=78"></script>
+<script src="js/layout.js?v=78"></script>
+<script src="js/forms.js?v=78"></script>
+<script src="js/english.js?v=78"></script>
+<script src="js/meaning.js?v=78"></script>
+<script src="js/verses.js?v=78"></script>
+<script src="js/pop.js?v=78"></script>
+<script src="js/render.js?v=78"></script>
+<script src="js/store.js?v=78"></script>
+<script src="js/library.js?v=78"></script>
+<script src="js/family.js?v=78"></script>
+<script src="js/blb.js?v=78"></script>
+<script src="js/sync.js?v=78"></script>
 <script>
 (async function () {
   'use strict';
@@ -971,7 +971,7 @@
   test('store: short meaning and the last word opened', () => {
     const st = LexieStore.create(memory());
     st.save(BASIC); st.save(NUMLET);
-    eq(st.get('G0000').meaning, 'first meaning', 'first meaning’s definition');
+    eq(st.get('G0000').meaning, 'a test head line', 'the definition at the top of the entry');
     st.setLast('G0000');
     eq(st.last().id, 'G0000', 'last opened');
     st.remove('G0000');
@@ -1107,10 +1107,17 @@
     eq(LexieGlossary.lookupWord('Participle').key, 'participle', 'case-insensitive');
     eq(LexieGlossary.lookupWord('verb'), null, 'not explained yet');
   });
+  test('v78: Default is the definition at the top of the entry, else meaning 1; headings are skipped', () => {
+    const of = (head, senses) => LexieMeaning.effective({ id: head, raw: 'STRONGS G0001:\n' + head + '\n' + senses, meaning: 'an old saved one' }).text;
+    eq(of('ἔλεος, -ου, ὁ, mercy: that of God, Titus 3:5;', '1. of men toward men: Matthew 9:13.\n'), 'mercy', 'ἔλεος');
+    eq(of('ζωή, ζωῆς, ἡ (from ζάω), the Sept. for דָּבָר; life;', '1. universally, life, i. e. a state: John 1:4.\n'), 'life', 'ζωή');
+    eq(of('χάρις; from Homer down;', '1. properly, that which affords joy: John 1:14.\n'), 'properly, that which affords joy', 'none at the top: meaning 1');
+    eq(of('λόγος, λόγου, ὁ (λέγω); properly, a collecting, collection (see λέγω) — and that of words;', 'I. As respects speech:\n1. a word, yet not in the grammatical sense (a note): Hebrews 12:19.\n'), 'a word, yet not in the grammatical sense', 'λόγος');
+  });
   test('meaning: Default, Picked, My note, and a stale pick falls back', () => {
     const st = LexieStore.create(memory()); st.save(BASIC);
     let rec = st.get('G0000');
-    eq(LexieMeaning.effective(rec), { text: 'first meaning', source: 'thayer' }, 'default');
+    eq(LexieMeaning.effective(rec), { text: 'a test head line', source: 'thayer' }, 'default');
     rec = st.setPick('G0000', { type: 'sense', key: '2-α' });
     eq([LexieMeaning.effective(rec).text, LexieMeaning.effective(rec).source], ['sub one', 'picked'], 'picked 2α');
     st.setNote('G0000', '3', 'my words for three');

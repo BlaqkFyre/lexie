@@ -83,8 +83,32 @@
     return tidy(body.split(/[;:]/)[0]);
   }
 
+  /* ---------- Default: Thayer's own definition ----------
+   * The one at the top of the entry, before meaning 1, when there is one (Luke, 22 Dec 2026): ἔλεος "mercy", ζωή "life",
+   * δύναμις "strength, ability, power". Else the first meaning; under a heading like λόγος's "As respects speech", the
+   * first real definition below it. Worked out from the text each time, so better reading reaches words already saved. */
+  const RE_HEADING = /^\s*as\s+(?:respects|regards|to)\b/i;
+  const fromEntry = new WeakMap();
+  function topDefinition(entry) {
+    if (entry.definition) return entry.definition;
+    const head = entry.sections.find(s => s.type === 'head');
+    if (!head || !global.LexieRender) return '';
+    // The rows Forms and origin labels Meaning; not a note on the word's origin ("properly, a collecting, collection …").
+    const row = LexieRender.formRows(head.lines.join('')).find(r => r.kind === 'meaning' && !/^[\s,;]*(?:properly|primarily)\b/.test(r.text));
+    return row ? row.text.replace(/^[\s,;]+/, '').split(/[;(]|:(?!\d)|,\s*Vulg\./)[0].replace(/[\s,.]+$/, '') : '';
+  }
+  function thayerMeaning(entry) {
+    if (!fromEntry.has(entry)) {
+      let s = entry.senses[0];
+      while (s && s.children[0] && (!s.gloss || RE_HEADING.test(s.gloss))) s = s.children[0];
+      fromEntry.set(entry, tidy(topDefinition(entry) || (s && s.gloss) || '') || null);
+    }
+    return fromEntry.get(entry);
+  }
+
   function defaultMeaning(rec) {
-    if (rec.meaning) return { text: rec.meaning, source: 'thayer' };
+    const text = rec.raw ? thayerMeaning(parsed(rec)) : rec.meaning;
+    if (text) return { text, source: 'thayer' };
     const g = global.LexieForms && LexieForms.glossFor(rec.strongs);
     if (g && g.gloss) return { text: g.gloss, source: 'step' };
     return { text: null, source: null };
@@ -122,5 +146,5 @@
 
   const LABELS = { picked: '☆ picked', note: '✎ your note', thayer: 'Thayer', step: 'STEP Bible' };
 
-  global.LexieMeaning = { effective, defaultMeaning, firstNote, senseText, outline, LABELS, quotes, isLabel, quickRead, labelHint };
+  global.LexieMeaning = { effective, defaultMeaning, thayerMeaning, firstNote, senseText, outline, LABELS, quotes, isLabel, quickRead, labelHint };
 })(window);
