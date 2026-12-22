@@ -11,7 +11,7 @@
  */
 (function (global) {
   'use strict';
-  const RE_GK_WORD = /[\u0370-\u03FF\u1F00-\u1FFF][\u0370-\u03FF\u1F00-\u1FFF\u0300-\u036F]*/g;
+  const RE_GK_WORD = /(?<![\u0370-\u03FF\u1F00-\u1FFF\u0300-\u036F])[\u0370-\u03FF\u1F00-\u1FFF][\u0370-\u03FF\u1F00-\u1FFF\u0300-\u036F]*(?![-\u0370-\u03FF\u1F00-\u1FFF\u0300-\u036F])/g; // whole words; "εὐ-, συν-" are only prefixes
   const RE_GK_START = /^[\u0370-\u03FF\u1F00-\u1FFF][\u0370-\u03FF\u1F00-\u1FFF\u0300-\u036F]*/;
 
   /** "G0601" and "G2424G" → "G601", "G2424" (as a saved entry writes it). */
@@ -45,8 +45,10 @@
   /** A word's New Testament dictionary form: { strongs, lemma, gloss } or null. */
   function resolve(word) {
     if (!resolveCache.has(word)) {
-      resolveCache.set(word, LexieForms.dictionary(word).then(d => {
-        const e = d.entries[0];
+      resolveCache.set(word, LexieForms.dictionary(word).then(async d => {
+        // Thayer writes συν- in full ("συνχαίρω"); STEP writes it as it's spoken ("συγχαίρω").
+        const alt = word.normalize('NFC').replace(/^συν(?=[γκχξ])/, 'συγ').replace(/^συν(?=[βπφψμ])/, 'συμ').replace(/^συν(?=λ)/, 'συλ');
+        const e = d.entries[0] || (alt !== word.normalize('NFC') ? (await LexieForms.dictionary(alt)).entries[0] : null);
         return e ? { strongs: normStrongs(e.strongs), lemma: e.lemma, gloss: e.gloss } : null;
       }).catch(() => { resolveCache.delete(word); return null; }));
     }

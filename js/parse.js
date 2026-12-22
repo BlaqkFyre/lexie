@@ -89,15 +89,28 @@
    * definition, up to the first ":", " (", ";" or verse), and the rest. lead + gloss + rest === after.
    * The ":" inside a verse ("2 Corinthians 1:15") doesn't count, and a "," left at the end goes with the rest.
    */
+  // A bracket in the middle of a phrase belongs to it: "a kind (or style) of speaking", "equivalent to the (force i. e.) meaning".
+  const RE_MID_BEFORE = /\b(?:the|an?|of|to|in|by|and|or|with|from|for|as)$/i, RE_MID_AFTER = /^\s+(?:of|to|in|by|for|with|and|or)\s+[a-z]/;
+  /** Where the first aside starts (" (…"), or -1. */
+  function asideAt(core) {
+    for (let i = core.indexOf(' ('); i > 0; i = core.indexOf(' (', i + 2)) {
+      let depth = 0, end = i + 1;
+      for (; end < core.length; end++) { if (core[end] === '(') depth++; else if (core[end] === ')' && !--depth) break; }
+      if (end - i > 40 || !(RE_MID_BEFORE.test(core.slice(0, i)) || RE_MID_AFTER.test(core.slice(end + 1)))) return i;
+      i = end - 1;
+    }
+    return -1;
+  }
   function splitGloss(after) {
     const lead = after.match(/^\s*/)[0];
     const s = after.slice(lead.length);
     const nl = s.match(/[\r\n]*$/)[0];
     const core = s.slice(0, s.length - nl.length);
-    let cut = -1;
-    for (const d of [/:(?!\d)|(?<!\d):/, / \(/, /;/, /,?\s+(?:[1-4]\s)?[A-Z][a-z]+\.?\s\d{1,3}:\d/]) {
-      const i = core.search(d);
-      if (i > 0 && (cut < 0 || i < cut)) cut = i;
+    let cut = asideAt(core);
+    const from = /^[:;,]/.test(core) ? 1 : 0; // a stray mark before the title (BLB's λέγω: "i. :λέγω followed by …")
+    for (const d of [/:(?!\d)|(?<!\d):/, /;/, /,?\s+(?:[1-4]\s)?[A-Z][a-z]+\.?\s\d{1,3}:\d/]) {
+      const i = core.slice(from).search(d) + from;
+      if (i > from && (cut < 0 || i < cut)) cut = i;
     }
     if (cut < 0) cut = core.length <= 140 ? core.length : 0;
     if (cut > 220) cut = 0; // too long to be a gloss: leave it all in the body
@@ -237,14 +250,17 @@
         entry.lemmaKey = matchKey(lemma); // for matching and lookups
       }
     }
-    entry.definition = headDefinition(head ? head.lines.join('') : '');
+    entry.definition = headDefinition(head ? head.lines.join('') : '', !entry.senses.length);
     return entry;
   }
 
   /** A plain definition in the head, e.g. G2097's "…; to bring good news, to announce glad tidings; …". */
-  function headDefinition(text) {
+  function headDefinition(text, only) {
     const m = text.match(/(?:^|[;:]\s*)(to [a-z][^;()]{3,160}?)\s*(?=;|$)/m);
-    return m ? m[1].trim() : null;
+    if (m) return m[1].trim();
+    // An entry with no numbered meanings has its definition in the head: "…; exultation, extreme joy: Luke 1:14".
+    const n = only && text.match(/;\s*((?!(?:of|in|on|from|for|used|which|with|see|cf|the|that|also|not|applied)\b)[a-z][a-z-]+(?:,?\s[a-z][a-z-]+){0,5})(?=\s*:(?!\d)|,\s*Vulg\.)/);
+    return n ? n[1].trim() : null;
   }
 
   /**

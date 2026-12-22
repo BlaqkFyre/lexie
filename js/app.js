@@ -28,6 +28,7 @@
   const VERSION = 'v' + (new URL(document.currentScript.src).searchParams.get('v') || '?');
   // Newest first. Short, plain words: what changed for the reader.
   const CHANGES = [
+    ['22/12/26', 'v75', 'More entries read properly (ἔλεος, δόξα, λόγος, λέγω, δύναμις and others): “from Homer down” is always an In use row, a second paragraph gets its own dictionary form, whole sentences are no longer squeezed into the Type column, and words without numbered meanings show their definition.'],
     ['22/12/26', 'v72', 'Forms and origin reads noun entries better: “(from ζάω, ζῶ)” is a Comes from row, case forms, Hebrew and the article get their own rows, and the short definition at the end is labelled Meaning. Titles no longer stop inside a verse number, and “metaphorically” or “universally” alone gets a quick read.'],
     ['22/12/26', 'v69', 'Adding a word: Ctrl+V now works anywhere on the Add sheet and the start screen, without clicking in the box first. When the browser hasn’t allowed the Paste button to read the clipboard, Lexie says what to do.'],
     ['22/12/26', 'v67', 'The word comes first: At a glance now opens with the Greek word and its most used English word, large, then how to say it. One row under it has the Strong’s number (to Blue Letter Bible), the tick, a count icon (how often it’s used, its other English words and the verse count) and ⚑, with your tags below. The Start button is gone; the Lexie logo takes you home.'],

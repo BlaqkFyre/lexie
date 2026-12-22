@@ -70,6 +70,9 @@
     return -1;
   }
 
+  /** Is this only a citation of a grammar or commentary ("Winer's Grammar, 66 (64)", "cf. Buttmann § 129")? */
+  const isCitation = t => t.length < 120 && /^\s*(?:[Cc]f\.\s*)?\[?(?:Winers?|Winer's|Buttmann|Alexander|WHs|Tdf|Curtius)\b/.test(t) && classify('(' + t + ')') === 'grammar';
+
   function classify(group) {
     const inner = group.slice(1, -1);
     if (/^\s*Compare\b/.test(inner)) return 'text';
@@ -168,5 +171,5 @@
     return rows;
   }
 
-  global.LexieLayout = { RE_ORIGIN, splitRows, parts, topGroups, classify, refsOnly };
+  global.LexieLayout = { RE_ORIGIN, isCitation, splitRows, parts, topGroups, classify, refsOnly };
 })(window);

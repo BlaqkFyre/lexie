@@ -20,23 +20,23 @@
 <ul id="list"></ul>
 <div id="sandbox"></div>
 
-<script src="js/prefs.js?v=72"></script>
-<script src="js/parse.js?v=72"></script>
-<script src="js/greek.js?v=72"></script>
-<script src="js/glossary.js?v=72"></script>
-<script src="js/tokens.js?v=72"></script>
-<script src="js/layout.js?v=72"></script>
-<script src="js/forms.js?v=72"></script>
-<script src="js/english.js?v=72"></script>
-<script src="js/meaning.js?v=72"></script>
-<script src="js/verses.js?v=72"></script>
-<script src="js/pop.js?v=72"></script>
-<script src="js/render.js?v=72"></script>
-<script src="js/store.js?v=72"></script>
-<script src="js/library.js?v=72"></script>
-<script src="js/family.js?v=72"></script>
-<script src="js/blb.js?v=72"></script>
-<script src="js/sync.js?v=72"></script>
+<script src="js/prefs.js?v=75"></script>
+<script src="js/parse.js?v=75"></script>
+<script src="js/greek.js?v=75"></script>
+<script src="js/glossary.js?v=75"></script>
+<script src="js/tokens.js?v=75"></script>
+<script src="js/layout.js?v=75"></script>
+<script src="js/forms.js?v=75"></script>
+<script src="js/english.js?v=75"></script>
+<script src="js/meaning.js?v=75"></script>
+<script src="js/verses.js?v=75"></script>
+<script src="js/pop.js?v=75"></script>
+<script src="js/render.js?v=75"></script>
+<script src="js/store.js?v=75"></script>
+<script src="js/library.js?v=75"></script>
+<script src="js/family.js?v=75"></script>
+<script src="js/blb.js?v=75"></script>
+<script src="js/sync.js?v=75"></script>
 <script>
 (async function () {
   'use strict';
@@ -307,6 +307,45 @@
     ok(!/first use/.test(t[3]), 'a Greek word alone isn\'t a quick read: ' + t[3]);
     ok([...art.querySelectorAll('.uses > li')].filter(li => LexieRender.visibleText(li).trim() === '.').length === 0, 'no "." row');
     ok(checkFidelity(art, raw).ok, 'fidelity');
+  });
+  // From Luke's export of 22 Dec 2026 (made-up text in the same patterns): ἔλεος, δόξα, λόγος, λέγω, ἀγαλλίασις, εὐλογητός, δύναμις.
+  test('v75: "[from Homer down]" in brackets is an In use row, not a grey pill', () => {
+    const rows = headShown('δόξα, -ης, ἡ, (δοκέω), [from Homer down], Sept. most frequently for דָּבָר;');
+    eq(rows.map(r => r[0]), ['Dictionary form', 'Comes from', 'In use', 'Septuagint'], 'labels');
+    eq(rows[2][2], 'from Homer down', 'no brackets');
+  });
+  test('v75: a second paragraph for the same word, its article, and a definition right after the article', () => {
+    const h = 'ἔλεος, -ου, ὁ, mercy: that of God, Titus 3:5; much more common than τὸ ἔλεος. Cf. [WHs Appendix, p. 158]; Winers Grammar, 66 (64); Buttmann, 22 (20).\n\nἔλεος, -ους, τό (a form more common in Hellenistic Greek than the classic ὁ ἔλεος), mercy;';
+    const rows = headShown(h);
+    eq(rows.filter(r => r[0] === 'Dictionary form').length, 2, 'two dictionary forms: ' + JSON.stringify(rows));
+    eq(rows.filter(r => r[0] === 'Meaning').map(r => r[2].split(':')[0]), ['mercy', 'mercy'], 'meanings');
+    ok(!rows.some(r => /^(?:Winers|Buttmann)/.test(r[2])), 'grammar citations stay with the row before');
+    ok(!rows.some(r => r[0] === 'Article'), 'τό stays with the word');
+  });
+  test('v75: a sentence with Greek in it isn\'t a form', () => {
+    eq(headKinds('λόγος, λόγου, ὁ (λέγω); properly, a collecting, collection (see λέγω) — and that of words;'), ['lemma', 'origin', 'meaning'], 'properly …');
+    eq(headKinds('λέγω (in the N. T. only the present and imperfect active are in use; 3 person plural ἔλεγαν, John 11:56);'), ['lemma', 'nt'], 'in the N. T. …');
+    eq(headKinds('χαίρω; 2 aorist (passive as active) ἐχάρην;'), ['lemma', 'form'], 'a real form still is');
+  });
+  test('v75: an entry with no numbered meanings takes its definition from the head', () => {
+    eq(parseEntry('STRONGS G0001:\nἀγαλλίασις, -εως, ἡ (ἀγαλλιάω), not used by secular writers; exultation, extreme joy: Luke 1:14; Acts 2:46.\n').definition, 'exultation, extreme joy', 'ends at the colon');
+    eq(parseEntry('STRONGS G0001:\nεὐλογητός, -όν, (εὐλογέω), a biblical word; blessed, praised, Vulg. benedictus: applied to God, Luke 1:68.\n').definition, 'blessed, praised', 'ends at the Vulgate');
+    eq(parseEntry('STRONGS G0001:\nἔλεος; mercy, pity: Titus 3:5;\n1. of men: James 2:13.\n').definition, null, 'not when there are numbered meanings');
+  });
+  test('v75: a bracket in the middle of a title belongs to it; a stray ":" before a title is hidden', () => {
+    const raw = 'STRONGS G0001:\nλέγω;\n1. a kind (or style) of speaking: 1 Corinthians 1:5.\n2. equivalent to the (force i. e.) meaning of a word: 1 Corinthians 14:11.\n3. to speak (Homer, Il. 1, 1): John 1:1.\n4. :λέγω followed by prepositions: πρός τινα, John 4:4.\n';
+    const e = parseEntry(raw);
+    eq(e.senses.map(s => s.gloss), ['a kind (or style) of speaking', 'equivalent to the (force i. e.) meaning of a word', 'to speak', ':λέγω followed by prepositions'], 'titles');
+    ok(rebuild(e) === raw, 'rebuild'); fidelity(e);
+    const last = [...renderEntry(e).querySelectorAll('.glance-list li')].pop().textContent;
+    ok(!last.includes(':'), 'no ":" in At a glance: ' + last);
+  });
+  test('v75: verses written without the dot or the space, and prefixes in a Compare list', () => {
+    eq(tokenize('[Rev 16:9]; 2 Cor 13:4; 3Macc. 7:8').filter(s => s.type === 'ref').map(s => s.ref.book + ' ' + s.ref.chapter), ['Revelation 16', '2 Corinthians 13', '3 Maccabees 7'], 'refs');
+    eq(LexieFamily.named('STRONGS G0001:\nδοκέω;\n1. to think. Compare: εὐ-, συν-, εὐδοκέω.\n').map(x => x.word), ['εὐδοκέω'], 'εὐ- and συν- are only prefixes');
+  });
+  await atest('v75: Thayer\'s συνχαίρω finds STEP\'s συγχαίρω', async () => {
+    eq((await LexieFamily.resolve('συνχαίρω') || {}).strongs, 'G4796', 'συγχαίρω');
   });
   test('forms: "from … down" with any names counts as In use', () => {
     for (const t of ['from Homer down;', 'from Aeschylus and Herodotus down;', 'in secular authors from Hesiod down, law;']) {

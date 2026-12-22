@@ -39,6 +39,8 @@
   ];
   const BOOK_BY_NAME = new Map();
   for (const [key, ...names] of BOOKS) for (const n of names) BOOK_BY_NAME.set(n, { key, name: names[0] });
+  // BLB sometimes drops the dot or the space: "Rev 16:9", "2 Cor 13:4", "3Macc. 7:8".
+  for (const [n, b] of [...BOOK_BY_NAME]) for (const v of [n.replace(/\.$/, ''), n.replace(/^(\d) /, '$1'), n.replace(/^(\d) /, '$1').replace(/\.$/, '')]) if (!BOOK_BY_NAME.has(v)) BOOK_BY_NAME.set(v, b);
 
   const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const NAMES = [...BOOK_BY_NAME.keys()].sort((a, b) => b.length - a.length).map(esc).join('|');
